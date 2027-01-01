@@ -10,10 +10,13 @@ Thanks for helping improve this self-hosted MCP server. The core is Apache-2.0 a
 - Optional: Postgres, to exercise `kb.storage=postgres`
 
 ```bash
+./scripts/install-modules.sh
 mvn test
 mvn -DskipTests package
 java -jar target/oncall-lens.jar --demo
 ```
+
+`connector-api` and `connector-testkit` are not on Maven Central. `scripts/install-modules.sh` installs them and builds the sample connector jar.
 
 To run the Postgres store test locally:
 
@@ -22,7 +25,7 @@ docker compose --profile postgres up -d postgres
 ONCALL_LENS_TEST_POSTGRES_URL=jdbc:postgresql://localhost:5432/oncalllens \
 ONCALL_LENS_TEST_POSTGRES_USER=oncalllens \
 ONCALL_LENS_TEST_POSTGRES_PASSWORD=oncalllens \
-mvn test
+./scripts/install-modules.sh && mvn test
 ```
 
 Tests use recorded or mocked vendor API responses. Do not add tests that require real credentials.
@@ -57,6 +60,6 @@ Keep write operations behind `writesEnabled`. Read tools must stay usable withou
 ## Pull requests
 
 - Keep changes focused.
-- Run `mvn test` before opening a PR.
+- Run `./scripts/install-modules.sh` and `mvn test` before opening a PR.
 - Describe connector behaviour, config, and any new tools.
-- CI runs `mvn test` and publishes a JaCoCo report artifact.
+- CI installs the connector modules, runs `mvn test`, and publishes a JaCoCo report artifact.

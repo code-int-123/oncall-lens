@@ -45,6 +45,7 @@ docker run --rm -i oncall-lens:0.4.0 --demo
 ### Jar
 
 ```bash
+./scripts/install-modules.sh
 mvn -q -DskipTests package
 java -jar target/oncall-lens.jar --demo --ingest-only
 ```
@@ -78,10 +79,13 @@ The sample incident is a checkout-api latency spike after a deploy that reduced 
 ## Build and run
 
 ```bash
+./scripts/install-modules.sh
 mvn test
 mvn -DskipTests package
 make e2e
 ```
+
+`connector-api` and `connector-testkit` are not published to Maven Central. Install them into the local repository before `mvn test` or `mvn package`. `make test` and `./scripts/e2e.sh` do that install first.
 
 Unit tests stay in `mvn test`. The Testcontainers end-to-end suite lives in [`e2e/`](e2e/README.md) and is also available as `./scripts/e2e.sh`.
 

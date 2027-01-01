@@ -221,12 +221,40 @@ class PluginAndYamlConnectorTest {
     private Path sampleJar() throws Exception {
         Path jar = Path.of("examples/sample-connector/target/sample-connector.jar");
         if (!Files.isRegularFile(jar)) {
-            Process process = new ProcessBuilder("mvn", "-B", "-f", "examples/sample-connector/pom.xml", "-DskipTests", "package")
-                    .inheritIO()
-                    .start();
-            assertEquals(0, process.waitFor());
+            compileSampleJar(jar);
         }
         assertTrue(Files.isRegularFile(jar), "sample connector jar");
         return jar;
+    }
+
+    private static void compileSampleJar(Path jar) throws Exception {
+        Path api = Path.of("connector-api/target/oncall-lens-connector-api-0.4.0.jar");
+        assertTrue(Files.isRegularFile(api), "connector-api jar; run ./scripts/install-modules.sh first");
+        Path src = Path.of("examples/sample-connector/src/main/java");
+        Path resources = Path.of("examples/sample-connector/src/main/resources");
+        Path classes = Path.of("examples/sample-connector/target/test-classes-fallback");
+        Files.createDirectories(classes);
+        List<String> sources;
+        try (var walk = Files.walk(src)) {
+            sources = walk.filter(path -> path.toString().endsWith(".java")).map(Path::toString).toList();
+        }
+        List<String> compile = new java.util.ArrayList<>();
+        compile.add("javac");
+        compile.add("-cp");
+        compile.add(api.toString());
+        compile.add("-d");
+        compile.add(classes.toString());
+        compile.addAll(sources);
+        Process javac = new ProcessBuilder(compile).inheritIO().start();
+        assertEquals(0, javac.waitFor());
+        Path service = resources.resolve("META-INF/services/io.oncalllens.connector.api.ConnectorProvider");
+        Path destService = classes.resolve("META-INF/services/io.oncalllens.connector.api.ConnectorProvider");
+        Files.createDirectories(destService.getParent());
+        Files.copy(service, destService, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.createDirectories(jar.getParent());
+        Process pack = new ProcessBuilder("jar", "cf", jar.toAbsolutePath().toString(), "-C", classes.toString(), ".")
+                .inheritIO()
+                .start();
+        assertEquals(0, pack.waitFor());
     }
 }

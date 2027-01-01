@@ -17,8 +17,8 @@ The stable contract is documented in [connector-api.md](connector-api.md).
 4. Package a jar and copy it into the plugins directory.
 
 ```bash
-mvn -f connector-api/pom.xml install
-mvn -f examples/sample-connector/pom.xml package
+./scripts/install-modules.sh
+mvn -DskipTests package
 mkdir -p plugins
 cp examples/sample-connector/target/sample-connector.jar plugins/
 export ONCALL_LENS_PLUGINS_DIR="$PWD/plugins"

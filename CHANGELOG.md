@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Installed `connector-api` and `connector-testkit` before the server build, and stopped the plugin-jar test from invoking a nested Maven process, so CI and e2e work on a clean runner without a pre-populated `~/.m2`.
+- Covered the remaining `Jsons` and `JsonPath` branches so the unit-test JaCoCo checks pass on a clean CI runner.
 - Added the `scenario3` end-to-end batch for root-cause ranking, public outage patterns, on-call process details, knowledge-base quality, report compliance, and client misbehaviour.
 - Ranked operational evidence above a coincidental nearby deploy, kept cascade alerts from dependent services, and linked a recurring incident to a prior knowledge-base occurrence.
 - Flagged maintenance alerts, marked edited, deleted, and threaded Slack messages, and added a Chinese report template plus audit export, user-data removal, and retention purge.

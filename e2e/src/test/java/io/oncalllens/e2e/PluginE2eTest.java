@@ -199,14 +199,7 @@ class PluginE2eTest {
     private static Path buildSampleJar() throws Exception {
         Path jar = E2ePaths.repoRoot().resolve("examples/sample-connector/target/sample-connector.jar");
         if (!Files.isRegularFile(jar)) {
-            Process process = new ProcessBuilder("mvn", "-B", "-f",
-                    E2ePaths.repoRoot().resolve("examples/sample-connector/pom.xml").toString(),
-                    "-DskipTests", "package")
-                    .inheritIO()
-                    .start();
-            if (process.waitFor() != 0) {
-                throw new IllegalStateException("Failed to build sample connector");
-            }
+            throw new IllegalStateException("Build the sample connector first: ./scripts/install-modules.sh (" + jar + ")");
         }
         return jar;
     }

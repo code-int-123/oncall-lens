@@ -4,7 +4,7 @@ set -euo pipefail
 JAR="${1:-target/oncall-lens.jar}"
 
 if [[ ! -f "$JAR" ]]; then
-  echo "Missing $JAR. Run: mvn -q -DskipTests package" >&2
+  echo "Missing $JAR. Run: ./scripts/install-modules.sh && mvn -q -DskipTests package" >&2
   exit 1
 fi
 

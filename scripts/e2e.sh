@@ -26,12 +26,19 @@ fi
 # Docker Engine 29 requires API >= 1.44. Older docker-java clients default to 1.32.
 export DOCKER_API_VERSION="${DOCKER_API_VERSION:-1.44}"
 
-echo "Installing connector API and building oncall-lens jar"
-mvn -B -f connector-api/pom.xml install -DskipTests
-mvn -B -f examples/sample-connector/pom.xml -DskipTests package
-mvn -B -DskipTests package
+echo "Installing connector API, testkit, and sample connector, then building oncall-lens jar"
+chmod +x "$ROOT/scripts/install-modules.sh"
+"$ROOT/scripts/install-modules.sh"
+MVN=(mvn -B)
+if [[ -n "${MAVEN_REPO_LOCAL:-}" ]]; then
+  MVN+=(-Dmaven.repo.local="$MAVEN_REPO_LOCAL")
+fi
+"${MVN[@]}" -DskipTests package
 
 MVN_ARGS=(-B -f e2e/pom.xml test)
+if [[ -n "${MAVEN_REPO_LOCAL:-}" ]]; then
+  MVN_ARGS+=(-Dmaven.repo.local="$MAVEN_REPO_LOCAL")
+fi
 case "$MODE" in
   all)
     if [[ "$SKIP_K8S" == "1" ]]; then

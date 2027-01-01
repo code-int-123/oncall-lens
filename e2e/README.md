@@ -50,6 +50,7 @@ make e2e-k8s
 Maven equivalents:
 
 ```bash
+./scripts/install-modules.sh
 mvn -DskipTests package
 mvn -f e2e/pom.xml test
 mvn -f e2e/pom.xml test -De2e.groups=stdio

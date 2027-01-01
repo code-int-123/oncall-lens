@@ -28,8 +28,10 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Install connector API
-        run: mvn -B -f connector-api/pom.xml install -DskipTests
+      - name: Install connector API, testkit, and sample connector
+        run: |
+          chmod +x scripts/install-modules.sh
+          ./scripts/install-modules.sh
       - name: Build and test
         env:
           ONCALL_LENS_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/oncalllens

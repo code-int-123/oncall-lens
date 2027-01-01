@@ -5,6 +5,7 @@ A short terminal recording is enough to show demo mode. No vendor accounts are r
 ## asciinema
 
 ```bash
+./scripts/install-modules.sh
 mvn -q -DskipTests package
 asciinema rec docs/demo.cast --command 'bash scripts/demo.sh'
 ```
