@@ -4,12 +4,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>io.opsbridge</groupId>
-  <artifactId>opsbridge-mcp</artifactId>
+  <groupId>io.oncalllens</groupId>
+  <artifactId>oncall-lens</artifactId>
   <version>0.1.0</version>
-  <name>opsbridge-mcp</name>
+  <name>oncall-lens</name>
   <description>Self-hosted MCP server for production support and incident response</description>
-  <url>https://github.com/opsbridge/opsbridge-mcp</url>
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>
@@ -92,7 +91,7 @@
   </dependencies>
 
   <build>
-    <finalName>opsbridge-mcp</finalName>
+    <finalName>oncall-lens</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -117,7 +116,7 @@
             <configuration>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                  <mainClass>io.opsbridge.OpsBridgeApplication</mainClass>
+                  <mainClass>io.oncalllens.OncallLensApplication</mainClass>
                 </transformer>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
               </transformers>

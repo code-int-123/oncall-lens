@@ -6,13 +6,13 @@ RUN mvn -q -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --create-home --uid 10001 opsbridge
-COPY --from=build /src/target/opsbridge-mcp.jar /app/opsbridge-mcp.jar
+RUN useradd --system --create-home --uid 10001 oncalllens
+COPY --from=build /src/target/oncall-lens.jar /app/oncall-lens.jar
 COPY demo /app/demo
 COPY config /app/config
-RUN mkdir -p /app/data && chown -R opsbridge:opsbridge /app
-USER opsbridge
-ENV OPSBRIDGE_DATA_DIR=/app/data
+RUN mkdir -p /app/data && chown -R oncalllens:oncalllens /app
+USER oncalllens
+ENV ONCALL_LENS_DATA_DIR=/app/data
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/opsbridge-mcp.jar"]
+ENTRYPOINT ["java", "-jar", "/app/oncall-lens.jar"]
 CMD ["--transport", "http"]

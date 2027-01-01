@@ -1,4 +1,4 @@
-# opsbridge-mcp
+# oncall-lens
 
 Self-hosted [Model Context Protocol](https://modelcontextprotocol.io) server for production support and incident response.
 
@@ -6,7 +6,7 @@ One MCP server lets an AI assistant (Claude Desktop, Cursor, and other MCP clien
 
 This repository is the **free, fully usable open-source version**. Every connector, knowledge-base feature, and analysis tool in this tree is available under Apache-2.0. There is no feature gating and no licence key.
 
-## Why opsbridge-mcp
+## Why oncall-lens
 
 - **Self-hostable.** Run it on a laptop, a VM, or inside your network.
 - **Data stays with you.** Vendor API calls go from your process to the APIs you configure. The knowledge base is a local SQLite vector store. There is no telemetry.
@@ -25,24 +25,24 @@ Demo mode uses invented LumenCart sample data. No vendor accounts are required.
 
 ```bash
 mvn -q -DskipTests package
-java -jar target/opsbridge-mcp.jar --demo --ingest-only
+java -jar target/oncall-lens.jar --demo --ingest-only
 ```
 
 Call the demo tools with MCP Inspector:
 
 ```bash
 npx @modelcontextprotocol/inspector --cli \
-  java -jar target/opsbridge-mcp.jar --demo \
+  java -jar target/oncall-lens.jar --demo \
   --method tools/call --tool-name list_active_alerts \
   --tool-args-json '{"service":"checkout-api"}'
 
 npx @modelcontextprotocol/inspector --cli \
-  java -jar target/opsbridge-mcp.jar --demo \
+  java -jar target/oncall-lens.jar --demo \
   --method tools/call --tool-name correlate_incident \
   --tool-args-json '{"service":"checkout-api","incidentId":"INC-4821","channel":"inc-4821"}'
 
 npx @modelcontextprotocol/inspector --cli \
-  java -jar target/opsbridge-mcp.jar --demo \
+  java -jar target/oncall-lens.jar --demo \
   --method tools/call --tool-name suggest_root_causes \
   --tool-args-json '{"service":"checkout-api","incidentId":"INC-4821"}'
 ```
@@ -59,19 +59,19 @@ mvn -DskipTests package
 stdio (default, used by Claude Desktop and Cursor):
 
 ```bash
-java -jar target/opsbridge-mcp.jar --config config/opsbridge.example.yaml
+java -jar target/oncall-lens.jar --config config/oncall-lens.example.yaml
 ```
 
 Streamable HTTP:
 
 ```bash
-java -jar target/opsbridge-mcp.jar --transport http --config opsbridge.yaml
+java -jar target/oncall-lens.jar --transport http --config oncall-lens.yaml
 # MCP endpoint: http://127.0.0.1:8080/mcp
 ```
 
 Useful flags: `--demo`, `--transport stdio|http`, `--config PATH`, `--ingest`, `--ingest-only`.
 
-Environment overrides include `OPSBRIDGE_DEMO`, `OPSBRIDGE_TRANSPORT`, `OPSBRIDGE_WRITES_ENABLED`, `OPSBRIDGE_CONFIG`, and `OPSBRIDGE_DATA_DIR`.
+Environment overrides include `ONCALL_LENS_DEMO`, `ONCALL_LENS_TRANSPORT`, `ONCALL_LENS_WRITES_ENABLED`, `ONCALL_LENS_CONFIG`, and `ONCALL_LENS_DATA_DIR`.
 
 ## Docker
 
@@ -83,7 +83,7 @@ The Compose file starts demo mode on Streamable HTTP at `http://127.0.0.1:8080/m
 
 ## Configuration
 
-Copy `config/opsbridge.example.yaml` to `opsbridge.yaml`. Environment variables override YAML. A connector is enabled only when its credentials are present.
+Copy `config/oncall-lens.example.yaml` to `oncall-lens.yaml`. Environment variables override YAML. A connector is enabled only when its credentials are present.
 
 | Connector | Environment variables |
 | --- | --- |
@@ -148,7 +148,7 @@ Read-only by default:
 | `kb_ingest` | Rebuild the local vector store |
 | `suggest_root_causes` | Ranked hypotheses with confidence, evidence, citations, next checks |
 
-Write tools are **not registered** unless `writesEnabled: true` or `OPSBRIDGE_WRITES_ENABLED=true`. They are marked `WRITE` in the tool description:
+Write tools are **not registered** unless `writesEnabled: true` or `ONCALL_LENS_WRITES_ENABLED=true`. They are marked `WRITE` in the tool description:
 
 - `acknowledge_alert`
 - `add_incident_note`
@@ -171,9 +171,9 @@ If the local ONNX model cannot load, the server falls back to hash embeddings an
 ```json
 {
   "mcpServers": {
-    "opsbridge": {
+    "oncall-lens": {
       "command": "java",
-      "args": ["-jar", "/absolute/path/to/opsbridge-mcp.jar", "--demo"]
+      "args": ["-jar", "/absolute/path/to/oncall-lens.jar", "--demo"]
     }
   }
 }
@@ -188,9 +188,9 @@ For live connectors, drop `--demo` and pass `--config` or export the credential 
 ```json
 {
   "mcpServers": {
-    "opsbridge": {
+    "oncall-lens": {
       "command": "java",
-      "args": ["-jar", "/absolute/path/to/opsbridge-mcp.jar", "--demo"]
+      "args": ["-jar", "/absolute/path/to/oncall-lens.jar", "--demo"]
     }
   }
 }
@@ -201,7 +201,7 @@ HTTP example:
 ```json
 {
   "mcpServers": {
-    "opsbridge-http": {
+    "oncall-lens-http": {
       "url": "http://127.0.0.1:8080/mcp"
     }
   }

@@ -1,6 +1,6 @@
 # LumenCart on-call overview
 
-LumenCart is a fictional retail site used only as sample data for opsbridge-mcp.
+LumenCart is a fictional retail site used only as sample data for oncall-lens.
 
 Primary services:
 - checkout-api

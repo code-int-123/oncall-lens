@@ -1,19 +1,19 @@
 services:
-  opsbridge-mcp:
+  oncall-lens:
     build: .
-    image: opsbridge-mcp:0.1.0
+    image: oncall-lens:0.1.0
     environment:
-      OPSBRIDGE_DEMO: "true"
-      OPSBRIDGE_TRANSPORT: http
-      OPSBRIDGE_HTTP_HOST: 0.0.0.0
-      OPSBRIDGE_HTTP_PORT: "8080"
-      OPSBRIDGE_WRITES_ENABLED: "false"
+      ONCALL_LENS_DEMO: "true"
+      ONCALL_LENS_TRANSPORT: http
+      ONCALL_LENS_HTTP_HOST: 0.0.0.0
+      ONCALL_LENS_HTTP_PORT: "8080"
+      ONCALL_LENS_WRITES_ENABLED: "false"
     ports:
       - "8080:8080"
     volumes:
-      - opsbridge-data:/app/data
+      - oncall-lens-data:/app/data
       - ./demo/kb:/app/demo/kb:ro
     command: ["--demo", "--transport", "http"]
 
 volumes:
-  opsbridge-data:
+  oncall-lens-data:

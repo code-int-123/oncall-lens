@@ -9,7 +9,7 @@ data/
 .project
 .settings/
 .vscode/
-opsbridge.yaml
+oncall-lens.yaml
 .env
 *.log
 .DS_Store

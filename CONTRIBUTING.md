@@ -1,4 +1,4 @@
-# Contributing to opsbridge-mcp
+# Contributing to oncall-lens
 
 Thanks for helping improve this self-hosted MCP server. The core is Apache-2.0 and fully usable without a licence key.
 
@@ -11,17 +11,17 @@ Thanks for helping improve this self-hosted MCP server. The core is Apache-2.0 a
 ```bash
 mvn test
 mvn -DskipTests package
-java -jar target/opsbridge-mcp.jar --demo
+java -jar target/oncall-lens.jar --demo
 ```
 
 Tests use recorded or mocked vendor API responses. Do not add tests that require real credentials.
 
 ## Adding a connector
 
-1. Create a class that implements `io.opsbridge.connector.OpsConnector`.
+1. Create a class that implements `io.oncalllens.connector.OpsConnector`.
 2. Enable it only when the required API token or OAuth credentials are present.
 3. Call official HTTP APIs. Do not scrape websites or automate username/password browser login.
-4. Map vendor payloads onto the normalised records in `io.opsbridge.model.Models`.
+4. Map vendor payloads onto the normalised records in `io.oncalllens.model.Models`.
 5. Register the connector in `ConnectorRegistry`.
 6. Add fixture JSON under `src/test/resources/fixtures/` and a unit test that uses `FixtureTransport`.
 7. Document the required environment variables in the README.
