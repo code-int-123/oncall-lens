@@ -28,7 +28,8 @@ class DemoToolsE2eTest {
             "get_metrics_snapshot", "list_metrics_sources", "query_metrics", "list_metric_series", "list_metric_labels",
             "detect_metric_anomalies", "query_metric_logs", "get_channel_history", "correlate_incident", "lookup_cmdb_ci",
             "kb_search", "kb_ingest", "generate_incident_report", "list_change_sources", "what_changed", "search_traces",
-            "get_trace", "suggest_root_causes"
+            "get_trace", "suggest_root_causes", "investigate_incident", "get_service_topology", "get_blast_radius",
+            "get_service_dependencies", "find_similar_incidents", "index_incident", "rate_incident_suggestion"
     );
 
     private McpSyncClient stdio;
@@ -157,6 +158,11 @@ class DemoToolsE2eTest {
             case "generate_incident_report" -> Map.of("incidentId", "INC-4821", "service", "checkout-api", "format", "markdown");
             case "what_changed", "search_traces" -> Map.of("service", "checkout-api", "windowMinutes", 180);
             case "get_trace" -> Map.of("traceId", "trc-checkout-4821");
+            case "investigate_incident" -> Map.of("incidentId", "INC-4821", "service", "checkout-api", "title", "latency");
+            case "get_service_topology", "get_blast_radius", "get_service_dependencies" -> Map.of("service", "checkout-api");
+            case "find_similar_incidents" -> Map.of("service", "checkout-api", "symptoms", "redis pool latency");
+            case "index_incident" -> Map.of("incidentId", "INC-4821", "service", "checkout-api", "resolution", "restored pool");
+            case "rate_incident_suggestion" -> Map.of("incidentId", "INC-3902", "suggestion", "restore pool", "rating", "helpful");
             default -> Map.of();
         };
     }
@@ -172,6 +178,12 @@ class DemoToolsE2eTest {
             case "lookup_cmdb_ci", "kb_search" -> Map.of();
             case "generate_incident_report" -> Map.of("format", "does-not-exist");
             case "get_trace" -> Map.of();
+            case "investigate_incident" -> Map.of();
+            case "get_service_topology" -> Map.of("at", "not-a-time");
+            case "get_blast_radius", "get_service_dependencies" -> Map.of();
+            case "find_similar_incidents" -> Map.of("limit", "nope");
+            case "index_incident" -> Map.of();
+            case "rate_incident_suggestion" -> Map.of("incidentId", "INC-3902", "rating", "maybe");
             case "what_changed" -> Map.of("start", "not-a-time");
             case "search_traces" -> Map.of("windowMinutes", "nope");
             case "list_active_alerts" -> Map.of("sinceMinutes", "nope");

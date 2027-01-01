@@ -168,7 +168,7 @@ public final class KubernetesChangeSource implements ChangeSource {
         return Map.of("Authorization", "Bearer " + token, "Accept", "application/json");
     }
 
-    static KubeConfig resolve(AppConfig.Kubernetes config) {
+    public static KubeConfig resolve(AppConfig.Kubernetes config) {
         if (AppConfig.notBlank(config.server) && AppConfig.notBlank(config.token)) {
             return new KubeConfig(config.server, config.token,
                     AppConfig.notBlank(config.namespace) ? config.namespace : "default", null, config.insecureSkipTlsVerify);

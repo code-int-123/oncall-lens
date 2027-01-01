@@ -75,7 +75,7 @@ public final class YamlHttpConnector implements OpsConnector {
 
     @Override
     public ConnectorDescriptor descriptor() {
-        return new ConnectorDescriptor(id(), displayName(), "0.4.0", "1.0.0", capabilities(), configSchema(), "yaml");
+        return new ConnectorDescriptor(id(), displayName(), "0.5.0", "1.0.0", capabilities(), configSchema(), "yaml");
     }
 
     @Override

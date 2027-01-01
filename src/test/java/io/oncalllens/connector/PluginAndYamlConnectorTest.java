@@ -228,7 +228,7 @@ class PluginAndYamlConnectorTest {
     }
 
     private static void compileSampleJar(Path jar) throws Exception {
-        Path api = Path.of("connector-api/target/oncall-lens-connector-api-0.4.0.jar");
+        Path api = Path.of("connector-api/target/oncall-lens-connector-api-" + io.oncalllens.Version.VALUE + ".jar");
         assertTrue(Files.isRegularFile(api), "connector-api jar; run ./scripts/install-modules.sh first");
         Path src = Path.of("examples/sample-connector/src/main/java");
         Path resources = Path.of("examples/sample-connector/src/main/resources");

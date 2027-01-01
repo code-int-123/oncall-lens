@@ -53,7 +53,7 @@ final class PluginJar {
                     public void acknowledgeAlert(String alertId) { }
                 }
                 """);
-        Path api = E2ePaths.repoRoot().resolve("connector-api/target/oncall-lens-connector-api-0.4.0.jar");
+        Path api = E2ePaths.repoRoot().resolve("connector-api/target/oncall-lens-connector-api-0.5.0.jar");
         Process compile = new ProcessBuilder("javac", "-cp", api.toString(), "-d", classes.toString(),
                 src.resolve("chaos/ChaosProvider.java").toString(),
                 src.resolve("chaos/ChaosConnector.java").toString()).inheritIO().start();

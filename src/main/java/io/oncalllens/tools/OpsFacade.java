@@ -52,6 +52,10 @@ public final class OpsFacade {
     private final ChangeRegistry changeRegistry;
     private final WhatChangedService whatChanged;
     private final PiiRedactor reportPii;
+    private io.oncalllens.topology.TopologyService topology;
+    private io.oncalllens.memory.IncidentMemoryService memory;
+    private io.oncalllens.investigate.InvestigationService investigations;
+    private io.oncalllens.webhook.WebhookRuntime webhooks;
 
     public OpsFacade(AppConfig config, ConnectorRegistry registry, KnowledgeBase knowledgeBase) {
         this(config, registry, knowledgeBase, new MetricsRegistry(config, null, java.time.Clock.systemUTC()));
@@ -75,6 +79,96 @@ public final class OpsFacade {
         this.whatChanged = new WhatChangedService(changeRegistry, registry);
         // Reports are shareable artifacts, so contact redaction stays on unless the operator turns PII off.
         this.reportPii = new PiiRedactor(config, new SecretRedactor(), true);
+    }
+
+    public void attachV050(io.oncalllens.topology.TopologyService topology,
+                           io.oncalllens.memory.IncidentMemoryService memory,
+                           io.oncalllens.investigate.InvestigationService investigations,
+                           io.oncalllens.webhook.WebhookRuntime webhooks) {
+        this.topology = topology;
+        this.memory = memory;
+        this.investigations = investigations;
+        this.webhooks = webhooks;
+        this.correlation.setTopology(topology);
+        this.analyzer.setTopology(topology);
+        this.analyzer.setMemory(memory);
+        this.reports.setMemory(memory);
+        this.reports.setTopology(topology);
+    }
+
+    public Map<String, Object> investigateIncident(String incidentId, String service, String title) {
+        if (investigations == null) {
+            throw new IllegalStateException("Investigation service is not configured");
+        }
+        if ((incidentId == null || incidentId.isBlank()) && (service == null || service.isBlank())) {
+            throw new IllegalArgumentException("Provide an incident id or a service name");
+        }
+        return investigations.investigate(incidentId, service, title);
+    }
+
+    public Map<String, Object> getServiceTopology(String service, String at) {
+        if (topology == null) {
+            return Map.of("service", service == null ? "" : service, "services", List.of(), "edges", List.of());
+        }
+        var principal = io.oncalllens.security.AuthContext.current();
+        var graph = topology.snapshotFor(service, parseTime(at), principal.teamSet(),
+                principal.admin() || principal.local());
+        return Map.of("service", service == null ? "" : service, "at", graph.at().toString(),
+                "services", graph.services(), "edges", graph.edges());
+    }
+
+    public Map<String, Object> getBlastRadius(String service, String at) {
+        if (topology == null) {
+            return Map.of("service", service == null ? "" : service, "dependents", List.of());
+        }
+        var principal = io.oncalllens.security.AuthContext.current();
+        var visible = topology.snapshotFor(null, parseTime(at), principal.teamSet(),
+                principal.admin() || principal.local());
+        List<String> dependents = topology.blastRadius(service, parseTime(at)).stream()
+                .filter(item -> visible.services().stream().anyMatch(item::equalsIgnoreCase)
+                        || item.equalsIgnoreCase(service) && visible.services().stream().anyMatch(item::equalsIgnoreCase))
+                .toList();
+        if (!principal.admin() && !principal.local()
+                && visible.services().stream().noneMatch(item -> item.equalsIgnoreCase(service))) {
+            return Map.of("service", service == null ? "" : service, "dependents", List.of(),
+                    "reason", "service not visible");
+        }
+        return Map.of("service", service == null ? "" : service, "dependents", dependents);
+    }
+
+    public Map<String, Object> getServiceDependencies(String service, String direction, String at) {
+        boolean upstream = direction == null || direction.isBlank() || "upstream".equalsIgnoreCase(direction);
+        List<String> items = topology == null ? List.of()
+                : (upstream ? topology.upstream(service, parseTime(at)) : topology.downstream(service, parseTime(at)));
+        return Map.of("service", service == null ? "" : service, "direction", upstream ? "upstream" : "downstream", "services", items);
+    }
+
+    public Map<String, Object> findSimilarIncidents(String service, String symptoms, String errorSignature,
+                                                    String changeType, Integer limit) {
+        return Map.of("matches", memory == null ? List.of()
+                : memory.findSimilar(service, symptoms, errorSignature, changeType, limit));
+    }
+
+    public Map<String, Object> indexIncident(String incidentId, String service, String resolution) {
+        if (memory == null) {
+            return Map.of("ok", false, "reason", "incident memory is not configured");
+        }
+        return memory.index(incidentId, service, resolution, List.of());
+    }
+
+    public Map<String, Object> rateIncidentSuggestion(String incidentId, String suggestion, String rating) {
+        if (memory == null) {
+            return Map.of("ok", false, "reason", "incident memory is not configured");
+        }
+        return memory.feedback(incidentId, suggestion, rating);
+    }
+
+    public Map<String, Object> refreshTopology() {
+        if (topology == null) {
+            return Map.of("services", List.of(), "edges", 0);
+        }
+        var graph = topology.refresh(java.time.Instant.now());
+        return Map.of("services", graph.services(), "edges", graph.edges().size(), "at", graph.at().toString());
     }
 
     public Map<String, Object> listConnectors() {

@@ -35,6 +35,14 @@ if [[ -n "${MAVEN_REPO_LOCAL:-}" ]]; then
 fi
 "${MVN[@]}" -DskipTests package
 
+MAVEN_REPO="${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}"
+JACOCO_AGENT="${MAVEN_REPO}/org/jacoco/org.jacoco.agent/0.8.12/org.jacoco.agent-0.8.12-runtime.jar"
+if [[ -f "$JACOCO_AGENT" ]]; then
+  export ONCALL_LENS_JACOCO_AGENT="$JACOCO_AGENT"
+  export ONCALL_LENS_JACOCO_DEST="$ROOT/e2e/target/jacoco-e2e.exec"
+  rm -f "$ONCALL_LENS_JACOCO_DEST"
+fi
+
 MVN_ARGS=(-B -f e2e/pom.xml test)
 if [[ -n "${MAVEN_REPO_LOCAL:-}" ]]; then
   MVN_ARGS+=(-Dmaven.repo.local="$MAVEN_REPO_LOCAL")
@@ -65,8 +73,8 @@ case "$MODE" in
   stack)
     MVN_ARGS+=(-De2e.groups=stack)
     ;;
-  scenario|scenario2|scenario3|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama)
-    MVN_ARGS+=(-De2e.groups="$MODE" -De2e.excludedGroups=)
+  scenario|scenario2|scenario3|scenario4|scenario5|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama)
+    MVN_ARGS+=(-De2e.groups="$MODE" -De2e.excludedGroups=nightly)
     ;;
   compose)
     docker compose -f e2e/docker-compose.yml up -d
@@ -74,7 +82,7 @@ case "$MODE" in
     exit 0
     ;;
   *)
-    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|scenario|scenario2|scenario3|nightly|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama|compose]" >&2
+    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|scenario|scenario2|scenario3|scenario4|scenario5|nightly|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama|compose]" >&2
     exit 1
     ;;
 esac
@@ -89,7 +97,12 @@ set -e
 END="$(date +%s)"
 RUNTIME="$((END - START))"
 
+python3 "$ROOT/scripts/regroup-junit.py" "$ROOT/e2e/target/surefire-reports"
 python3 "$ROOT/scripts/e2e-report.py" --runtime-seconds "$RUNTIME" --exit-code "$STATUS"
+if [[ -f "$ROOT/e2e/target/jacoco-e2e.exec" ]]; then
+  python3 "$ROOT/scripts/merge-jacoco.py" "$ROOT/target/jacoco.exec" "$ROOT/e2e/target/jacoco-e2e.exec" \
+    "$ROOT/e2e/target/jacoco-merged.exec" || true
+fi
 if [[ "$STATUS" -eq 0 ]]; then
   python3 - "$ROOT" <<'PY'
 import pathlib, sys

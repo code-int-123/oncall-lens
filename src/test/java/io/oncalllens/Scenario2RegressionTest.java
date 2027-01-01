@@ -11,6 +11,7 @@ import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
 import io.oncalllens.security.SecretRedactor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Isolated
 class Scenario2RegressionTest {
     @Test
     void repeatedPaginationCursorStops() {

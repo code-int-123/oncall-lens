@@ -5,6 +5,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.TestInstance;
 
 import java.nio.file.Files;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("golden")
 @Tag("stack")
 @Tag("stdio")
+@ResourceLock("e2e-stack")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class GoldenReportE2eTest {
     private E2eStack stack;
@@ -73,6 +75,7 @@ class GoldenReportE2eTest {
         assertFalse(normalised.contains(E2ePaths.repoRoot().toAbsolutePath().toString()), normalised);
         assertFalse(normalised.contains("0.492"), normalised);
         assertTrue(normalised.contains("<score>"), normalised);
+        assertTrue(normalised.contains("similarPastIncidents"), normalised);
         assertFalse(normalised.contains("alex@lumencart.test"), normalised);
         assertFalse(normalised.contains("415-555-0142"), normalised);
         assertTrue(normalised.contains("[redacted-email]"), normalised);

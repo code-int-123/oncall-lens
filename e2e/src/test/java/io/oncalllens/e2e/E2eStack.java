@@ -141,6 +141,23 @@ final class E2eStack {
                         MountableFile.forHostPath(e2e.resolve("grafana/provisioning")),
                         "/etc/grafana/provisioning")
                 .waitingFor(Wait.forHttp("/api/health").forPort(3000).forStatusCode(200).withStartupTimeout(Duration.ofMinutes(2)));
+        if (reuseEnabled()) {
+            postgres.withReuse(true);
+            search.withReuse(true);
+            influx.withReuse(true);
+            keycloak.withReuse(true);
+            wiremock.withReuse(true);
+            prometheus.withReuse(true);
+            loki.withReuse(true);
+            tempo.withReuse(true);
+            grafana.withReuse(true);
+            sampleApp.withReuse(true);
+        }
+    }
+
+    private static boolean reuseEnabled() {
+        String value = System.getenv("E2E_REUSE");
+        return "1".equals(value) || "true".equalsIgnoreCase(value);
     }
 
     static E2eStack get() {

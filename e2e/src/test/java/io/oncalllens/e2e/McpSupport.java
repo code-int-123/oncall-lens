@@ -27,7 +27,7 @@ final class McpSupport {
     }
 
     static McpSyncClient stdio(Path config, boolean ingest, Map<String, String> env, Duration initializationTimeout) {
-        ServerParameters.Builder builder = ServerParameters.builder("java")
+        ServerParameters.Builder builder = ServerParameters.builder(javaCommand())
                 .args(args(config, ingest, null));
         if (env != null && !env.isEmpty()) {
             builder.env(env);
@@ -49,6 +49,7 @@ final class McpSupport {
     static Process startHttp(Path config, int port, Map<String, String> env, boolean ingest) throws Exception {
         java.util.List<String> cmd = new java.util.ArrayList<>();
         cmd.add("java");
+        addJacoco(cmd);
         cmd.add("-jar");
         cmd.add(E2ePaths.jar().toString());
         cmd.add("--transport");
@@ -136,6 +137,32 @@ final class McpSupport {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             process.destroyForcibly();
+        }
+    }
+
+    static String javaCommand() {
+        String agent = System.getenv("ONCALL_LENS_JACOCO_AGENT");
+        String dest = System.getenv("ONCALL_LENS_JACOCO_DEST");
+        if (agent == null || agent.isBlank() || dest == null || dest.isBlank()) {
+            return "java";
+        }
+        try {
+            java.nio.file.Path wrapper = E2ePaths.e2eDir().resolve("target/java-jacoco.sh");
+            java.nio.file.Files.createDirectories(wrapper.getParent());
+            java.nio.file.Files.writeString(wrapper, "#!/bin/sh\nexec java -javaagent:'" + agent
+                    + "'=destfile='" + dest + "',append=true \"$@\"\n");
+            wrapper.toFile().setExecutable(true);
+            return wrapper.toAbsolutePath().toString();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot write JaCoCo launcher", e);
+        }
+    }
+
+    static void addJacoco(java.util.List<String> cmd) {
+        String agent = System.getenv("ONCALL_LENS_JACOCO_AGENT");
+        String dest = System.getenv("ONCALL_LENS_JACOCO_DEST");
+        if (agent != null && !agent.isBlank() && dest != null && !dest.isBlank()) {
+            cmd.add("-javaagent:" + agent + "=destfile=" + dest + ",append=true");
         }
     }
 

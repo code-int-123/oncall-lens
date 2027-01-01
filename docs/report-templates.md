@@ -33,6 +33,7 @@ The renderer supports a small Mustache subset: `{{field}}`, `{{{field}}}`, `{{#s
 | `suspectedRootCause` | `{title, confidence, rationale, disclaimer, evidence}` |
 | `suspectedRootCause.evidence` | List of `{kind, source, summary, ref}` |
 | `kbMatches` | List of `{title, source, path, excerpt, score}` |
+| `similarPastIncidents` | List of `{incidentId, title, service, whatFixedIt, score}` |
 | `actionsTaken` | List of strings, or `unknown` |
 | `followUpActions` | Suggested next checks from the top hypothesis |
 | `openQuestions` | Gaps the sources could not answer |

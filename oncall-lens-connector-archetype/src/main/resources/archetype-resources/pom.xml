@@ -14,13 +14,13 @@
     <dependency>
       <groupId>io.oncalllens</groupId>
       <artifactId>oncall-lens-connector-api</artifactId>
-      <version>0.4.0</version>
+      <version>0.5.0</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>io.oncalllens</groupId>
       <artifactId>oncall-lens-connector-testkit</artifactId>
-      <version>0.4.0</version>
+      <version>0.5.0</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

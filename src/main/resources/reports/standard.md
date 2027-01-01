@@ -33,6 +33,11 @@ Evidence:
 {{#suspectedRootCause.evidence}}- {{kind}} / {{source}}: {{summary}} ({{ref}})
 {{/suspectedRootCause.evidence}}{{^suspectedRootCause.evidence}}- unknown
 {{/suspectedRootCause.evidence}}
+## Similar past incidents and what fixed them
+
+{{#similarPastIncidents}}- {{incidentId}} {{title}} ({{service}}): {{whatFixedIt}}
+{{/similarPastIncidents}}{{^similarPastIncidents}}- unknown
+{{/similarPastIncidents}}
 ## Knowledge-base matches
 
 {{#kbMatches}}- {{title}} ({{source}}, {{path}}, score {{score}}): {{excerpt}}

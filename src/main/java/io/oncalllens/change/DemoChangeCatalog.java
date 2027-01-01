@@ -56,8 +56,12 @@ public final class DemoChangeCatalog {
 
     public TraceDetail trace(String id) {
         return new TraceDetail(id, "tempo", List.of(
-                Map.of("spanId", "s1", "name", "POST /checkout", "durationMs", 2840),
-                Map.of("spanId", "s2", "name", "redis.GET cart", "durationMs", 410)
+                Map.of("spanId", "s1", "parentSpanId", "", "service", DemoCatalog.SERVICE,
+                        "name", "POST /checkout", "durationMs", 2840),
+                Map.of("spanId", "s2", "parentSpanId", "s1", "service", "redis",
+                        "name", "redis.GET cart", "durationMs", 410),
+                Map.of("spanId", "s3", "parentSpanId", "s1", "service", "payments-api",
+                        "name", "POST /authorize", "durationMs", 900)
         ), id);
     }
 }

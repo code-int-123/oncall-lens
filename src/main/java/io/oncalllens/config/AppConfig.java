@@ -38,6 +38,10 @@ public final class AppConfig {
     public List<HttpConnectorConfig> httpConnectors = new ArrayList<>();
     public List<McpProxyConfig> mcpProxies = new ArrayList<>();
     public List<String> connectors = new ArrayList<>();
+    public Webhooks webhooks = new Webhooks();
+    public Llm llm = new Llm();
+    public Topology topology = new Topology();
+    public IncidentMemory memory = new IncidentMemory();
 
     public static final class Kb {
         public List<String> paths = new ArrayList<>(List.of("demo/kb"));
@@ -431,6 +435,87 @@ public final class AppConfig {
         public String command = "";
         public List<String> args = new ArrayList<>();
         public String token = "";
+    }
+
+    public static final class Webhooks {
+        public boolean enabled = true;
+        public boolean allowUnsigned;
+        public int queueCapacity = 256;
+        public int maxConcurrent = 4;
+        public int orderWaitMs = 200;
+        public String pagerdutySecret = "";
+        public String opsgenieSecret = "";
+        public String alertmanagerSecret = "";
+        public String grafanaSecret = "";
+        public String datadogSecret = "";
+        public AutoPost autoPost = new AutoPost();
+        public java.util.Map<String, String> serviceTeams = new java.util.LinkedHashMap<>();
+
+        public String secretFor(String source) {
+            if (source == null) {
+                return "";
+            }
+            return switch (source.toLowerCase()) {
+                case "pagerduty" -> pagerdutySecret;
+                case "opsgenie" -> opsgenieSecret;
+                case "alertmanager" -> alertmanagerSecret;
+                case "grafana" -> grafanaSecret;
+                case "datadog" -> datadogSecret;
+                default -> "";
+            };
+        }
+    }
+
+    public static final class AutoPost {
+        public boolean slack;
+        public boolean ticket;
+        public boolean confluence;
+        public String slackChannel = "";
+        public String ticketId = "";
+        public String ticketProvider = "jira";
+        public String confluenceTarget = "";
+    }
+
+    public static final class Llm {
+        public String provider = "none";
+        public String model = "";
+        public String apiKey = "";
+        public String baseUrl = "";
+        public int maxToolCalls = 8;
+        public int maxTokens = 4000;
+        public int maxMillis = 60_000;
+        public String azureEndpoint = "";
+        public String azureDeployment = "";
+        public String azureApiVersion = "2024-10-21";
+        public String azureApiKey = "";
+        public String bedrockRegion = "us-east-1";
+        public String bedrockAccessKey = "";
+        public String bedrockSecretKey = "";
+        public String bedrockSessionToken = "";
+        public String bedrockEndpoint = "";
+        public String anthropicVersion = "2023-06-01";
+        public String geminiApiKey = "";
+        public String vertexProject = "";
+        public String vertexLocation = "us-central1";
+        public String vertexAccessToken = "";
+        public String ollamaUrl = "http://127.0.0.1:11434";
+
+        public boolean configured() {
+            return provider != null && !provider.isBlank() && !"none".equalsIgnoreCase(provider);
+        }
+    }
+
+    public static final class Topology {
+        public String store = "data/topology.sqlite";
+        public String overrides = "";
+        public int lookbackMinutes = 180;
+        public java.util.Map<String, String> serviceTeams = new java.util.LinkedHashMap<>();
+    }
+
+    public static final class IncidentMemory {
+        public String store = "data/incidents.sqlite";
+        public java.util.List<String> defaultAllowedTeams = new java.util.ArrayList<>();
+        public int retentionDays = 0;
     }
 
     public static boolean notBlank(String value) {

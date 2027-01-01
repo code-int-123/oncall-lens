@@ -3,12 +3,14 @@ package io.oncalllens.kb;
 import io.oncalllens.model.Models.KbHit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.parallel.Isolated;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Isolated
 class PostgresVectorStoreTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "ONCALL_LENS_TEST_POSTGRES_URL", matches = ".+")

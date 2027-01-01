@@ -66,6 +66,15 @@ public final class OncallLensApplication {
                 MetricsRegistry metrics = new MetricsRegistry(config, http, Clock.systemUTC());
                 ChangeRegistry changes = new ChangeRegistry(config, http, Clock.systemUTC(), redactor);
                 OpsFacade facade = new OpsFacade(config, registry, kb, metrics, changes);
+                io.oncalllens.topology.TopologyService topology = new io.oncalllens.topology.TopologyService(config, changes, http);
+                io.oncalllens.memory.IncidentMemoryService memory = new io.oncalllens.memory.IncidentMemoryService(config, registry, kb);
+                io.oncalllens.llm.LlmProvider llm = io.oncalllens.llm.LlmProviders.create(config, http);
+                io.oncalllens.webhook.WebhookInbox inbox = new io.oncalllens.webhook.WebhookInbox(config);
+                io.oncalllens.investigate.InvestigationService investigations =
+                        new io.oncalllens.investigate.InvestigationService(config, facade, llm, topology, memory, inbox, security.audit);
+                io.oncalllens.webhook.WebhookRuntime webhooks =
+                        new io.oncalllens.webhook.WebhookRuntime(config, inbox, investigations, memory, security.audit);
+                facade.attachV050(topology, memory, investigations, webhooks);
                 McpToolFactory tools = new McpToolFactory(facade, config, redactor, security);
                 ScheduledExecutorService refresher = Executors.newSingleThreadScheduledExecutor(r -> {
                     Thread thread = new Thread(r, "oauth-refresh");
@@ -89,12 +98,27 @@ public final class OncallLensApplication {
                         config.transport, config.demo, config.writesEnabled, embeddings.name());
                 log.info("Configuration is loaded at startup. Restart oncall-lens to apply config changes.");
                 if (httpMode) {
-                    McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools, security);
+                    McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools, security, webhooks);
                     log.info("Streamable HTTP listening on http://{}:{}/mcp", config.httpHost, httpServer.port());
-                    httpServer.await();
+                    if (config.webhooks.enabled) {
+                        log.info("Webhook receiver listening on http://{}:{}/webhooks/{{source}}", config.httpHost, httpServer.port());
+                    }
+                    try {
+                        httpServer.await();
+                    } finally {
+                        webhooks.close();
+                        topology.close();
+                        memory.close();
+                    }
                 } else {
-                    McpServers.startStdio(tools);
-                    Thread.currentThread().join();
+                    try {
+                        McpServers.startStdio(tools);
+                        Thread.currentThread().join();
+                    } finally {
+                        webhooks.close();
+                        topology.close();
+                        memory.close();
+                    }
                 }
             }
             }
@@ -103,7 +127,7 @@ public final class OncallLensApplication {
 
     private static void printHelp() {
         System.err.println("""
-                oncall-lens 0.4.0
+                oncall-lens 0.5.0
                 Usage: java -jar oncall-lens.jar [options]
                   --demo                 Use invented sample data (no vendor accounts)
                   --transport stdio|http MCP transport (default stdio)

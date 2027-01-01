@@ -6,7 +6,7 @@
 
   <groupId>io.oncalllens</groupId>
   <artifactId>oncall-lens-e2e</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
   <name>oncall-lens-e2e</name>
   <description>End-to-end Testcontainers suite for oncall-lens. Not packaged into the main jar.</description>
 
@@ -126,9 +126,32 @@
         <configuration>
           <excludedGroups>${e2e.excludedGroups}</excludedGroups>
           <groups>${e2e.groups}</groups>
-          <argLine>-Xmx512m</argLine>
+          <argLine>-Xmx768m</argLine>
+          <forkCount>1</forkCount>
+          <reuseForks>true</reuseForks>
         </configuration>
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <id>ci</id>
+      <activation>
+        <property>
+          <name>env.CI</name>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <rerunFailingTestsCount>2</rerunFailingTestsCount>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -331,7 +331,7 @@ class Scenario2GapsE2eTest {
                 """.formatted(className, connectorId, className, ownSecret, otherSecret));
         Path classes = temp.resolve(className + "-classes");
         Files.createDirectories(classes);
-        Path api = E2ePaths.repoRoot().resolve("connector-api/target/oncall-lens-connector-api-0.4.0.jar");
+        Path api = E2ePaths.repoRoot().resolve("connector-api/target/oncall-lens-connector-api-0.5.0.jar");
         Process javac = new ProcessBuilder("javac", "-cp", api.toString(), "-d", classes.toString(), src.resolve(className + ".java").toString())
                 .redirectErrorStream(true).start();
         String javacOut = new String(javac.getInputStream().readAllBytes(), StandardCharsets.UTF_8);

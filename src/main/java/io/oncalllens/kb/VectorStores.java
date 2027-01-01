@@ -22,9 +22,6 @@ public final class VectorStores {
         Path storePath = Path.of(config.kb.store);
         if (!storePath.isAbsolute()) {
             storePath = config.dataDir.resolve(storePath.getFileName() == null ? "kb.sqlite" : storePath.getFileName().toString());
-            if (config.kb.store.contains("/") || config.kb.store.contains("\\")) {
-                storePath = Path.of(config.kb.store);
-            }
         }
         return storePath;
     }

@@ -22,6 +22,7 @@ public record IncidentReport(
         List<TimelineItem> timeline,
         SuspectedCause suspectedRootCause,
         List<KbMatch> kbMatches,
+        List<SimilarIncident> similarPastIncidents,
         List<String> actionsTaken,
         List<String> followUpActions,
         List<String> openQuestions,
@@ -41,6 +42,8 @@ public record IncidentReport(
     ) {}
 
     public record KbMatch(String title, String source, String path, String excerpt, String score) {}
+
+    public record SimilarIncident(String incidentId, String title, String service, String whatFixedIt, String score) {}
 
     public Map<String, Object> asMap() {
         return Map.ofEntries(
@@ -81,6 +84,13 @@ public record IncidentReport(
                         "path", match.path(),
                         "excerpt", match.excerpt(),
                         "score", match.score()
+                )).toList()),
+                Map.entry("similarPastIncidents", similarPastIncidents == null ? List.of() : similarPastIncidents.stream().map(item -> Map.of(
+                        "incidentId", item.incidentId(),
+                        "title", item.title(),
+                        "service", item.service(),
+                        "whatFixedIt", item.whatFixedIt(),
+                        "score", item.score()
                 )).toList()),
                 Map.entry("actionsTaken", actionsTaken),
                 Map.entry("followUpActions", followUpActions),

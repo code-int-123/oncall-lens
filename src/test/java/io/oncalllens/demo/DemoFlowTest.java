@@ -65,6 +65,9 @@ class DemoFlowTest {
         assertTrue(names.contains("list_active_alerts"));
         assertTrue(names.contains("lookup_cmdb_ci"));
         assertTrue(names.contains("suggest_root_causes"));
+        assertTrue(names.contains("investigate_incident"));
+        assertTrue(names.contains("get_service_topology"));
+        assertTrue(names.contains("find_similar_incidents"));
         @SuppressWarnings("unchecked")
         List<?> cis = (List<?>) facade.lookupCmdb("checkout-api").get("items");
         assertFalse(cis.isEmpty());

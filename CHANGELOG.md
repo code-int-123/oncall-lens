@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
+- Added unattended investigation from signed webhooks, with pluggable LLM providers including xAI Grok and a configurable model, budgets, a deterministic fallback, and an auto-post allowlist that stays off by default.
+- Added service topology, blast radius, and incident memory, including similar past incidents on the report.
+- Added the `scenario4` and `scenario5` batches for investigation safety, topology, memory, infrastructure failures, and invented financial-services incidents.
+- Enabled isolation-safe parallel unit and e2e execution, CI e2e sharding for the new tags, and visible flaky-test reruns.
+- Waited for the config-restart log under parallel e2e load, kept nightly tests out of group runs, and regrouped Surefire XML after parallel class execution.
 - Made the golden incident-report snapshot independent of the checkout path and knowledge-base similarity scores.
 - Granted the e2e JUnit reporter permission to publish check runs, and kept a reporter failure from failing the job.
 - Redacted emails and phone numbers in generated incident reports by default, including stdio and published reports.

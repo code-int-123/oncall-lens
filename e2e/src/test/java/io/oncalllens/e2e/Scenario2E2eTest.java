@@ -418,19 +418,37 @@ class Scenario2E2eTest {
         Process process = startStdio(config);
         StringBuilder err = new StringBuilder();
         Thread reader = new Thread(() -> {
-            try {
-                err.append(new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8));
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    synchronized (err) {
+                        err.append(line).append('\n');
+                    }
+                }
             } catch (Exception ignored) {
                 // The assertion below reports whatever was captured.
             }
         });
         reader.start();
         try {
-            Thread.sleep(2000);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+            while (System.nanoTime() < deadline) {
+                synchronized (err) {
+                    if (err.toString().contains("Restart oncall-lens to apply config changes")) {
+                        break;
+                    }
+                }
+                if (!process.isAlive()) {
+                    break;
+                }
+                Thread.sleep(100);
+            }
             process.destroy();
             process.waitFor(5, TimeUnit.SECONDS);
             reader.join(5000);
-            assertTrue(err.toString().contains("Restart oncall-lens to apply config changes"), err.toString());
+            synchronized (err) {
+                assertTrue(err.toString().contains("Restart oncall-lens to apply config changes"), err.toString());
+            }
         } finally {
             process.destroyForcibly();
         }

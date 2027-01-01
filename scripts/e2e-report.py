@@ -75,6 +75,10 @@ AREAS = {
     "Scenario2E2eTest": "scenario2",
     "Scenario2GapsE2eTest": "scenario2",
     "Scenario3E2eTest": "scenario3",
+    "Scenario4E2eTest": "scenario4",
+    "Scenario4GameDayE2eTest": "scenario4 game day",
+    "Scenario4NightlyE2eTest": "scenario4 nightly",
+    "Scenario5E2eTest": "scenario5",
     "VendorOpenApiContractE2eTest": "scenario2 contracts",
     "NightlySoakE2eTest": "nightly",
     "ScenarioSecurityE2eTest": "scenario security",
@@ -158,10 +162,77 @@ def write_markdown(suites: list[dict], runtime: int, exit_code: int) -> None:
             if case["detail"]:
                 lines.append(f"| | {case['detail'].replace('|', '/')} | |")
     lines += ["", "## Sample generated incident report", "", "```markdown", sample_report().rstrip(), "```", ""]
+    lines += rca_table()
     bugs = ROOT / "docs" / "bugs-found-by-tests.md"
     if bugs.exists():
         lines += ["", bugs.read_text(encoding="utf-8").strip(), ""]
+    coverage = coverage_table()
+    if coverage:
+        lines += ["", coverage, ""]
     (ROOT / "docs" / "e2e-results.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def rca_table() -> list[str]:
+    path = ROOT / "e2e" / "target" / "rca-accuracy.json"
+    if not path.exists():
+        return []
+    import json
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    named = sum(1 for row in rows if row.get("namedCause"))
+    unknown = sum(1 for row in rows if row.get("unknown"))
+    lines = [
+        "",
+        "## RCA accuracy",
+        "",
+        f"Named the seeded cause in {named} of {len(rows)} scored cases. "
+        f"{unknown} case(s) correctly stayed unknown.",
+        "",
+        "| Scenario | Expected | Named cause | Unknown | Blast radius | Similar incident |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for row in rows:
+        lines.append(
+            f"| `{row.get('id')}` {row.get('title')} | {row.get('needle')} | "
+            f"{'yes' if row.get('namedCause') else 'no'} | "
+            f"{'yes' if row.get('unknown') else 'no'} | "
+            f"{'yes' if row.get('blastRadius') else 'no'} | "
+            f"{'yes' if row.get('similarIncident') else 'no'} |"
+        )
+    return lines
+
+
+def coverage_table() -> str:
+    csv_path = ROOT / "target" / "site" / "jacoco" / "jacoco.csv"
+    if not csv_path.exists():
+        return ""
+    import csv
+    from collections import defaultdict
+    rows = list(csv.DictReader(csv_path.open()))
+    packages: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    total = [0, 0, 0, 0]
+    for row in rows:
+        values = [int(row[key]) for key in (
+            "INSTRUCTION_MISSED", "INSTRUCTION_COVERED", "BRANCH_MISSED", "BRANCH_COVERED")]
+        for i, value in enumerate(values):
+            packages[row["PACKAGE"]][i] += value
+            total[i] += value
+
+    def pct(covered: int, missed: int) -> float:
+        whole = covered + missed
+        return 100.0 * covered / whole if whole else 100.0
+
+    lines = [
+        "## Coverage",
+        "",
+        "Unit-test JaCoCo, measured on the main module after `mvn test`. No classes are excluded from the report.",
+        "",
+        "| Scope | Instructions | Branches |",
+        "| --- | ---: | ---: |",
+        f"| Overall | {pct(total[1], total[0]):.1f}% | {pct(total[3], total[2]):.1f}% |",
+    ]
+    for name, values in sorted(packages.items()):
+        lines.append(f"| {name} | {pct(values[1], values[0]):.1f}% | {pct(values[3], values[2]):.1f}% |")
+    return "\n".join(lines)
 
 
 def write_html(suites: list[dict], runtime: int, exit_code: int) -> None:

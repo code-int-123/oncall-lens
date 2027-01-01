@@ -1,12 +1,12 @@
 # oncall-lens e2e results
 
-- Date: 2027-01-01 21:20 UTC
-- Commit: `863d0ab5e81b54608210201f0e713ad2f7eabd13`
+- Date: 2027-01-01 23:22 UTC
+- Commit: `144c7d5def6cf90c175574f24310256adb6e2580`
 - Branch: `main`
 - Environment: Linux 6.12.120+, openjdk version "21.0.13.1" 2026-11-17
-- Runtime: 912s
+- Runtime: 639s
 - Result: PASS
-- Totals: 282 passed, 0 failed, 0 skipped, 282 tests
+- Totals: 341 passed, 0 failed, 0 skipped, 341 tests
 
 ## Per-area results
 
@@ -16,9 +16,10 @@
 | concurrency | 1 | 0 | 0 |
 | config errors | 3 | 0 | 0 |
 | connector WireMock | 60 | 0 | 0 |
-| MCP tools | 94 | 0 | 0 |
+| MCP tools | 122 | 0 | 0 |
 | embedding WireMock | 10 | 0 | 0 |
 | golden report | 1 | 0 | 0 |
+| GoldenReportNormalizerTest | 1 | 0 | 0 |
 | HTTP MCP / OIDC | 5 | 0 | 0 |
 | isolated backends | 7 | 0 | 0 |
 | Keycloak extras | 3 | 0 | 0 |
@@ -29,6 +30,9 @@
 | resilience | 3 | 0 | 0 |
 | scenario2 | 30 | 0 | 0 |
 | scenario3 | 9 | 0 | 0 |
+| scenario4 | 4 | 0 | 0 |
+| scenario4 game day | 4 | 0 | 0 |
+| scenario5 | 22 | 0 | 0 |
 | scenario library | 27 | 0 | 0 |
 | scenario security | 2 | 0 | 0 |
 | security matrix | 6 | 0 | 0 |
@@ -39,286 +43,345 @@
 
 | Test | Status | Time (s) |
 | --- | --- | ---: |
-| `io.oncalllens.e2e.ChangeSourceWireMockE2eTest#githubArgoCloudTrailAndAzureChangesAppearInWhatChanged` | passed | 1.93 |
-| `io.oncalllens.e2e.ConcurrencyE2eTest#parallelHttpToolCallsSucceed` | passed | 0.32 |
-| `io.oncalllens.e2e.ConfigErrorE2eTest#unknownConnectorFailsStartupWithAClearError` | passed | 0.16 |
-| `io.oncalllens.e2e.ConfigErrorE2eTest#missingSecretsFailStartupWithAClearError` | passed | 0.24 |
-| `io.oncalllens.e2e.ConfigErrorE2eTest#invalidYamlFailsStartupWithAClearError` | passed | 0.14 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[1]` | passed | 1.65 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[2]` | passed | 1.51 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[3]` | passed | 1.50 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[4]` | passed | 1.48 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[5]` | passed | 1.46 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[6]` | passed | 1.48 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[7]` | passed | 1.46 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[8]` | passed | 1.49 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[9]` | passed | 1.97 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[10]` | passed | 1.48 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[1]` | passed | 1.50 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[2]` | passed | 1.53 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[3]` | passed | 1.49 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[4]` | passed | 1.53 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[5]` | passed | 1.47 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[6]` | passed | 1.55 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[7]` | passed | 1.51 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[8]` | passed | 1.52 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[9]` | passed | 2.26 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[10]` | passed | 1.59 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[1]` | passed | 1.60 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[2]` | passed | 1.55 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[3]` | passed | 1.53 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[4]` | passed | 1.69 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[5]` | passed | 1.51 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[6]` | passed | 1.52 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[7]` | passed | 1.43 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[8]` | passed | 1.45 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[9]` | passed | 1.97 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[10]` | passed | 1.54 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[1]` | passed | 1.41 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[2]` | passed | 1.43 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[3]` | passed | 1.44 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[4]` | passed | 1.52 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[5]` | passed | 1.44 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[6]` | passed | 1.61 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[7]` | passed | 1.52 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[8]` | passed | 1.42 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[9]` | passed | 1.94 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[10]` | passed | 1.39 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[1]` | passed | 1.47 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[2]` | passed | 1.43 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[3]` | passed | 1.44 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[4]` | passed | 1.48 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[5]` | passed | 1.62 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[6]` | passed | 1.49 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[7]` | passed | 1.45 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[8]` | passed | 1.44 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[9]` | passed | 1.98 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[10]` | passed | 1.48 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[1]` | passed | 1.51 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[2]` | passed | 1.45 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[3]` | passed | 1.63 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[4]` | passed | 1.50 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[5]` | passed | 1.48 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[6]` | passed | 1.50 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[7]` | passed | 1.46 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[8]` | passed | 1.53 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[9]` | passed | 2.06 |
-| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[10]` | passed | 1.53 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[1]` | passed | 0.07 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[2]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[3]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[4]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[5]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[6]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[7]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[8]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[9]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[10]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[11]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[12]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[13]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[14]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[15]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[16]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[17]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[18]` | passed | 0.04 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[19]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[20]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[21]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[22]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[23]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[1]` | passed | 0.04 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[2]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[3]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[4]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[5]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[6]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[7]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[8]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[9]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[10]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[11]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[12]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[13]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[14]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[15]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[16]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[17]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[18]` | passed | 0.05 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[19]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[20]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[21]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[22]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[23]` | passed | 0.02 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[1]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[2]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[3]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[4]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[5]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[6]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[7]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[8]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[9]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[10]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[11]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[12]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[13]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[14]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[15]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[16]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[17]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[18]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[19]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[20]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[21]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[22]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[23]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#reportsRenderMarkdownJsonAndCustomTemplate` | passed | 1.47 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[1]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[2]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[3]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[4]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[5]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[6]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[7]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[8]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[9]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[10]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[11]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[12]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[13]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[14]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[15]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[16]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[17]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[18]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[19]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[20]` | passed | 0.01 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[21]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[22]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[23]` | passed | 0.00 |
-| `io.oncalllens.e2e.DemoToolsE2eTest#writeToolsHappyAndErrorOnStdioAndHttp` | passed | 0.12 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[1]` | passed | 2.30 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[2]` | passed | 1.59 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[3]` | passed | 1.58 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[4]` | passed | 1.52 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[5]` | passed | 1.55 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[6]` | passed | 1.48 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[7]` | passed | 1.52 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[8]` | passed | 1.72 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[9]` | passed | 1.65 |
-| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[10]` | passed | 1.61 |
-| `io.oncalllens.e2e.GoldenReportE2eTest#incidentReportMatchesNormalisedSnapshot` | passed | 0.85 |
-| `io.oncalllens.e2e.HttpMcpE2eTest#keycloakTokenIsAcceptedAndBadTokenIsRejected` | passed | 0.27 |
-| `io.oncalllens.e2e.HttpMcpE2eTest#auditRowsAreWrittenToPostgres` | passed | 0.06 |
-| `io.oncalllens.e2e.HttpMcpE2eTest#teamKbAclHidesSreNotesFromPayments` | passed | 0.12 |
-| `io.oncalllens.e2e.HttpMcpE2eTest#piiIsRedactedOnHttp` | passed | 0.10 |
-| `io.oncalllens.e2e.HttpMcpE2eTest#writeToolStaysPendingUntilAnotherUserApproves` | passed | 0.09 |
-| `io.oncalllens.e2e.IsolatedBackendsE2eTest#prometheusInstantRangeLabelsAndAnomalies` | passed | 7.95 |
-| `io.oncalllens.e2e.IsolatedBackendsE2eTest#lokiLogsThroughGrafana` | passed | 20.12 |
-| `io.oncalllens.e2e.IsolatedBackendsE2eTest#openSearchMetricsAndLogs` | passed | 13.08 |
-| `io.oncalllens.e2e.IsolatedBackendsE2eTest#jaegerSearchAndGetTrace` | passed | 1.93 |
-| `io.oncalllens.e2e.IsolatedBackendsE2eTest#tempoSearchAndGetTrace` | passed | 22.12 |
-| `io.oncalllens.e2e.IsolatedBackendsE2eTest#influxFluxQuery` | passed | 3.92 |
-| `io.oncalllens.e2e.IsolatedBackendsE2eTest#victoriaMetricsSpeaksPromql` | passed | 12.84 |
-| `io.oncalllens.e2e.KeycloakExtrasE2eTest#wrongIssuerIsRejected` | passed | 3.46 |
-| `io.oncalllens.e2e.KeycloakExtrasE2eTest#wrongAudienceIsRejected` | passed | 3.46 |
-| `io.oncalllens.e2e.KeycloakExtrasE2eTest#expiredTokenIsRejected` | passed | 13.49 |
-| `io.oncalllens.e2e.KubernetesE2eTest#whatChangedSeesRolloutEventsAndOomKills` | passed | 0.40 |
-| `io.oncalllens.e2e.OllamaE2eTest#ollamaEmbedsAndRetrievesKnowledge` | passed | 7.12 |
-| `io.oncalllens.e2e.PluginE2eTest#mcpProxyConnectorReadsRemoteDemoServer` | passed | 4.12 |
-| `io.oncalllens.e2e.PluginE2eTest#javaPluginJarLoadsFromPluginsDir` | passed | 1.39 |
-| `io.oncalllens.e2e.PluginE2eTest#checksumPinRejectsTamperedJar` | passed | 0.78 |
-| `io.oncalllens.e2e.PluginE2eTest#yamlConnectorReadsWireMock` | passed | 1.64 |
-| `io.oncalllens.e2e.PluginE2eTest#pluginWriteGoesThroughApproval` | passed | 3.34 |
-| `io.oncalllens.e2e.PostgresAuditE2eTest#postgresAuditIsAppendOnlyAndAcceptsConcurrentWrites` | passed | 5.16 |
-| `io.oncalllens.e2e.ResilienceE2eTest#timeoutSurfacesPartialConnectorError` | passed | 1.51 |
-| `io.oncalllens.e2e.ResilienceE2eTest#latencyStillReturnsAlerts` | passed | 1.53 |
-| `io.oncalllens.e2e.ResilienceE2eTest#connectionResetSurfacesPartialConnectorError` | passed | 1.45 |
-| `io.oncalllens.e2e.Scenario2E2eTest#largeDemoReportStaysWithinAResponse` | passed | 1.42 |
-| `io.oncalllens.e2e.Scenario2E2eTest#vendorQuirksDoNotCrashAlertListing` | passed | 9.01 |
-| `io.oncalllens.e2e.Scenario2E2eTest#readOnlyDataDirFailsStartupClearly` | passed | 0.68 |
-| `io.oncalllens.e2e.Scenario2E2eTest#gzipAndRateLimitHeadersAreAccepted` | passed | 1.43 |
-| `io.oncalllens.e2e.Scenario2E2eTest#concurrentApprovalsApplyAWriteOnce` | passed | 3.66 |
-| `io.oncalllens.e2e.Scenario2E2eTest#malformedJsonRpcDoesNotKillTheNextCall` | passed | 1.11 |
-| `io.oncalllens.e2e.Scenario2E2eTest#timelineTruncatesALargeAlertWindow` | passed | 3.69 |
-| `io.oncalllens.e2e.Scenario2E2eTest#ipv6EndpointAndDnsFailureAreHandled` | passed | 2.90 |
-| `io.oncalllens.e2e.Scenario2E2eTest#kubernetesPartialDenialStillReturnsReadableResources` | passed | 3.07 |
-| `io.oncalllens.e2e.Scenario2E2eTest#olderProtocolVersionStillInitializes` | passed | 0.97 |
-| `io.oncalllens.e2e.Scenario2E2eTest#unknownToolAndBadArgumentsReturnErrors` | passed | 1.50 |
-| `io.oncalllens.e2e.Scenario2E2eTest#mixedLanguageKnowledgeBaseReturnsTheMatchingNote` | passed | 1.47 |
-| `io.oncalllens.e2e.Scenario2E2eTest#httpProxyAndNoProxyAreHonoured` | passed | 2.96 |
-| `io.oncalllens.e2e.Scenario2E2eTest#seededSecretsStayOutOfToolErrors` | passed | 3.02 |
-| `io.oncalllens.e2e.Scenario2E2eTest#lowHeapStillServesDemoCalls` | passed | 2.93 |
-| `io.oncalllens.e2e.Scenario2E2eTest#hostnameMismatchAndExpiredCertFailClosed` | passed | 5.23 |
-| `io.oncalllens.e2e.Scenario2E2eTest#oldAndFutureTimestampsDoNotCrashTheReport` | passed | 3.09 |
-| `io.oncalllens.e2e.Scenario2E2eTest#manyHttpClientsAndADisconnectLeaveTheServerUsable` | passed | 2.67 |
-| `io.oncalllens.e2e.Scenario2E2eTest#gracefulShutdownWaitsForTheProcessToExit` | passed | 3.33 |
-| `io.oncalllens.e2e.Scenario2E2eTest#tlsFailuresStaySafeAndACustomCaIsTrusted` | passed | 3.92 |
-| `io.oncalllens.e2e.Scenario2E2eTest#configChangesRequireARestart` | passed | 3.70 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#approveAndExpireTogetherDoNotApplyTheWrite` | passed | 3.35 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#version030DataDirOpensUnder040` | passed | 1.59 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#loopingPagerDutyPageStops` | passed | 3.08 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#pluginSeesOnlyItsOwnConfig` | passed | 2.57 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#rateLimitResetHeaderIsHonoured` | passed | 4.00 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#cancelledCallLeavesTheSessionUsable` | passed | 2.84 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#onePartitionedConnectorDoesNotHideTheHealthyOne` | passed | 7.60 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#sqliteAuditTamperIsVisibleAndDocumented` | passed | 1.40 |
-| `io.oncalllens.e2e.Scenario2GapsE2eTest#fullDataDirFailsClearly` | passed | 0.98 |
-| `io.oncalllens.e2e.Scenario3E2eTest#maintenanceHandoffSlackTicketsAndFlagsAreHandled` | passed | 1.76 |
-| `io.oncalllens.e2e.Scenario3E2eTest#recurringAndReopenedIncidentsStayLinked` | passed | 1.56 |
-| `io.oncalllens.e2e.Scenario3E2eTest#publicOutagePatternsProduceASensibleReport` | passed | 7.69 |
-| `io.oncalllens.e2e.Scenario3E2eTest#slowBurnAndCascadeAndRetryAreVisibleInTheReport` | passed | 1.80 |
-| `io.oncalllens.e2e.Scenario3E2eTest#noisyAlertsDoNotHideTheRealIncident` | passed | 2.71 |
-| `io.oncalllens.e2e.Scenario3E2eTest#knowledgeBasePrefersNewerDocsAndReadsAwkwardPdfs` | passed | 1.62 |
-| `io.oncalllens.e2e.Scenario3E2eTest#coincidentalDeployIsNotRankedAbovePoolEvidence` | passed | 1.57 |
-| `io.oncalllens.e2e.Scenario3E2eTest#reportsComplianceAndClientMisbehaviour` | passed | 1.92 |
+| `io.oncalllens.e2e.ChangeSourceWireMockE2eTest#githubArgoCloudTrailAndAzureChangesAppearInWhatChanged` | passed | 9.27 |
+| `io.oncalllens.e2e.ConcurrencyE2eTest#parallelHttpToolCallsSucceed` | passed | 0.96 |
+| `io.oncalllens.e2e.ConfigErrorE2eTest#unknownConnectorFailsStartupWithAClearError` | passed | 2.26 |
+| `io.oncalllens.e2e.ConfigErrorE2eTest#missingSecretsFailStartupWithAClearError` | passed | 3.20 |
+| `io.oncalllens.e2e.ConfigErrorE2eTest#invalidYamlFailsStartupWithAClearError` | passed | 3.16 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[10]` | passed | 5.10 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[1]` | passed | 7.64 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[2]` | passed | 7.71 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[3]` | passed | 6.66 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[1]` | passed | 4.37 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[2]` | passed | 3.39 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[3]` | passed | 3.08 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[4]` | passed | 3.01 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[5]` | passed | 3.09 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[6]` | passed | 3.82 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[7]` | passed | 3.08 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[8]` | passed | 4.09 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[9]` | passed | 5.35 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#malformedJson(Case)[10]` | passed | 4.42 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[1]` | passed | 12.69 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[2]` | passed | 11.48 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[3]` | passed | 12.84 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[4]` | passed | 13.49 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[5]` | passed | 8.06 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[6]` | passed | 5.70 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[7]` | passed | 5.24 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[8]` | passed | 5.64 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#happyPath(Case)[9]` | passed | 6.14 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[1]` | passed | 15.01 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[7]` | passed | 10.06 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[8]` | passed | 13.08 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[8]` | passed | 3.61 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[9]` | passed | 3.58 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[10]` | passed | 3.59 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[6]` | passed | 8.82 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[3]` | passed | 9.57 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[4]` | passed | 11.51 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[6]` | passed | 8.09 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[7]` | passed | 6.87 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[5]` | passed | 9.43 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[4]` | passed | 6.27 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[5]` | passed | 3.87 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[6]` | passed | 4.70 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[7]` | passed | 5.79 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[8]` | passed | 7.61 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[4]` | passed | 9.47 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[2]` | passed | 11.19 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[9]` | passed | 7.26 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[9]` | passed | 11.54 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#emptyResults(Case)[10]` | passed | 7.79 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[1]` | passed | 5.77 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[2]` | passed | 5.58 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[3]` | passed | 5.52 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[4]` | passed | 4.84 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[5]` | passed | 6.40 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[6]` | passed | 5.91 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#pagination(Case)[7]` | passed | 5.99 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[8]` | passed | 8.22 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[9]` | passed | 5.90 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[10]` | passed | 6.04 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[1]` | passed | 5.78 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[2]` | passed | 7.10 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[3]` | passed | 7.39 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#rateLimitHonorsRetryAfter(Case)[10]` | passed | 9.64 |
+| `io.oncalllens.e2e.ConnectorWireMockE2eTest#authFailure(Case)[5]` | passed | 9.22 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[1]` | passed | 0.47 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[2]` | passed | 0.13 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[3]` | passed | 0.12 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[4]` | passed | 0.13 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[5]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[6]` | passed | 0.12 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[7]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[8]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[9]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[10]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[11]` | passed | 0.08 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[12]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[13]` | passed | 0.10 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[14]` | passed | 0.12 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[15]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[16]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[17]` | passed | 0.15 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[18]` | passed | 0.51 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[19]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[20]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[21]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[22]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[23]` | passed | 0.14 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[24]` | passed | 0.52 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[25]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[26]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[27]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[28]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[29]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioHappyPath(String)[30]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[1]` | passed | 0.45 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[2]` | passed | 0.15 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[3]` | passed | 0.14 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[4]` | passed | 0.11 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[5]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[6]` | passed | 0.19 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[7]` | passed | 0.11 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[8]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[9]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[10]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[11]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[12]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[13]` | passed | 0.10 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[14]` | passed | 0.20 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[15]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[16]` | passed | 0.12 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[17]` | passed | 0.21 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[18]` | passed | 0.67 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[19]` | passed | 0.10 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[20]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[21]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[22]` | passed | 0.12 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[23]` | passed | 0.22 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[24]` | passed | 0.72 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[25]` | passed | 0.11 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[26]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[27]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[28]` | passed | 0.12 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[29]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpHappyPath(String)[30]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[1]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[2]` | passed | 0.13 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[3]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[4]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[5]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[6]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[7]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[8]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[9]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[10]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[11]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[12]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[13]` | passed | 0.01 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[14]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[15]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[16]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[17]` | passed | 0.10 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[18]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[19]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[20]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[21]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[22]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[23]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[24]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[25]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[26]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[27]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[28]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[29]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#stdioErrorPath(String)[30]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#reportsRenderMarkdownJsonAndCustomTemplate` | passed | 13.90 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[1]` | passed | 0.09 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[2]` | passed | 0.12 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[3]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[4]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[5]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[6]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[7]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[8]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[9]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[10]` | passed | 0.08 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[11]` | passed | 0.08 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[12]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[13]` | passed | 0.06 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[14]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[15]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[16]` | passed | 0.05 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[17]` | passed | 0.10 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[18]` | passed | 0.07 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[19]` | passed | 0.04 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[20]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[21]` | passed | 0.01 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[22]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[23]` | passed | 0.03 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[24]` | passed | 0.01 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[25]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[26]` | passed | 0.01 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[27]` | passed | 0.01 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[28]` | passed | 0.01 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[29]` | passed | 0.01 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#httpErrorPath(String)[30]` | passed | 0.02 |
+| `io.oncalllens.e2e.DemoToolsE2eTest#writeToolsHappyAndErrorOnStdioAndHttp` | passed | 1.18 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[1]` | passed | 13.56 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[2]` | passed | 12.46 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[3]` | passed | 12.87 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[4]` | passed | 12.23 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[5]` | passed | 7.53 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[6]` | passed | 5.38 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[7]` | passed | 5.51 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[8]` | passed | 5.66 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[9]` | passed | 5.73 |
+| `io.oncalllens.e2e.EmbeddingWireMockE2eTest#embeddingHttpContract(String, String, String)[10]` | passed | 5.00 |
+| `io.oncalllens.e2e.GoldenReportE2eTest#incidentReportMatchesNormalisedSnapshot` | passed | 5.04 |
+| `io.oncalllens.e2e.GoldenReportNormalizerTest#pathsScoresAndSourceOrderDoNotDependOnTheCheckout` | passed | 0.00 |
+| `io.oncalllens.e2e.HttpMcpE2eTest#keycloakTokenIsAcceptedAndBadTokenIsRejected` | passed | 1.97 |
+| `io.oncalllens.e2e.HttpMcpE2eTest#auditRowsAreWrittenToPostgres` | passed | 0.17 |
+| `io.oncalllens.e2e.HttpMcpE2eTest#teamKbAclHidesSreNotesFromPayments` | passed | 0.47 |
+| `io.oncalllens.e2e.HttpMcpE2eTest#piiIsRedactedOnHttp` | passed | 0.40 |
+| `io.oncalllens.e2e.HttpMcpE2eTest#writeToolStaysPendingUntilAnotherUserApproves` | passed | 0.67 |
+| `io.oncalllens.e2e.IsolatedBackendsE2eTest#victoriaMetricsSpeaksPromql` | passed | 16.55 |
+| `io.oncalllens.e2e.IsolatedBackendsE2eTest#lokiLogsThroughGrafana` | passed | 30.17 |
+| `io.oncalllens.e2e.IsolatedBackendsE2eTest#prometheusInstantRangeLabelsAndAnomalies` | passed | 19.00 |
+| `io.oncalllens.e2e.IsolatedBackendsE2eTest#openSearchMetricsAndLogs` | passed | 29.88 |
+| `io.oncalllens.e2e.IsolatedBackendsE2eTest#jaegerSearchAndGetTrace` | passed | 8.16 |
+| `io.oncalllens.e2e.IsolatedBackendsE2eTest#tempoSearchAndGetTrace` | passed | 27.59 |
+| `io.oncalllens.e2e.IsolatedBackendsE2eTest#influxFluxQuery` | passed | 8.36 |
+| `io.oncalllens.e2e.KeycloakExtrasE2eTest#expiredTokenIsRejected` | passed | 23.36 |
+| `io.oncalllens.e2e.KeycloakExtrasE2eTest#wrongIssuerIsRejected` | passed | 10.47 |
+| `io.oncalllens.e2e.KeycloakExtrasE2eTest#wrongAudienceIsRejected` | passed | 17.39 |
+| `io.oncalllens.e2e.KubernetesE2eTest#whatChangedSeesRolloutEventsAndOomKills` | passed | 1.74 |
+| `io.oncalllens.e2e.OllamaE2eTest#ollamaEmbedsAndRetrievesKnowledge` | passed | 15.61 |
+| `io.oncalllens.e2e.PluginE2eTest#mcpProxyConnectorReadsRemoteDemoServer` | passed | 29.70 |
+| `io.oncalllens.e2e.PluginE2eTest#javaPluginJarLoadsFromPluginsDir` | passed | 8.40 |
+| `io.oncalllens.e2e.PluginE2eTest#checksumPinRejectsTamperedJar` | passed | 4.83 |
+| `io.oncalllens.e2e.PluginE2eTest#yamlConnectorReadsWireMock` | passed | 13.62 |
+| `io.oncalllens.e2e.PluginE2eTest#pluginWriteGoesThroughApproval` | passed | 11.93 |
+| `io.oncalllens.e2e.PostgresAuditE2eTest#postgresAuditIsAppendOnlyAndAcceptsConcurrentWrites` | passed | 12.94 |
+| `io.oncalllens.e2e.ResilienceE2eTest#timeoutSurfacesPartialConnectorError` | passed | 8.15 |
+| `io.oncalllens.e2e.ResilienceE2eTest#latencyStillReturnsAlerts` | passed | 7.03 |
+| `io.oncalllens.e2e.ResilienceE2eTest#connectionResetSurfacesPartialConnectorError` | passed | 8.88 |
+| `io.oncalllens.e2e.Scenario2E2eTest#timelineTruncatesALargeAlertWindow` | passed | 12.86 |
+| `io.oncalllens.e2e.Scenario2E2eTest#largeDemoReportStaysWithinAResponse` | passed | 13.29 |
+| `io.oncalllens.e2e.Scenario2E2eTest#vendorQuirksDoNotCrashAlertListing` | passed | 48.53 |
+| `io.oncalllens.e2e.Scenario2E2eTest#readOnlyDataDirFailsStartupClearly` | passed | 1.99 |
+| `io.oncalllens.e2e.Scenario2E2eTest#gzipAndRateLimitHeadersAreAccepted` | passed | 5.03 |
+| `io.oncalllens.e2e.Scenario2E2eTest#concurrentApprovalsApplyAWriteOnce` | passed | 7.53 |
+| `io.oncalllens.e2e.Scenario2E2eTest#malformedJsonRpcDoesNotKillTheNextCall` | passed | 2.48 |
+| `io.oncalllens.e2e.Scenario2E2eTest#tlsFailuresStaySafeAndACustomCaIsTrusted` | passed | 29.86 |
+| `io.oncalllens.e2e.Scenario2E2eTest#unknownToolAndBadArgumentsReturnErrors` | passed | 7.44 |
+| `io.oncalllens.e2e.Scenario2E2eTest#mixedLanguageKnowledgeBaseReturnsTheMatchingNote` | passed | 7.00 |
+| `io.oncalllens.e2e.Scenario2E2eTest#hostnameMismatchAndExpiredCertFailClosed` | passed | 17.84 |
+| `io.oncalllens.e2e.Scenario2E2eTest#oldAndFutureTimestampsDoNotCrashTheReport` | passed | 7.98 |
+| `io.oncalllens.e2e.Scenario2E2eTest#manyHttpClientsAndADisconnectLeaveTheServerUsable` | passed | 7.36 |
+| `io.oncalllens.e2e.Scenario2E2eTest#gracefulShutdownWaitsForTheProcessToExit` | passed | 11.13 |
+| `io.oncalllens.e2e.Scenario2E2eTest#ipv6EndpointAndDnsFailureAreHandled` | passed | 15.02 |
+| `io.oncalllens.e2e.Scenario2E2eTest#configChangesRequireARestart` | passed | 10.30 |
+| `io.oncalllens.e2e.Scenario2E2eTest#httpProxyAndNoProxyAreHonoured` | passed | 13.32 |
+| `io.oncalllens.e2e.Scenario2E2eTest#seededSecretsStayOutOfToolErrors` | passed | 7.91 |
+| `io.oncalllens.e2e.Scenario2E2eTest#lowHeapStillServesDemoCalls` | passed | 7.64 |
+| `io.oncalllens.e2e.Scenario2E2eTest#kubernetesPartialDenialStillReturnsReadableResources` | passed | 13.04 |
+| `io.oncalllens.e2e.Scenario2E2eTest#olderProtocolVersionStillInitializes` | passed | 2.88 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#rateLimitResetHeaderIsHonoured` | passed | 9.14 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#cancelledCallLeavesTheSessionUsable` | passed | 5.88 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#onePartitionedConnectorDoesNotHideTheHealthyOne` | passed | 17.09 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#sqliteAuditTamperIsVisibleAndDocumented` | passed | 6.46 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#fullDataDirFailsClearly` | passed | 2.93 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#approveAndExpireTogetherDoNotApplyTheWrite` | passed | 8.25 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#version030DataDirOpensUnder040` | passed | 5.54 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#loopingPagerDutyPageStops` | passed | 9.20 |
+| `io.oncalllens.e2e.Scenario2GapsE2eTest#pluginSeesOnlyItsOwnConfig` | passed | 10.95 |
+| `io.oncalllens.e2e.Scenario3E2eTest#recurringAndReopenedIncidentsStayLinked` | passed | 10.76 |
+| `io.oncalllens.e2e.Scenario3E2eTest#maintenanceHandoffSlackTicketsAndFlagsAreHandled` | passed | 8.08 |
+| `io.oncalllens.e2e.Scenario3E2eTest#publicOutagePatternsProduceASensibleReport` | passed | 44.21 |
+| `io.oncalllens.e2e.Scenario3E2eTest#slowBurnAndCascadeAndRetryAreVisibleInTheReport` | passed | 4.67 |
+| `io.oncalllens.e2e.Scenario3E2eTest#noisyAlertsDoNotHideTheRealIncident` | passed | 6.59 |
+| `io.oncalllens.e2e.Scenario3E2eTest#knowledgeBasePrefersNewerDocsAndReadsAwkwardPdfs` | passed | 7.47 |
+| `io.oncalllens.e2e.Scenario3E2eTest#coincidentalDeployIsNotRankedAbovePoolEvidence` | passed | 6.14 |
+| `io.oncalllens.e2e.Scenario3E2eTest#reportsComplianceAndClientMisbehaviour` | passed | 6.53 |
 | `io.oncalllens.e2e.Scenario3E2eTest#webhookFixturesCoverReplayOrderingAndSignatures` | passed | 0.00 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#nullMissingAndVeryLongFields` | passed | 3.94 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#incidentWithNoRootCauseSaysUnknown` | passed | 2.00 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#certificateExpiry` | passed | 2.19 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#pluginThrowHangAndHugePayloadStayContained` | passed | 51.81 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#slowSourceTimesOutAndReportContinues` | passed | 3.75 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#timeZonesDstSkewAndOutOfOrderEvents` | passed | 6.61 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#dbConnectionPoolExhaustion` | passed | 3.78 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#configChangeFromCloudAuditLog` | passed | 3.67 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#unusualPiiFormatsAreRedacted` | passed | 1.67 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#prometheusNanAndInfDoNotBreakAnomalyDetection` | passed | 2.49 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#partialOutageStillProducesReportAndMarksMissingSource` | passed | 1.72 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#badDeployCausesLatencySpike` | passed | 2.15 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#expiredOauthRefreshFailureIsMarkedMissing` | passed | 1.82 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#unicodeTicketsSlackAndKnowledgeBase` | passed | 6.61 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#pathTraversalInTemplatesDirIsRejected` | passed | 1.58 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#noisyNeighbourCpuThrottle` | passed | 2.17 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#restartKeepsPersistedKnowledgeBase` | passed | 2.92 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#rateLimitStormDoesNotBlockTheReport` | passed | 3.70 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#emptySourcesStillProduceAReport` | passed | 1.78 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#postgresRestartMidRun` | passed | 2.32 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#dependencyOutageUpstream5xx` | passed | 2.08 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#promptInjectionIsTreatedAsData` | passed | 3.37 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#memoryLeakOomKillLoop` | passed | 2.04 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#hugeAlertVolumePaginates` | passed | 114.08 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#duplicateAlertsAcrossPagerDutyAndOpsgenieAreDeduped` | passed | 3.34 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#overlappingIncidentsDoNotCrossContaminate` | passed | 3.57 |
-| `io.oncalllens.e2e.ScenarioLibraryE2eTest#flappingAlert` | passed | 3.22 |
-| `io.oncalllens.e2e.ScenarioSecurityE2eTest#algNoneHs256WrongKidAndExpiredTokensAreRejected` | passed | 0.15 |
-| `io.oncalllens.e2e.ScenarioSecurityE2eTest#aclHidesSreSnippetsFromPaymentsSearchAndReport` | passed | 0.41 |
-| `io.oncalllens.e2e.SecurityMatrixE2eTest#sameUserCannotApproveWhenSelfApproveIsOff` | passed | 0.32 |
-| `io.oncalllens.e2e.SecurityMatrixE2eTest#httpRedactsEmailWhenRedactionIsOn` | passed | 0.05 |
-| `io.oncalllens.e2e.SecurityMatrixE2eTest#expiredApprovalIsRejected` | passed | 68.58 |
-| `io.oncalllens.e2e.SecurityMatrixE2eTest#auditLogRecordsToolUserAndStatus` | passed | 0.14 |
-| `io.oncalllens.e2e.SecurityMatrixE2eTest#aclHidesSreNotesFromPaymentsTeam` | passed | 0.09 |
-| `io.oncalllens.e2e.SecurityMatrixE2eTest#stdioLeavesEmailVisibleWhenRedactionIsOff` | passed | 1.59 |
-| `io.oncalllens.e2e.StdioMcpE2eTest#everyReadToolReturnsStackData` | passed | 1.12 |
-| `io.oncalllens.e2e.StdioMcpE2eTest#knowledgeBaseReturnsTheRunbook` | passed | 0.01 |
-| `io.oncalllens.e2e.StdioMcpE2eTest#listsReadAndWriteTools` | passed | 0.03 |
-| `io.oncalllens.e2e.StdioMcpE2eTest#whatChangedFindsTheBadDeploy` | passed | 0.05 |
-| `io.oncalllens.e2e.StdioMcpE2eTest#oauthRefreshUsesWireMockTokenEndpoint` | passed | 1.77 |
-| `io.oncalllens.e2e.StdioMcpE2eTest#incidentReportTimelineKeepsDeploySpikeAlertAndTicketInOrder` | passed | 0.43 |
-| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[1]` | passed | 0.04 |
-| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[2]` | passed | 0.11 |
-| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[3]` | passed | 0.00 |
-| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[4]` | passed | 0.01 |
+| `io.oncalllens.e2e.Scenario4E2eTest#topologyCycleAndPastTimestampStayBounded` | passed | 0.54 |
+| `io.oncalllens.e2e.Scenario4E2eTest#webhookStormInvestigatesOnceAndReportNamesTheCause` | passed | 1.31 |
+| `io.oncalllens.e2e.Scenario4E2eTest#badSignatureIsRejectedAndUnsignedIsRejected` | passed | 0.03 |
+| `io.oncalllens.e2e.Scenario4E2eTest#investigateWithoutLlmStaysDeterministicAndDoesNotWrite` | passed | 0.74 |
+| `io.oncalllens.e2e.Scenario4GameDayE2eTest#unknownCauseGameDayStillPublishesAfterApproval` | passed | 2.26 |
+| `io.oncalllens.e2e.Scenario4GameDayE2eTest#checkoutRedisGameDayGoesFromWebhookToApprovedReport` | passed | 1.17 |
+| `io.oncalllens.e2e.Scenario4GameDayE2eTest#certRotationGameDayNamesTheCauseAndPostsAfterApproval` | passed | 0.89 |
+| `io.oncalllens.e2e.Scenario4GameDayE2eTest#kafkaLagGameDayKeepsBlastRadiusAndSimilarIncident` | passed | 0.70 |
+| `io.oncalllens.e2e.Scenario5E2eTest#unknownWhenNoOperationalSignal` | passed | 0.49 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[1]` | passed | 0.28 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[2]` | passed | 0.18 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[3]` | passed | 0.13 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[4]` | passed | 0.11 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[5]` | passed | 0.10 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[6]` | passed | 0.10 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[7]` | passed | 0.09 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[8]` | passed | 0.11 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[9]` | passed | 0.09 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[10]` | passed | 0.08 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[11]` | passed | 0.12 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[12]` | passed | 0.12 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[13]` | passed | 0.08 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[14]` | passed | 0.08 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[15]` | passed | 0.08 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[16]` | passed | 0.08 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[17]` | passed | 0.09 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[18]` | passed | 0.10 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[19]` | passed | 0.07 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[20]` | passed | 0.09 |
+| `io.oncalllens.e2e.Scenario5E2eTest#seededFailureRanksBlastRadiusAndReport(String, String, String, String, String)[21]` | passed | 0.09 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#pluginThrowHangAndHugePayloadStayContained` | passed | 70.10 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#slowSourceTimesOutAndReportContinues` | passed | 6.38 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#nullMissingAndVeryLongFields` | passed | 24.50 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#incidentWithNoRootCauseSaysUnknown` | passed | 12.40 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#certificateExpiry` | passed | 9.26 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#timeZonesDstSkewAndOutOfOrderEvents` | passed | 16.52 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#dbConnectionPoolExhaustion` | passed | 5.89 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#configChangeFromCloudAuditLog` | passed | 5.83 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#unusualPiiFormatsAreRedacted` | passed | 2.85 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#prometheusNanAndInfDoNotBreakAnomalyDetection` | passed | 3.57 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#partialOutageStillProducesReportAndMarksMissingSource` | passed | 3.04 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#badDeployCausesLatencySpike` | passed | 3.35 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#expiredOauthRefreshFailureIsMarkedMissing` | passed | 2.95 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#unicodeTicketsSlackAndKnowledgeBase` | passed | 10.72 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#pathTraversalInTemplatesDirIsRejected` | passed | 2.52 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#noisyNeighbourCpuThrottle` | passed | 3.09 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#restartKeepsPersistedKnowledgeBase` | passed | 4.74 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#rateLimitStormDoesNotBlockTheReport` | passed | 4.76 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#emptySourcesStillProduceAReport` | passed | 2.98 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#postgresRestartMidRun` | passed | 3.58 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#dependencyOutageUpstream5xx` | passed | 3.29 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#promptInjectionIsTreatedAsData` | passed | 5.43 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#memoryLeakOomKillLoop` | passed | 3.08 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#hugeAlertVolumePaginates` | passed | 108.83 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#duplicateAlertsAcrossPagerDutyAndOpsgenieAreDeduped` | passed | 5.49 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#overlappingIncidentsDoNotCrossContaminate` | passed | 5.86 |
+| `io.oncalllens.e2e.ScenarioLibraryE2eTest#flappingAlert` | passed | 5.33 |
+| `io.oncalllens.e2e.ScenarioSecurityE2eTest#algNoneHs256WrongKidAndExpiredTokensAreRejected` | passed | 0.65 |
+| `io.oncalllens.e2e.ScenarioSecurityE2eTest#aclHidesSreSnippetsFromPaymentsSearchAndReport` | passed | 1.48 |
+| `io.oncalllens.e2e.SecurityMatrixE2eTest#sameUserCannotApproveWhenSelfApproveIsOff` | passed | 0.92 |
+| `io.oncalllens.e2e.SecurityMatrixE2eTest#httpRedactsEmailWhenRedactionIsOn` | passed | 0.15 |
+| `io.oncalllens.e2e.SecurityMatrixE2eTest#expiredApprovalIsRejected` | passed | 74.55 |
+| `io.oncalllens.e2e.SecurityMatrixE2eTest#auditLogRecordsToolUserAndStatus` | passed | 0.32 |
+| `io.oncalllens.e2e.SecurityMatrixE2eTest#aclHidesSreNotesFromPaymentsTeam` | passed | 0.37 |
+| `io.oncalllens.e2e.SecurityMatrixE2eTest#stdioLeavesEmailVisibleWhenRedactionIsOff` | passed | 10.25 |
+| `io.oncalllens.e2e.StdioMcpE2eTest#everyReadToolReturnsStackData` | passed | 4.43 |
+| `io.oncalllens.e2e.StdioMcpE2eTest#knowledgeBaseReturnsTheRunbook` | passed | 0.09 |
+| `io.oncalllens.e2e.StdioMcpE2eTest#listsReadAndWriteTools` | passed | 0.09 |
+| `io.oncalllens.e2e.StdioMcpE2eTest#whatChangedFindsTheBadDeploy` | passed | 0.19 |
+| `io.oncalllens.e2e.StdioMcpE2eTest#oauthRefreshUsesWireMockTokenEndpoint` | passed | 9.53 |
+| `io.oncalllens.e2e.StdioMcpE2eTest#incidentReportTimelineKeepsDeploySpikeAlertAndTicketInOrder` | passed | 1.48 |
+| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[1]` | passed | 0.10 |
+| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[2]` | passed | 0.32 |
+| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[3]` | passed | 0.01 |
+| `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[4]` | passed | 0.06 |
 | `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[5]` | passed | 0.00 |
 | `io.oncalllens.e2e.VendorOpenApiContractE2eTest#publishedSpecContainsThePathsWeCall(String, String, List)[6]` | passed | 0.00 |
 
@@ -332,10 +395,10 @@
 - Severity: critical
 - Impact: 3 related ticket(s). Linked to PINC4821 after 2.14.0 deploy Blast radius: checkout-api.
 - Status: triggered
-- Started: 2027-01-01T20:28:00.000000000Z
-- Detected: 2027-01-01T20:28:00.000000000Z
+- Started: 2027-01-01T22:33:00.000000000Z
+- Detected: 2027-01-01T22:33:00.000000000Z
 - Resolved: unknown
-- Window: 2027-01-01T19:40:26.460202974Z to 2027-01-01T21:10:26.460202974Z
+- Window: 2027-01-01T21:45:51.010156523Z to 2027-01-01T23:15:51.010156523Z
 
 ## Summary
 
@@ -343,37 +406,37 @@ Correlation for checkout-api: 4 alerts, 2 error groups, 5 log lines, 10 changes,
 
 ## Timeline
 
-- 2027-01-01T20:06:00.000000000Z [change] Merged PR #214 checkout-api reduce Redis pool (github 214)
-- 2027-01-01T20:16:00.000000000Z [change] Argo CD sync of checkout-api revision 2.14.0 (argocd checkout-api-12)
-- 2027-01-01T20:16:00.000000000Z [change] Azure Publish checkout-api (Succeeded) on /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/lumencart/providers/Microsoft.Web/sites/checkout-api (azure-activity az-2140)
-- 2027-01-01T20:16:00.000000000Z [change] CloudTrail UpdateFunctionCode on checkout-api (cloudtrail ct-2140)
-- 2027-01-01T20:16:00.000000000Z [change] Deploy checkout-api 2.14.0 (datadog 9001)
-- 2027-01-01T20:16:00.000000000Z [change] GitHub deployment of lumencart/checkout-api v2.14.0 to prod: checkout-api 2.14.0 bad deploy (github 501)
-- 2027-01-01T20:16:00.000000000Z [change] GitHub release lumencart/checkout-api v2.14.0 checkout-api 2.14.0 (github 77)
-- 2027-01-01T20:16:00.000000000Z [change] Actions deploy-checkout-api completed/success on main (github 8801)
-- 2027-01-01T20:16:00.000000000Z [change] checkout-api 2.14.0: reduced Redis pool maxTotal from 50 to 8 (servicenow CHG0032140)
-- 2027-01-01T20:17:00.000000000Z [change] Argo CD checkout-api sync=Synced health=Degraded (argocd checkout-api-status)
-- 2027-01-01T20:28:00.000000000Z [alert] checkout-api error rate above 10 percent (datadog 2201)
-- 2027-01-01T20:28:00.000000000Z [alert] checkout-api p99 latency above 2s (pagerduty PINC4821)
-- 2027-01-01T20:28:00.000000000Z [alert] checkout-api p99 latency above 2s (servicenow INC0010001)
-- 2027-01-01T20:28:00.000000000Z [metric_anomaly] checkout_latency value 2400.0 vs baseline 207.173 (influx checkout_latency)
-- 2027-01-01T20:28:00.000000000Z [metric_anomaly] checkout-api value 2400.0 vs baseline 209.615 (opensearch checkout-api)
-- 2027-01-01T20:28:00.000000000Z [trigger_log_entry] Triggered through the API (pagerduty PINC4821)
-- 2027-01-01T20:28:30.000000000Z [alert] checkout-api timeout rate elevated (opsgenie og-991)
-- 2027-01-01T20:31:00.000000000Z [error] RedisTimeoutException in PaymentAuthorizer (datadog 2027-01-01T20:31:00Z:checkout-api)
-- 2027-01-01T20:31:00.000000000Z [error] RedisTimeoutException: timeout waiting for idle object (sentry 1842)
-- 2027-01-01T20:31:00.000000000Z [log] RedisTimeoutException in PaymentAuthorizer (datadog checkout-api)
-- 2027-01-01T20:31:00.000000000Z [log] ERROR RedisTimeoutException: timeout waiting for idle object (grafana checkout-api)
-- 2027-01-01T20:31:00.000000000Z [trace] POST /checkout 2400ms (tempo 4bf92f3577b34da6a3ce929d0e0e4736)
-- 2027-01-01T20:36:00.000000000Z [ticket] INC: checkout-api latency and payment timeouts (jira JSM-331)
-- 2027-01-01T20:36:00.000000000Z [ticket] checkout-api p99 latency above 2s (servicenow INC0010001)
-- 2027-01-01T20:37:00.000000000Z [ticket] checkout-api spinner after Pay (zendesk 18421)
-- 2027-01-01T20:38:00.000000000Z [chat] alex: PINC4821 firing. checkout-api p99 > 2s after 2.14.0. (chat inc-4821)
-- 2027-01-01T20:39:30.000000000Z [chat] sam: Page alex@lumencart.test and roll back Redis pool. Phone 415-555-0142. (chat inc-4821)
-- 2027-01-01T21:06:00.000000000Z [log] ERROR checkout-api payment authorize failed after 2.14.0 deploy (grafana checkout-api)
-- 2027-01-01T21:07:10.137000000Z [log] WARN checkout-api p99 latency 2400ms after Redis pool maxTotal dropped from 50 to 8 (grafana checkout-api)
-- 2027-01-01T21:07:10.137000000Z [log] ERROR RedisTimeoutException: timeout waiting for idle object after checkout-api 2.14.0 deploy (grafana checkout-api)
-- unknown [note] Investigating Redis pool after 2.14.0 deploy. Reporter alex@lumencart.test (pagerduty PINC4821)
+- 2027-01-01T22:11:00.000000000Z [change] Merged PR #214 checkout-api reduce Redis pool (github 214)
+- 2027-01-01T22:21:00.000000000Z [change] Argo CD sync of checkout-api revision 2.14.0 (argocd checkout-api-12)
+- 2027-01-01T22:21:00.000000000Z [change] Azure Publish checkout-api (Succeeded) on /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/lumencart/providers/Microsoft.Web/sites/checkout-api (azure-activity az-2140)
+- 2027-01-01T22:21:00.000000000Z [change] CloudTrail UpdateFunctionCode on checkout-api (cloudtrail ct-2140)
+- 2027-01-01T22:21:00.000000000Z [change] Deploy checkout-api 2.14.0 (datadog 9001)
+- 2027-01-01T22:21:00.000000000Z [change] GitHub deployment of lumencart/checkout-api v2.14.0 to prod: checkout-api 2.14.0 bad deploy (github 501)
+- 2027-01-01T22:21:00.000000000Z [change] GitHub release lumencart/checkout-api v2.14.0 checkout-api 2.14.0 (github 77)
+- 2027-01-01T22:21:00.000000000Z [change] Actions deploy-checkout-api completed/success on main (github 8801)
+- 2027-01-01T22:21:00.000000000Z [change] checkout-api 2.14.0: reduced Redis pool maxTotal from 50 to 8 (servicenow CHG0032140)
+- 2027-01-01T22:22:00.000000000Z [change] Argo CD checkout-api sync=Synced health=Degraded (argocd checkout-api-status)
+- 2027-01-01T22:33:00.000000000Z [alert] checkout-api error rate above 10 percent (datadog 2201)
+- 2027-01-01T22:33:00.000000000Z [alert] checkout-api p99 latency above 2s (pagerduty PINC4821)
+- 2027-01-01T22:33:00.000000000Z [alert] checkout-api p99 latency above 2s (servicenow INC0010001)
+- 2027-01-01T22:33:00.000000000Z [metric_anomaly] checkout_latency value 2400.0 vs baseline 207.173 (influx checkout_latency)
+- 2027-01-01T22:33:00.000000000Z [metric_anomaly] checkout-api value 2400.0 vs baseline 209.615 (opensearch checkout-api)
+- 2027-01-01T22:33:00.000000000Z [trigger_log_entry] Triggered through the API (pagerduty PINC4821)
+- 2027-01-01T22:33:30.000000000Z [alert] checkout-api timeout rate elevated (opsgenie og-991)
+- 2027-01-01T22:36:00.000000000Z [error] RedisTimeoutException in PaymentAuthorizer (datadog 2027-01-01T22:36:00Z:checkout-api)
+- 2027-01-01T22:36:00.000000000Z [error] RedisTimeoutException: timeout waiting for idle object (sentry 1842)
+- 2027-01-01T22:36:00.000000000Z [log] RedisTimeoutException in PaymentAuthorizer (datadog checkout-api)
+- 2027-01-01T22:36:00.000000000Z [log] ERROR RedisTimeoutException: timeout waiting for idle object (grafana checkout-api)
+- 2027-01-01T22:36:00.000000000Z [trace] POST /checkout 2400ms (tempo 4bf92f3577b34da6a3ce929d0e0e4736)
+- 2027-01-01T22:41:00.000000000Z [ticket] INC: checkout-api latency and payment timeouts (jira JSM-331)
+- 2027-01-01T22:41:00.000000000Z [ticket] checkout-api p99 latency above 2s (servicenow INC0010001)
+- 2027-01-01T22:42:00.000000000Z [ticket] checkout-api spinner after Pay (zendesk 18421)
+- 2027-01-01T22:43:00.000000000Z [chat] alex: PINC4821 firing. checkout-api p99 > 2s after 2.14.0. (chat inc-4821)
+- 2027-01-01T22:44:30.000000000Z [chat] sam: Page [redacted-email] and roll back Redis pool. Phone [redacted-phone]. (chat inc-4821)
+- 2027-01-01T23:11:00.000000000Z [log] ERROR checkout-api payment authorize failed after 2.14.0 deploy (grafana checkout-api)
+- 2027-01-01T23:13:12.915000000Z [log] WARN checkout-api p99 latency 2400ms after Redis pool maxTotal dropped from 50 to 8 (grafana checkout-api)
+- 2027-01-01T23:13:12.915000000Z [log] ERROR RedisTimeoutException: timeout waiting for idle object after checkout-api 2.14.0 deploy (grafana checkout-api)
+- unknown [note] Investigating Redis pool after 2.14.0 deploy. Reporter [redacted-email] (pagerduty PINC4821)
 
 ## Suspected root cause
 
@@ -389,18 +452,22 @@ Evidence:
 - change / servicenow: checkout-api 2.14.0: reduced Redis pool maxTotal from 50 to 8 (CHG0032140)
 - alert / opsgenie: checkout-api timeout rate elevated (og-991)
 - kb / local: checkout-api latency runbook (/agent/repos/tmp-4d04b4c80dd00b59/e2e/kb/checkout-api-latency.md)
-- kb / OPS: checkout-api latency runbook (http://localhost:34128/wiki/spaces/OPS/pages/9001)
+- kb / OPS: checkout-api latency runbook (http://localhost:34687/wiki/spaces/OPS/pages/9001)
 - kb / local: SRE Redis pool notes (/agent/repos/tmp-4d04b4c80dd00b59/e2e/kb/sre-redis-notes.md)
+
+## Similar past incidents and what fixed them
+
+- unknown
 
 ## Knowledge-base matches
 
 - checkout-api latency runbook (local, /agent/repos/tmp-4d04b4c80dd00b59/e2e/kb/checkout-api-latency.md, score 0.492): # checkout-api latency runbook If checkout-api p99 latency jumps after a deploy, inspect the Redis connection pool. The 2.14.0 change reduced `maxTotal` from 50 to 8 and caused `RedisTimeoutException`. Restore the previous pool size, then watch p99 and error rate for fifteen minutes. Contact the payments on-call if authorizations continue to time out.
-- checkout-api latency runbook (OPS, http://localhost:34128/wiki/spaces/OPS/pages/9001, score 0.425): Inspect Redis pool wait time and maxTotal after a checkout-api deploy.
+- checkout-api latency runbook (OPS, http://localhost:34687/wiki/spaces/OPS/pages/9001, score 0.425): Inspect Redis pool wait time and maxTotal after a checkout-api deploy.
 - SRE Redis pool notes (local, /agent/repos/tmp-4d04b4c80dd00b59/e2e/kb/sre-redis-notes.md, score 0.337): # SRE Redis pool notes Internal SRE notes for the checkout-api Redis pool. These details stay on the sre team. Rollback maxTotal to 50 and drain waiters before reopening traffic.
 
 ## Actions taken
 
-- sam: Page alex@lumencart.test and roll back Redis pool. Phone 415-555-0142.
+- sam: Page [redacted-email] and roll back Redis pool. Phone [redacted-phone].
 
 ## Follow-up action items
 
@@ -434,6 +501,35 @@ Evidence:
 This report is assembled from connected sources. Missing fields are marked unknown. Suspected causes are hypotheses, not confirmed findings.
 ```
 
+
+## RCA accuracy
+
+Named the seeded cause in 21 of 22 scored cases. 1 case(s) correctly stayed unknown.
+
+| Scenario | Expected | Named cause | Unknown | Blast radius | Similar incident |
+| --- | --- | --- | --- | --- | --- |
+| `S5-UNKNOWN` no operational signal | unknown | no | yes | yes | yes |
+| `S5-KAFKA` Kafka consumer lag and rebalance storm | consumer lag | yes | no | yes | yes |
+| `S5-BROKER` Kafka broker down with under-replicated partitions | broker | yes | no | yes | yes |
+| `S5-LOCK` Postgres deadlock and lock contention | deadlock | yes | no | yes | yes |
+| `S5-REPL` Postgres replication lag | replication lag | yes | no | yes | yes |
+| `S5-REDIS` Redis evictions after maxmemory | eviction | yes | no | yes | yes |
+| `S5-DISK` Disk full on a node no space left | disk full | yes | no | yes | yes |
+| `S5-INODE` Inode exhaustion on the node | inode | yes | no | yes | yes |
+| `S5-DNS` DNS resolution failure NXDOMAIN | dns | yes | no | yes | yes |
+| `S5-LB` Load balancer health-check flapping | health-check | yes | no | yes | yes |
+| `S5-CRON` Noisy cron job at 02:00 | cron | yes | no | yes | yes |
+| `S5-POOL` Thread-pool exhaustion rejected execution | thread-pool | yes | no | yes | yes |
+| `S5-GC` GC pause stop-the-world | gc pause | yes | no | yes | yes |
+| `S5-ROT` Cert rotation gone wrong | rotation | yes | no | yes | yes |
+| `S5-QUOTA` Cloud quota exceeded | quota | yes | no | yes | yes |
+| `S5-HPA` Autoscaling not keeping up | autoscal | yes | no | yes | yes |
+| `S5-CDN` CDN edge misconfig | cdn | yes | no | yes | yes |
+| `S5-OPEN` Market-open traffic spike | market-open | yes | no | yes | yes |
+| `S5-EOD` Delayed end-of-day batch missing its cut-off | end-of-day | yes | no | yes | yes |
+| `S5-REF` Reference-data feed arriving late and corrupted | reference-data | yes | no | yes | yes |
+| `S5-FIX` FIX session disconnect reconnect loop | fix session | yes | no | yes | yes |
+| `S5-SET` Settlement job failed on a bad record | settlement | yes | no | yes | yes |
 
 ## Bugs found by tests
 
@@ -478,15 +574,18 @@ This report is assembled from connected sources. Missing fields are marked unkno
 | Approved audit deletion failed | Approving `forget_user_data` or `purge_expired_audit` returned unknown write tool | Execute those approved writes against the audit log | `863d0ab` |
 | Repeat-call hint on a second read | A legitimate second identical report call appended a loop warning and changed the golden report | Emit the hint from the third identical call within 5 seconds | `863d0ab` |
 | Overlapping incidents shared generic tokens | Titles that only shared `unique` and `token` were treated as the same incident | Ignore those generic tokens when linking related alerts | `863d0ab` |
+| Golden report depended on the checkout path | The snapshot stored absolute knowledge-base paths and exact similarity scores, so CI failed on a different runner directory | Relativise repository paths, replace scores with a placeholder, and sort the sources list | `144c7d5` |
+| Generated report left contact details visible | A stdio incident report kept an email and a phone number in the timeline and actions taken | Redact those contact details in generated reports by default, and keep the explicit PII off switch | `144c7d5` |
+| Webhook storm started one investigation per delivery | Hundreds of alerts for one incident each used the delivery id as the investigation key | Coalesce on the incident id and start another investigation only after a resolve and a new trigger | unreleased |
+| Past topology query recursed into refresh | An empty past snapshot called refresh, which called snapshot again | Refresh only a current empty snapshot | unreleased |
+| ConfigLoader service-team maps did not compile | YAML `serviceTeams` used `LinkedHashMap` without an import | Import `LinkedHashMap` | unreleased |
+| Blast radius listed dependencies instead of dependents | A shared database outage omitted the services that call it | Return the failed service plus transitive callers | unreleased |
+| Similar incidents ignored the stored resolution | Indexing a prior id with no live incident stored only the id, so DNS and quota queries returned earlier same-service incidents | Keep the resolution in the indexed title and symptoms, and rank overlap against that text | unreleased |
+| Parallel tests shared one knowledge-base file | A relative `kb.store` path ignored `dataDir`, so concurrent tests wrote the same SQLite metadata and failed the primary key | Resolve a relative store path under `dataDir`, and replace index metadata instead of inserting a duplicate key | unreleased |
+| Webhook storm started a second investigation | Alerts that arrived while the first investigation was running were treated as a retrigger and started a follow-up | Keep same-firing deliveries on the in-flight investigation, and start another investigation only after a resolve and a new trigger | unreleased |
+| Config restart log missed under parallel e2e | `configChangesRequireARestart` slept two seconds and then read stderr, so a slow JVM start under the full suite missed the restart line | Wait up to 30 seconds for the restart log before stopping the process | unreleased |
+| Parallel e2e wrote Surefire cases into the wrong class file | A finished test landed in another class XML, so one suite reported zero tests | Regroup Surefire XML by the testcase classname before the report and the CI upload | unreleased |
 
-## Nightly
-
-`./scripts/e2e.sh nightly` last passed on the scenario2 tree: 2 tests, 0 failed, runtime 630s. Scenario3 did not change those nightly tests, and they stay out of the per-push suite.
-
-| Test | Status | Time (s) |
-| --- | --- | ---: |
-| `NightlySoakE2eTest#fiftyThousandKnowledgeChunksStaySearchable` | passed | 23.22 |
-| `NightlySoakE2eTest#tenMinuteMixedCallsDoNotLeakThreadsOrHeap` | passed | 602.86 |
 
 ## Coverage
 
@@ -494,18 +593,18 @@ Unit-test JaCoCo, measured on the main module after `mvn test`. No classes are e
 
 | Scope | Instructions | Branches |
 | --- | ---: | ---: |
-| Overall | 87.7% | 66.1% |
-| io.oncalllens | 52.8% | 54.3% |
-| io.oncalllens.analysis | 98.1% | 82.5% |
-| io.oncalllens.change | 87.5% | 58.7% |
-| io.oncalllens.config | 90.6% | 64.5% |
-| io.oncalllens.connector | 93.2% | 77.0% |
+| Overall | 88.5% | 67.7% |
+| io.oncalllens | 78.2% | 62.2% |
+| io.oncalllens.analysis | 98.4% | 83.8% |
+| io.oncalllens.change | 87.8% | 60.7% |
+| io.oncalllens.config | 91.7% | 65.6% |
+| io.oncalllens.connector | 94.9% | 84.0% |
 | io.oncalllens.connector.confluence | 86.5% | 58.3% |
 | io.oncalllens.connector.datadog | 89.9% | 56.9% |
-| io.oncalllens.connector.demo | 98.1% | 69.8% |
+| io.oncalllens.connector.demo | 98.2% | 69.8% |
 | io.oncalllens.connector.grafana | 92.5% | 60.3% |
 | io.oncalllens.connector.jira | 95.7% | 67.2% |
-| io.oncalllens.connector.mcp | 85.2% | 65.1% |
+| io.oncalllens.connector.mcp | 84.8% | 65.1% |
 | io.oncalllens.connector.opsgenie | 83.2% | 66.7% |
 | io.oncalllens.connector.pagerduty | 88.0% | 73.5% |
 | io.oncalllens.connector.plugin | 79.1% | 60.6% |
@@ -515,26 +614,16 @@ Unit-test JaCoCo, measured on the main module after `mvn test`. No classes are e
 | io.oncalllens.connector.yaml | 93.3% | 71.8% |
 | io.oncalllens.connector.zendesk | 100.0% | 66.7% |
 | io.oncalllens.http | 79.4% | 64.9% |
-| io.oncalllens.json | 91.5% | 76.9% |
-| io.oncalllens.kb | 82.2% | 63.6% |
-| io.oncalllens.mcp | 88.8% | 60.5% |
+| io.oncalllens.investigate | 85.6% | 62.4% |
+| io.oncalllens.json | 100.0% | 91.3% |
+| io.oncalllens.kb | 82.8% | 64.6% |
+| io.oncalllens.llm | 85.4% | 55.3% |
+| io.oncalllens.mcp | 90.2% | 61.9% |
+| io.oncalllens.memory | 90.6% | 75.0% |
 | io.oncalllens.metrics | 86.6% | 60.9% |
-| io.oncalllens.model | 89.4% | 0.0% |
-| io.oncalllens.report | 92.6% | 71.0% |
-| io.oncalllens.security | 82.3% | 64.6% |
-| io.oncalllens.tools | 83.0% | 66.4% |
-
-The root package is mostly `OncallLensApplication` stdio and HTTP serve loops, which the e2e suite exercises in a separate JVM that is not merged into this JaCoCo report. `io.oncalllens.model` has no branches. Remaining branch gaps are concentrated in MCP transport setup, HTTP retry paths, plugin loading, and vendor connector optional fields.
-
-Scenario3 keeps 1,000 noise alerts from hiding the critical page by ranking severity before the caller limit. `list_active_alerts` now caps a broad request at 200 rows and reports `matched` plus `truncated`. oncall-lens 0.4 has no inbound webhook receiver; `e2e/fixtures/webhooks/` holds invented replay, ordering, signature, and burst fixtures for a later receiver. Feature-flag changes are mapped through `config/examples/feature-flags.yaml`.
-
-## What did not run here
-
-- Live PagerDuty, Opsgenie, Jira, Slack, GitHub, Datadog, Sentry, Zendesk, ServiceNow, Confluence, CloudTrail, and Azure APIs. WireMock stands in for those HTTP contracts.
-- Argo CD inside K3s. Change-source coverage uses WireMock.
-- Jazzer. Parser fuzzing uses jqwik generators.
-- PIT mutation testing.
-- A merged unit-plus-e2e JaCoCo report. The e2e server JVMs are not started with the JaCoCo agent.
-- bge-m3 and e5 ranking of the mixed-language notes. The scenario3 knowledge-base check uses hash embeddings and Chinese/English aliases.
-- Inbound webhook delivery. The fixtures are present, and the product does not accept webhooks in 0.4.
-- Postgres `forget_user_data` and `purge_expired_audit`. The append-only trigger rejects those updates; the scenario3 compliance check uses SQLite.
+| io.oncalllens.model | 89.4% | 100.0% |
+| io.oncalllens.report | 93.3% | 72.4% |
+| io.oncalllens.security | 82.4% | 64.6% |
+| io.oncalllens.tools | 84.5% | 67.1% |
+| io.oncalllens.topology | 91.0% | 70.8% |
+| io.oncalllens.webhook | 86.8% | 69.9% |

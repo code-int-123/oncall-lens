@@ -2,6 +2,7 @@ package io.oncalllens.config;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -9,6 +10,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Isolated
 class ConfigEnvCoverageTest {
     @AfterEach
     void restore() {
@@ -123,6 +125,16 @@ class ConfigEnvCoverageTest {
         env.put("INFLUX_ORG", "lumencart");
         env.put("INFLUX_BUCKET", "metrics");
         env.put("INFLUX_VERSION", "2");
+        env.put("ONCALL_LENS_LLM_PROVIDER", "grok");
+        env.put("ONCALL_LENS_LLM_MODEL", "grok-5");
+        env.put("ONCALL_LENS_LLM_API_KEY", "llm-key");
+        env.put("ONCALL_LENS_LLM_BASE_URL", "https://api.x.ai/v1");
+        env.put("XAI_API_KEY", "xai-key");
+        env.put("ONCALL_LENS_WEBHOOK_PAGERDUTY_SECRET", "pd-hook");
+        env.put("ONCALL_LENS_WEBHOOK_OPSGENIE_SECRET", "og-hook");
+        env.put("ONCALL_LENS_WEBHOOK_ALERTMANAGER_SECRET", "am-hook");
+        env.put("ONCALL_LENS_WEBHOOK_GRAFANA_SECRET", "gf-hook");
+        env.put("ONCALL_LENS_WEBHOOK_DATADOG_SECRET", "dd-hook");
         ConfigLoader.environment = env::get;
 
         AppConfig config = new AppConfig();
@@ -143,6 +155,11 @@ class ConfigEnvCoverageTest {
         assertTrue(config.metricsSources.stream().anyMatch(source -> "influxdb".equals(source.name)));
         assertEquals("checkout", config.kubernetes.namespace);
         assertEquals("/tmp/templates", config.report.templatesDir);
+        assertEquals("grok", config.llm.provider);
+        assertEquals("grok-5", config.llm.model);
+        assertEquals("llm-key", config.llm.apiKey);
+        assertEquals("pd-hook", config.webhooks.pagerdutySecret);
+        assertEquals("dd-hook", config.webhooks.datadogSecret);
     }
 
     @Test

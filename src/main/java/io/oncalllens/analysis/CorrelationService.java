@@ -24,6 +24,7 @@ import java.util.List;
 public final class CorrelationService {
     private final ConnectorRegistry registry;
     private final ChangeRegistry changeRegistry;
+    private io.oncalllens.topology.TopologyService topology;
 
     public CorrelationService(ConnectorRegistry registry) {
         this(registry, null);
@@ -32,6 +33,10 @@ public final class CorrelationService {
     public CorrelationService(ConnectorRegistry registry, ChangeRegistry changeRegistry) {
         this.registry = registry;
         this.changeRegistry = changeRegistry;
+    }
+
+    public void setTopology(io.oncalllens.topology.TopologyService topology) {
+        this.topology = topology;
     }
 
     public CorrelationReport correlate(String service, Instant since, Instant until, String incidentId, String channel) {
@@ -69,7 +74,7 @@ public final class CorrelationService {
         List<Alert> related = new ArrayList<>();
         String signals = signalBlob(service, alerts, logs, issues, incidents);
         for (Alert alert : io.oncalllens.connector.AlertDeduper.dedupe(alerts)) {
-            if (relatedAlert(alert, service, incidents, signals)) {
+            if (relatedAlert(alert, service, incidents, signals) || inBlastRadius(alert, service)) {
                 related.add(alert);
             }
         }
@@ -207,6 +212,18 @@ public final class CorrelationService {
     private static final java.util.Set<String> STOP = java.util.Set.of(
             "that", "this", "with", "from", "after", "before", "alert", "error", "high", "service",
             "unique", "token", "latency", "errors", "incident");
+
+    private boolean inBlastRadius(Alert alert, String service) {
+        if (topology == null || service == null || service.isBlank() || alert == null || alert.service() == null) {
+            return false;
+        }
+        try {
+            return topology.blastRadius(service, null).stream()
+                    .anyMatch(item -> item.equalsIgnoreCase(alert.service()));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
 
     private static boolean contains(String value, String needle) {
         return value != null && needle != null && value.toLowerCase(java.util.Locale.ROOT)

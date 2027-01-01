@@ -47,7 +47,7 @@ public final class SampleConnector implements Connector {
 
     @Override
     public ConnectorDescriptor descriptor() {
-        return new ConnectorDescriptor(id(), displayName(), "0.4.0", "1.0.0", capabilities(), configSchema(), "plugin");
+        return new ConnectorDescriptor(id(), displayName(), "0.5.0", "1.0.0", capabilities(), configSchema(), "plugin");
     }
 
     @Override

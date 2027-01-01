@@ -103,6 +103,7 @@ final class E2eSupport {
     static Startup run(Path config, String... extraArgs) throws Exception {
         java.util.List<String> cmd = new java.util.ArrayList<>();
         cmd.add("java");
+        McpSupport.addJacoco(cmd);
         cmd.add("-jar");
         cmd.add(E2ePaths.jar().toString());
         cmd.add("--config");

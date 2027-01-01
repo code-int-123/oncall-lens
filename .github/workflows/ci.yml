@@ -43,6 +43,9 @@ jobs:
           ONCALL_LENS_TEST_POSTGRES_USER: oncalllens
           ONCALL_LENS_TEST_POSTGRES_PASSWORD: oncalllens
         run: mvn -B test
+      - name: Report flaky reruns
+        if: always()
+        run: python3 scripts/report-flakes.py target/surefire-reports
       - name: Package
         run: mvn -B -DskipTests package
       - name: Coverage summary

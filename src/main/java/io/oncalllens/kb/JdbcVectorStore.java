@@ -312,7 +312,10 @@ public final class JdbcVectorStore implements VectorStore {
     }
 
     private void putMeta(String key, String value) {
-        try (PreparedStatement ps = live().prepareStatement("INSERT INTO index_meta(key, value) VALUES (?,?)")) {
+        String sql = dialect == Dialect.POSTGRES
+                ? "INSERT INTO index_meta(key, value) VALUES (?,?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+                : "INSERT OR REPLACE INTO index_meta(key, value) VALUES (?,?)";
+        try (PreparedStatement ps = live().prepareStatement(sql)) {
             ps.setString(1, key);
             ps.setString(2, value == null ? "" : value);
             ps.executeUpdate();

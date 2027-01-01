@@ -96,6 +96,16 @@ public final class KnowledgeBase implements AutoCloseable {
 
     private record PendingChunk(KbDocument doc, String text) {}
 
+    public synchronized void indexDocument(io.oncalllens.connector.api.model.KbDocument doc) {
+        if (doc == null || doc.text() == null || doc.text().isBlank()) {
+            return;
+        }
+        for (String chunk : chunker.chunk(doc.text())) {
+            float[] vector = embeddings.embed(chunk);
+            store.upsert(doc.id(), doc.title(), doc.source(), doc.path(), chunk, vector, teamsOf(doc));
+        }
+    }
+
     public List<KbHit> search(String query, int limit) {
         if (store.size() == 0 || !store.matches(embeddings)) {
             ingest();

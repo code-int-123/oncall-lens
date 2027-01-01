@@ -227,6 +227,6 @@ class ScenarioRegressionTest {
         return new io.oncalllens.report.IncidentReport("1", "svc", "title", "summary", "unknown", "unknown", "unknown",
                 "unknown", "unknown", "unknown", "unknown", "unknown", List.of(),
                 new io.oncalllens.report.IncidentReport.SuspectedCause("unknown", "0", "unknown", List.of(), "d"),
-                List.of(), List.of("unknown"), List.of("unknown"), List.of("unknown"), List.of("unknown"), "d");
+                List.of(), List.of(), List.of("unknown"), List.of("unknown"), List.of("unknown"), List.of("unknown"), "d");
     }
 }

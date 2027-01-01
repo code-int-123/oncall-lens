@@ -79,6 +79,15 @@ public final class JaegerTraceSource implements TraceSource {
                 item.put("spanId", Jsons.text(span, "spanID"));
                 item.put("name", Jsons.text(span, "operationName"));
                 item.put("durationUs", span.path("duration").asLong(0));
+                String parent = "";
+                for (JsonNode ref : Jsons.array(span, "references")) {
+                    if ("CHILD_OF".equals(Jsons.text(ref, "refType"))) {
+                        parent = Jsons.text(ref, "spanID");
+                    }
+                }
+                item.put("parentSpanId", parent);
+                String processId = Jsons.text(span, "processID");
+                item.put("service", Jsons.text(trace.path("processes").path(processId), "serviceName"));
                 spans.add(item);
             }
         }

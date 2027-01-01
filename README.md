@@ -38,8 +38,8 @@ The Compose file starts demo mode on Streamable HTTP at `http://127.0.0.1:8080/m
 stdio demo in Docker:
 
 ```bash
-docker build -t oncall-lens:0.4.0 .
-docker run --rm -i oncall-lens:0.4.0 --demo
+docker build -t oncall-lens:0.5.0 .
+docker run --rm -i oncall-lens:0.5.0 --demo
 ```
 
 ### Jar
@@ -74,7 +74,7 @@ npx @modelcontextprotocol/inspector --cli \
   --tool-args-json '{"incidentId":"INC-4821","service":"checkout-api","channel":"inc-4821","format":"markdown"}'
 ```
 
-The sample incident is a checkout-api latency spike after a deploy that reduced the Redis pool size. Demo runbooks and postmortems live in `demo/kb/`. A recording script is in [docs/demo-recording.md](docs/demo-recording.md). A demo-mode incident report is in [docs/sample-incident-report.md](docs/sample-incident-report.md). Change and trace sources are documented in [docs/change-data.md](docs/change-data.md). Shared HTTP security is documented in [docs/security.md](docs/security.md).
+The sample incident is a checkout-api latency spike after a deploy that reduced the Redis pool size. Demo runbooks and postmortems live in `demo/kb/`. A recording script is in [docs/demo-recording.md](docs/demo-recording.md). A demo-mode incident report is in [docs/sample-incident-report.md](docs/sample-incident-report.md). Change and trace sources are documented in [docs/change-data.md](docs/change-data.md). Shared HTTP security is documented in [docs/security.md](docs/security.md). Unattended investigation is in [docs/auto-investigation.md](docs/auto-investigation.md), topology in [docs/topology.md](docs/topology.md), and incident memory in [docs/incident-memory.md](docs/incident-memory.md). Parallel test execution is in [docs/parallel-tests.md](docs/parallel-tests.md).
 
 ## Build and run
 
@@ -349,7 +349,7 @@ If the local ONNX model cannot load, the server falls back to hash embeddings an
 Tagged builds publish `ghcr.io/code-int-123/oncall-lens` from GitHub Actions using `GITHUB_TOKEN`.
 
 ```bash
-docker pull ghcr.io/code-int-123/oncall-lens:0.4.0
+docker pull ghcr.io/code-int-123/oncall-lens:0.5.0
 ```
 
 ## Security

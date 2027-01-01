@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.oncalllens</groupId>
   <artifactId>oncall-lens-connector-archetype</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
   <packaging>maven-archetype</packaging>
   <name>oncall-lens-connector-archetype</name>
   <description>Maven archetype for an oncall-lens connector plugin.</description>

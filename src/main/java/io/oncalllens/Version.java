@@ -1,7 +1,7 @@
 package io.oncalllens;
 
 public final class Version {
-    public static final String VALUE = "0.4.0";
+    public static final String VALUE = "0.5.0";
 
     private Version() {}
 }

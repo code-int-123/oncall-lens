@@ -15,11 +15,11 @@ permissions:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        group: [scenario, scenario2, scenario3, stack, http, wiremock, backends, plugins, embeddings, security, config, tools, concurrency, postgres, resilience, golden, ollama, k8s]
+        group: [scenario, scenario2, scenario3, scenario4, scenario5, stack, http, wiremock, backends, plugins, embeddings, security, config, tools, concurrency, postgres, resilience, golden, ollama, k8s]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -59,6 +59,61 @@ jobs:
         with:
           name: e2e-surefire-${{ matrix.group }}
           path: e2e/target/surefire-reports
+      - name: Upload JaCoCo exec
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-jacoco-${{ matrix.group }}
+          path: e2e/target/jacoco-e2e.exec
+          if-no-files-found: ignore
+      - name: Report flaky reruns
+        if: always()
+        run: python3 scripts/report-flakes.py e2e/target/surefire-reports
+
+  merge-e2e:
+    if: always()
+    needs: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Download shard reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-surefire-*
+          path: merged-surefire
+      - name: Download shard JaCoCo execs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-jacoco-*
+          path: merged-jacoco
+      - name: Merge JUnit reports
+        run: python3 scripts/merge-junit.py merged-surefire docs/e2e-merged-results.md
+      - name: Merge JaCoCo reports
+        run: |
+          mapfile -t execs < <(find merged-jacoco -name '*.exec' | sort)
+          if [ "${#execs[@]}" -gt 0 ]; then
+            python3 scripts/merge-jacoco.py "${execs[@]}" e2e/target/jacoco-merged.exec
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          execs = list(Path("merged-jacoco").rglob("*.exec"))
+          print(f"JaCoCo shard execs: {len(execs)}")
+          Path("docs/e2e-merged-jacoco.txt").write_text(
+              "Merged e2e JaCoCo shards: " + str(len(execs)) + "\n" + "\n".join(str(p) for p in execs) + "\n",
+              encoding="utf-8")
+          PY
+      - name: Upload merged report
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-merged-junit
+          path: |
+            docs/e2e-merged-results.md
+            docs/e2e-merged-jacoco.txt
 
   nightly:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

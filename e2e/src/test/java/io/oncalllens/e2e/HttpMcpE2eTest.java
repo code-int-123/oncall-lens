@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("http")
 @Tag("stack")
+@ResourceLock("e2e-stack")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HttpMcpE2eTest {
     private E2eStack stack;

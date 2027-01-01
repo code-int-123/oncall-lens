@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -74,6 +75,7 @@ public final class ConfigLoader {
             applyChangeYaml(config, map);
             applySecurityYaml(config, map);
             applyPluginYaml(config, map);
+            applyV050Yaml(config, map);
             if (map.get("connectors") instanceof List<?> names) {
                 config.connectors = new ArrayList<>();
                 for (Object name : names) {
@@ -495,6 +497,20 @@ public final class ConfigLoader {
         overlay(env("CONFLUENCE_EMAIL"), v -> config.confluence.email = v);
         overlay(env("CONFLUENCE_API_TOKEN"), v -> config.confluence.apiToken = v);
         overlay(env("CONFLUENCE_SPACE_KEY"), v -> config.confluence.spaceKey = v);
+        overlay(env("ONCALL_LENS_LLM_PROVIDER"), v -> config.llm.provider = v);
+        overlay(env("ONCALL_LENS_LLM_MODEL"), v -> config.llm.model = v);
+        overlay(env("ONCALL_LENS_LLM_API_KEY"), v -> config.llm.apiKey = v);
+        overlay(env("ONCALL_LENS_LLM_BASE_URL"), v -> config.llm.baseUrl = v);
+        overlay(env("XAI_API_KEY"), v -> {
+            if (!AppConfig.notBlank(config.llm.apiKey)) {
+                config.llm.apiKey = v;
+            }
+        });
+        overlay(env("ONCALL_LENS_WEBHOOK_PAGERDUTY_SECRET"), v -> config.webhooks.pagerdutySecret = v);
+        overlay(env("ONCALL_LENS_WEBHOOK_OPSGENIE_SECRET"), v -> config.webhooks.opsgenieSecret = v);
+        overlay(env("ONCALL_LENS_WEBHOOK_ALERTMANAGER_SECRET"), v -> config.webhooks.alertmanagerSecret = v);
+        overlay(env("ONCALL_LENS_WEBHOOK_GRAFANA_SECRET"), v -> config.webhooks.grafanaSecret = v);
+        overlay(env("ONCALL_LENS_WEBHOOK_DATADOG_SECRET"), v -> config.webhooks.datadogSecret = v);
         overlay(env("ONCALL_LENS_EMBEDDING_PROVIDER"), v -> config.kb.embeddingProvider = v);
         overlay(env("OPENAI_API_KEY"), v -> config.kb.openaiApiKey = v);
         overlay(env("OPENAI_BASE_URL"), v -> config.kb.openaiBaseUrl = v);
@@ -708,6 +724,18 @@ public final class ConfigLoader {
         redactor.remember(config.kb.voyage.apiKey);
         redactor.remember(config.kb.mistral.apiKey);
         redactor.remember(config.kb.jina.apiKey);
+        redactor.remember(config.llm.apiKey);
+        redactor.remember(config.llm.azureApiKey);
+        redactor.remember(config.llm.bedrockAccessKey);
+        redactor.remember(config.llm.bedrockSecretKey);
+        redactor.remember(config.llm.bedrockSessionToken);
+        redactor.remember(config.llm.geminiApiKey);
+        redactor.remember(config.llm.vertexAccessToken);
+        redactor.remember(config.webhooks.pagerdutySecret);
+        redactor.remember(config.webhooks.opsgenieSecret);
+        redactor.remember(config.webhooks.alertmanagerSecret);
+        redactor.remember(config.webhooks.grafanaSecret);
+        redactor.remember(config.webhooks.datadogSecret);
         for (AppConfig.MetricsSourceConfig source : config.metricsSources) {
             redactor.remember(source.bearerToken);
             redactor.remember(source.password);
@@ -963,6 +991,83 @@ public final class ConfigLoader {
                 }
             }
             default -> {
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static void applyV050Yaml(AppConfig config, Map<String, Object> map) {
+        if (map.get("webhooks") instanceof Map<?, ?> webhooks) {
+            Map<String, Object> c = (Map<String, Object>) webhooks;
+            config.webhooks.enabled = bool(c.get("enabled"), config.webhooks.enabled);
+            config.webhooks.allowUnsigned = bool(c.get("allowUnsigned"), config.webhooks.allowUnsigned);
+            config.webhooks.queueCapacity = integer(c.get("queueCapacity"), config.webhooks.queueCapacity);
+            config.webhooks.maxConcurrent = integer(c.get("maxConcurrent"), config.webhooks.maxConcurrent);
+            config.webhooks.orderWaitMs = integer(c.get("orderWaitMs"), config.webhooks.orderWaitMs);
+            config.webhooks.pagerdutySecret = str(c.get("pagerdutySecret"), config.webhooks.pagerdutySecret);
+            config.webhooks.opsgenieSecret = str(c.get("opsgenieSecret"), config.webhooks.opsgenieSecret);
+            config.webhooks.alertmanagerSecret = str(c.get("alertmanagerSecret"), config.webhooks.alertmanagerSecret);
+            config.webhooks.grafanaSecret = str(c.get("grafanaSecret"), config.webhooks.grafanaSecret);
+            config.webhooks.datadogSecret = str(c.get("datadogSecret"), config.webhooks.datadogSecret);
+            if (c.get("serviceTeams") instanceof Map<?, ?> teams) {
+                config.webhooks.serviceTeams = new LinkedHashMap<>();
+                teams.forEach((k, v) -> config.webhooks.serviceTeams.put(String.valueOf(k), String.valueOf(v)));
+            }
+            if (c.get("autoPost") instanceof Map<?, ?> auto) {
+                Map<String, Object> a = (Map<String, Object>) auto;
+                config.webhooks.autoPost.slack = bool(a.get("slack"), config.webhooks.autoPost.slack);
+                config.webhooks.autoPost.ticket = bool(a.get("ticket"), config.webhooks.autoPost.ticket);
+                config.webhooks.autoPost.confluence = bool(a.get("confluence"), config.webhooks.autoPost.confluence);
+                config.webhooks.autoPost.slackChannel = str(a.get("slackChannel"), config.webhooks.autoPost.slackChannel);
+                config.webhooks.autoPost.ticketId = str(a.get("ticketId"), config.webhooks.autoPost.ticketId);
+                config.webhooks.autoPost.ticketProvider = str(a.get("ticketProvider"), config.webhooks.autoPost.ticketProvider);
+                config.webhooks.autoPost.confluenceTarget = str(a.get("confluenceTarget"), config.webhooks.autoPost.confluenceTarget);
+            }
+        }
+        if (map.get("llm") instanceof Map<?, ?> llm) {
+            Map<String, Object> c = (Map<String, Object>) llm;
+            config.llm.provider = str(c.get("provider"), config.llm.provider);
+            config.llm.model = str(c.get("model"), config.llm.model);
+            config.llm.apiKey = str(c.get("apiKey"), config.llm.apiKey);
+            config.llm.baseUrl = str(c.get("baseUrl"), config.llm.baseUrl);
+            config.llm.maxToolCalls = integer(c.get("maxToolCalls"), config.llm.maxToolCalls);
+            config.llm.maxTokens = integer(c.get("maxTokens"), config.llm.maxTokens);
+            config.llm.maxMillis = integer(c.get("maxMillis"), config.llm.maxMillis);
+            config.llm.azureEndpoint = str(c.get("azureEndpoint"), config.llm.azureEndpoint);
+            config.llm.azureDeployment = str(c.get("azureDeployment"), config.llm.azureDeployment);
+            config.llm.azureApiVersion = str(c.get("azureApiVersion"), config.llm.azureApiVersion);
+            config.llm.azureApiKey = str(c.get("azureApiKey"), config.llm.azureApiKey);
+            config.llm.bedrockRegion = str(c.get("bedrockRegion"), config.llm.bedrockRegion);
+            config.llm.bedrockAccessKey = str(c.get("bedrockAccessKey"), config.llm.bedrockAccessKey);
+            config.llm.bedrockSecretKey = str(c.get("bedrockSecretKey"), config.llm.bedrockSecretKey);
+            config.llm.bedrockSessionToken = str(c.get("bedrockSessionToken"), config.llm.bedrockSessionToken);
+            config.llm.bedrockEndpoint = str(c.get("bedrockEndpoint"), config.llm.bedrockEndpoint);
+            config.llm.anthropicVersion = str(c.get("anthropicVersion"), config.llm.anthropicVersion);
+            config.llm.geminiApiKey = str(c.get("geminiApiKey"), config.llm.geminiApiKey);
+            config.llm.vertexProject = str(c.get("vertexProject"), config.llm.vertexProject);
+            config.llm.vertexLocation = str(c.get("vertexLocation"), config.llm.vertexLocation);
+            config.llm.vertexAccessToken = str(c.get("vertexAccessToken"), config.llm.vertexAccessToken);
+            config.llm.ollamaUrl = str(c.get("ollamaUrl"), config.llm.ollamaUrl);
+        }
+        if (map.get("topology") instanceof Map<?, ?> topology) {
+            Map<String, Object> c = (Map<String, Object>) topology;
+            config.topology.store = str(c.get("store"), config.topology.store);
+            config.topology.overrides = str(c.get("overrides"), config.topology.overrides);
+            config.topology.lookbackMinutes = integer(c.get("lookbackMinutes"), config.topology.lookbackMinutes);
+            if (c.get("serviceTeams") instanceof Map<?, ?> teams) {
+                config.topology.serviceTeams = new LinkedHashMap<>();
+                teams.forEach((k, v) -> config.topology.serviceTeams.put(String.valueOf(k), String.valueOf(v)));
+            }
+        }
+        if (map.get("memory") instanceof Map<?, ?> memory) {
+            Map<String, Object> c = (Map<String, Object>) memory;
+            config.memory.store = str(c.get("store"), config.memory.store);
+            config.memory.retentionDays = integer(c.get("retentionDays"), config.memory.retentionDays);
+            if (c.get("defaultAllowedTeams") instanceof List<?> teams) {
+                config.memory.defaultAllowedTeams = new ArrayList<>();
+                for (Object team : teams) {
+                    config.memory.defaultAllowedTeams.add(String.valueOf(team));
+                }
             }
         }
     }

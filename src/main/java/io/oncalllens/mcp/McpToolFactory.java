@@ -216,6 +216,63 @@ public final class McpToolFactory {
                         "traceId", ToolSchemas.string("Trace id")
                 ), List.of("traceId")),
                 args -> facade.getTrace(str(args, "traceId"))));
+        tools.add(read("investigate_incident",
+                "Run an unattended investigation: metrics, logs, changes, traces, similar incidents, and KB. Uses the configured LLM when present, otherwise deterministic ranking. Never performs writes from the model.",
+                ToolSchemas.object(Map.of(
+                        "incidentId", ToolSchemas.string("Incident id"),
+                        "service", ToolSchemas.string("Service name"),
+                        "title", ToolSchemas.string("Optional incident title or symptoms")
+                ), List.of()),
+                args -> facade.investigateIncident(str(args, "incidentId"), str(args, "service"), str(args, "title"))));
+        tools.add(read("get_service_topology",
+                "Return the service dependency graph observed at a timestamp. Built from traces, Kubernetes, CMDB, and YAML overrides.",
+                ToolSchemas.object(Map.of(
+                        "service", ToolSchemas.string("Optional service to focus the graph"),
+                        "at", ToolSchemas.string("Topology timestamp, ISO-8601. Defaults to now.")
+                ), List.of()),
+                args -> facade.getServiceTopology(str(args, "service"), str(args, "at"))));
+        tools.add(read("get_blast_radius",
+                "List the service and its downstream dependents.",
+                ToolSchemas.object(Map.of(
+                        "service", ToolSchemas.string("Service name"),
+                        "at", ToolSchemas.string("Topology timestamp, ISO-8601")
+                ), List.of("service")),
+                args -> facade.getBlastRadius(str(args, "service"), str(args, "at"))));
+        tools.add(read("get_service_dependencies",
+                "List upstream or downstream services for a service.",
+                ToolSchemas.object(Map.of(
+                        "service", ToolSchemas.string("Service name"),
+                        "direction", ToolSchemas.string("upstream or downstream"),
+                        "at", ToolSchemas.string("Topology timestamp, ISO-8601")
+                ), List.of("service")),
+                args -> facade.getServiceDependencies(str(args, "service"), str(args, "direction"), str(args, "at"))));
+        tools.add(read("find_similar_incidents",
+                "Find resolved incidents by vector and structured similarity: service, symptoms, error signature, and change type.",
+                ToolSchemas.object(Map.of(
+                        "service", ToolSchemas.string("Service name"),
+                        "symptoms", ToolSchemas.string("Symptom text"),
+                        "errorSignature", ToolSchemas.string("Error signature or exception class"),
+                        "changeType", ToolSchemas.string("Change type such as deploy, config, or certificate"),
+                        "limit", ToolSchemas.integer("Max matches")
+                ), List.of()),
+                args -> facade.findSimilarIncidents(str(args, "service"), str(args, "symptoms"),
+                        str(args, "errorSignature"), str(args, "changeType"), integer(args, "limit"))));
+        tools.add(read("index_incident",
+                "Index a resolved incident, its resolution, and linked context into incident memory and the knowledge base.",
+                ToolSchemas.object(Map.of(
+                        "incidentId", ToolSchemas.string("Incident id"),
+                        "service", ToolSchemas.string("Service name"),
+                        "resolution", ToolSchemas.string("What fixed the incident")
+                ), List.of("incidentId")),
+                args -> facade.indexIncident(str(args, "incidentId"), str(args, "service"), str(args, "resolution"))));
+        tools.add(read("rate_incident_suggestion",
+                "Mark a similar-incident suggestion helpful or wrong so later ranking can use that feedback.",
+                ToolSchemas.object(Map.of(
+                        "incidentId", ToolSchemas.string("Suggested incident id"),
+                        "suggestion", ToolSchemas.string("Suggestion text"),
+                        "rating", ToolSchemas.string("helpful or wrong")
+                ), List.of("incidentId", "rating")),
+                args -> facade.rateIncidentSuggestion(str(args, "incidentId"), str(args, "suggestion"), str(args, "rating"))));
         tools.add(read("suggest_root_causes",
                 "Rank root-cause hypotheses for an incident or service. Each hypothesis includes confidence, evidence, cited runbooks or postmortems, and next checks. Never claims certainty.",
                 ToolSchemas.object(Map.of(

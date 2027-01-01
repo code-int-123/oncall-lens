@@ -100,11 +100,32 @@ public final class TempoTraceSource implements TraceSource {
         if (node.has("spanId") || node.has("spanID") || node.has("name")) {
             Map<String, Object> span = new LinkedHashMap<>();
             span.put("spanId", ChangeSupport.first(Jsons.text(node, "spanId"), Jsons.text(node, "spanID")));
+            span.put("parentSpanId", ChangeSupport.first(Jsons.text(node, "parentSpanId"), Jsons.text(node, "parentSpanID")));
             span.put("name", Jsons.text(node, "name"));
             span.put("kind", Jsons.text(node, "kind"));
+            span.put("service", serviceName(node));
             spans.add(span);
         }
         node.properties().forEach(entry -> collectSpans(entry.getValue(), spans));
+    }
+
+    private static String serviceName(JsonNode node) {
+        String direct = ChangeSupport.first(Jsons.text(node, "serviceName"), Jsons.text(node, "service"));
+        if (!direct.isBlank()) {
+            return direct;
+        }
+        for (JsonNode attr : Jsons.array(node, "attributes")) {
+            if ("service.name".equals(Jsons.text(attr, "key"))) {
+                return Jsons.text(attr.path("value"), "stringValue", Jsons.text(attr, "value"));
+            }
+        }
+        JsonNode resource = node.path("resource");
+        for (JsonNode attr : Jsons.array(resource, "attributes")) {
+            if ("service.name".equals(Jsons.text(attr, "key"))) {
+                return Jsons.text(attr.path("value"), "stringValue", Jsons.text(attr, "value"));
+            }
+        }
+        return "";
     }
 
     private Map<String, String> headers() {

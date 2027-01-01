@@ -70,7 +70,8 @@ public final class ReportRenderer {
         if (body == null || body.length() <= 20_000) {
             return body;
         }
-        String[] markers = {"## Suspected root cause", "## 疑似根因", "## Open questions", "## 待确认问题", "## Sources", "## 来源"};
+        String[] markers = {"## Suspected root cause", "## 疑似根因", "## Similar past incidents and what fixed them",
+                "## 相似历史事故及修复方式", "## Open questions", "## 待确认问题", "## Sources", "## 来源"};
         StringBuilder kept = new StringBuilder(body.substring(0, Math.min(body.length(), 12_000)));
         kept.append("\n\nReport truncated. Key sections follow.\n");
         for (String marker : markers) {

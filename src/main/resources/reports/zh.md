@@ -33,6 +33,11 @@
 {{#suspectedRootCause.evidence}}- {{kind}} / {{source}}: {{summary}} ({{ref}})
 {{/suspectedRootCause.evidence}}{{^suspectedRootCause.evidence}}- unknown
 {{/suspectedRootCause.evidence}}
+## 相似历史事故及修复方式
+
+{{#similarPastIncidents}}- {{incidentId}} {{title}} ({{service}}): {{whatFixedIt}}
+{{/similarPastIncidents}}{{^similarPastIncidents}}- unknown
+{{/similarPastIncidents}}
 ## 知识库匹配
 
 {{#kbMatches}}- {{title}} ({{source}}, {{path}}, score {{score}}): {{excerpt}}

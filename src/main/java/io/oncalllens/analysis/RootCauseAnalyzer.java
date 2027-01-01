@@ -27,9 +27,19 @@ public final class RootCauseAnalyzer {
                     + "and cited sources. Verify each item with the recommended checks before acting.";
 
     private final KnowledgeBase knowledgeBase;
+    private io.oncalllens.topology.TopologyService topology;
+    private io.oncalllens.memory.IncidentMemoryService memory;
 
     public RootCauseAnalyzer(KnowledgeBase knowledgeBase) {
         this.knowledgeBase = knowledgeBase;
+    }
+
+    public void setTopology(io.oncalllens.topology.TopologyService topology) {
+        this.topology = topology;
+    }
+
+    public void setMemory(io.oncalllens.memory.IncidentMemoryService memory) {
+        this.memory = memory;
     }
 
     public RootCauseReport suggest(CorrelationReport correlation, String extraContext) {
@@ -54,6 +64,10 @@ public final class RootCauseAnalyzer {
             hypotheses.add(kbHypothesis(correlation, hits));
         }
 
+        Hypothesis topologyHypothesis = topologyHypothesis(correlation);
+        if (topologyHypothesis != null) {
+            hypotheses.add(topologyHypothesis);
+        }
         hypotheses.removeIf(h -> h == null || h.confidence() < 0.35 || h.evidence().isEmpty());
         hypotheses.sort(Comparator.comparingDouble(Hypothesis::confidence).reversed());
         List<Hypothesis> ranked = new ArrayList<>();
@@ -79,7 +93,13 @@ public final class RootCauseAnalyzer {
         String blob = signalBlob(c);
         String title = null;
         String rationale = null;
-        if (containsAny(blob, "oom", "outofmemory", "memory leak", "oomkill")) {
+        NamedSignal named = namedSignal(blob);
+        double confidence = 0.62;
+        if (named != null) {
+            title = named.title();
+            rationale = named.rationale();
+            confidence = 0.70;
+        } else if (containsAny(blob, "oom", "outofmemory", "memory leak", "oomkill")) {
             title = "Memory leak or OOM kill";
             rationale = "Logs or alerts mention an out-of-memory kill or a leak.";
         } else if (containsAny(blob, "certificate", "cert expired", "x509", "tls handshake")) {
@@ -124,9 +144,99 @@ public final class RootCauseAnalyzer {
         if (!c.errors().isEmpty()) {
             evidence.add(new Evidence("error", c.errors().getFirst().provider(), c.errors().getFirst().title(), c.errors().getFirst().id()));
         }
-        return new Hypothesis(0, title, 0.62, rationale, evidence, matching(hits, title.toLowerCase(Locale.ROOT).split(" ")),
+        return new Hypothesis(0, title, confidence, rationale, evidence, matching(hits, title.toLowerCase(Locale.ROOT).split(" ")),
                 List.of("Confirm the cited signal on the live system", "Check whether the symptom stops after mitigation"));
     }
+
+    private static NamedSignal namedSignal(String blob) {
+        if (containsAny(blob, "consumer lag", "rebalance storm", "consumer rebalance")) {
+            return new NamedSignal("Kafka consumer lag or rebalance storm",
+                    "Signals mention consumer lag or a rebalance storm.");
+        }
+        if (containsAny(blob, "under-replicated", "under replicated", "broker down", "isr shrink")) {
+            return new NamedSignal("Kafka broker down with under-replicated partitions",
+                    "Signals mention a down broker or under-replicated partitions.");
+        }
+        if (containsAny(blob, "deadlock", "lock contention", "lock wait timeout")) {
+            return new NamedSignal("Postgres lock contention or deadlock",
+                    "Signals mention lock waits or a deadlock.");
+        }
+        if (containsAny(blob, "replication lag", "replica lag")) {
+            return new NamedSignal("Postgres replication lag",
+                    "Signals mention replica lag behind the primary.");
+        }
+        if (containsAny(blob, "redis eviction", "evicted_keys", "redis oom", "maxmemory")) {
+            return new NamedSignal("Redis eviction or Redis OOM",
+                    "Signals mention Redis evictions or a Redis out-of-memory condition.");
+        }
+        if (containsAny(blob, "inode", "inode exhaustion")) {
+            return new NamedSignal("Inode exhaustion",
+                    "Signals mention inode exhaustion rather than a full disk.");
+        }
+        if (containsAny(blob, "disk full", "no space left", "filesystem full")) {
+            return new NamedSignal("Disk full on a node",
+                    "Signals mention a full filesystem.");
+        }
+        if (containsAny(blob, "dns resolution", "nxdomain", "name resolution", "unknown host")) {
+            return new NamedSignal("DNS resolution failure",
+                    "Signals mention failed name resolution.");
+        }
+        if (containsAny(blob, "health check flap", "health-check flap", "unhealthy target", "target group flap")) {
+            return new NamedSignal("Load balancer health-check flapping",
+                    "Signals mention a load balancer health check moving in and out of healthy.");
+        }
+        if (containsAny(blob, "cron job", "batch job", "scheduled batch", "noisy cron")) {
+            return new NamedSignal("Noisy cron or batch job",
+                    "Signals mention a scheduled job at a fixed time.");
+        }
+        if (containsAny(blob, "thread pool", "thread-pool", "rejected execution")) {
+            return new NamedSignal("Thread-pool exhaustion",
+                    "Signals mention a saturated thread pool or rejected tasks.");
+        }
+        if (containsAny(blob, "gc pause", "garbage collection", "stop-the-world")) {
+            return new NamedSignal("JVM GC pauses",
+                    "Signals mention long garbage-collection pauses.");
+        }
+        if (containsAny(blob, "rotation gone wrong", "secret rotation", "cert rotation", "failed rotation")) {
+            return new NamedSignal("Certificate or secret rotation gone wrong",
+                    "Signals mention a failed certificate or secret rotation.");
+        }
+        if (containsAny(blob, "quota exceeded", "service quota", "cloud quota", "limit exceeded")) {
+            return new NamedSignal("Cloud quota or limit hit",
+                    "Signals mention a cloud quota or account limit.");
+        }
+        if (containsAny(blob, "autoscal", "hpa lag", "scale-out lag", "not keeping up")) {
+            return new NamedSignal("Autoscaling not keeping up",
+                    "Signals mention scale-out lagging behind load.");
+        }
+        if (containsAny(blob, "cdn misconfig", "edge misconfig", "cdn cache", "origin shield")) {
+            return new NamedSignal("CDN or edge misconfiguration",
+                    "Signals mention a CDN or edge configuration fault.");
+        }
+        if (containsAny(blob, "market open", "market-open", "opening auction")) {
+            return new NamedSignal("Market-open traffic spike",
+                    "Signals mention the market-open traffic spike.");
+        }
+        if (containsAny(blob, "end-of-day", "eod batch", "missing its cut-off", "missing cutoff")) {
+            return new NamedSignal("Delayed end-of-day batch missing its cut-off",
+                    "Signals mention an end-of-day batch that missed its cut-off.");
+        }
+        if (containsAny(blob, "reference data", "reference-data", "refdata")) {
+            return new NamedSignal("Reference-data feed late or corrupted",
+                    "Signals mention a late or corrupted reference-data feed.");
+        }
+        if (containsAny(blob, "fix session", "fix disconnect", "fix reconnect")) {
+            return new NamedSignal("FIX session disconnect and reconnect loop",
+                    "Signals mention a FIX session reconnect loop.");
+        }
+        if (containsAny(blob, "settlement job", "settlement failed", "bad settlement record")) {
+            return new NamedSignal("Settlement job failed on a bad record",
+                    "Signals mention a settlement job failing on a bad record.");
+        }
+        return null;
+    }
+
+    private record NamedSignal(String title, String rationale) {}
 
     private Hypothesis changeHypothesis(CorrelationReport c, List<KbHit> hits) {
         List<Evidence> evidence = new ArrayList<>();
@@ -224,6 +334,9 @@ public final class RootCauseAnalyzer {
                 && !containsAny(summary, "storage", "volume", "restart")) {
             return false;
         }
+        if (namedSignal(signals) != null && namedSignal(summary) == null) {
+            return false;
+        }
         if (c.service() != null && change.service() != null
                 && !change.service().toLowerCase(Locale.ROOT).contains(c.service().toLowerCase(Locale.ROOT))
                 && !summary.contains(c.service().toLowerCase(Locale.ROOT))) {
@@ -298,6 +411,36 @@ public final class RootCauseAnalyzer {
                 List.of("Follow the cited runbook checks in order",
                         "Compare this incident timeline with the cited postmortem",
                         "Record what matched and what did not"));
+    }
+
+    private Hypothesis topologyHypothesis(CorrelationReport correlation) {
+        if (topology == null || correlation.service() == null || correlation.service().isBlank()) {
+            return null;
+        }
+        List<String> dependencies = topology.downstream(correlation.service(), correlation.windowEnd());
+        if (dependencies.isEmpty()) {
+            return null;
+        }
+        String blob = signalBlob(correlation);
+        String chosen = null;
+        for (String candidate : dependencies) {
+            if (blob.contains(candidate.toLowerCase(Locale.ROOT))) {
+                chosen = candidate;
+                break;
+            }
+        }
+        if (chosen == null) {
+            return null;
+        }
+        List<String> blast = topology.blastRadius(correlation.service(), correlation.windowEnd());
+        return new Hypothesis(0, "Upstream dependency " + chosen,
+                blob.contains(chosen.toLowerCase(Locale.ROOT)) ? 0.58 : 0.4,
+                "Topology places " + chosen + " as a dependency of " + correlation.service()
+                        + ". Blast radius includes " + String.join(", ", blast) + ".",
+                List.of(new Evidence("topology", "topology", "upstream " + chosen, chosen)),
+                List.of(),
+                List.of("Inspect " + chosen + " before changing " + correlation.service(),
+                        "Check dependents: " + String.join(", ", blast)));
     }
 
     private static String buildQuery(CorrelationReport c, String extra) {

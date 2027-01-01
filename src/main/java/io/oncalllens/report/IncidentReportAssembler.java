@@ -41,6 +41,8 @@ public final class IncidentReportAssembler {
     private final MetricsRegistry metrics;
     private final RootCauseAnalyzer analyzer;
     private final CorrelationFn correlate;
+    private io.oncalllens.memory.IncidentMemoryService memory;
+    private io.oncalllens.topology.TopologyService topology;
 
     public IncidentReportAssembler(ConnectorRegistry registry, MetricsRegistry metrics, RootCauseAnalyzer analyzer,
                                    CorrelationFn correlate) {
@@ -48,6 +50,14 @@ public final class IncidentReportAssembler {
         this.metrics = metrics;
         this.analyzer = analyzer;
         this.correlate = correlate;
+    }
+
+    public void setMemory(io.oncalllens.memory.IncidentMemoryService memory) {
+        this.memory = memory;
+    }
+
+    public void setTopology(io.oncalllens.topology.TopologyService topology) {
+        this.topology = topology;
     }
 
     public IncidentReport assemble(String incidentId, String service, Integer windowMinutes, String channel) {
@@ -118,6 +128,7 @@ public final class IncidentReportAssembler {
                 timeline,
                 suspected(top, causes.disclaimer()),
                 kbMatches(causes.relatedKnowledge()),
+                similarPast(resolvedService, title),
                 actions,
                 followUps,
                 questions,
@@ -125,6 +136,22 @@ public final class IncidentReportAssembler {
                 "This report is assembled from connected sources. Missing fields are marked unknown. "
                         + "Suspected causes are hypotheses, not confirmed findings."
         );
+    }
+
+    private List<IncidentReport.SimilarIncident> similarPast(String service, String title) {
+        if (memory == null) {
+            return List.of();
+        }
+        List<IncidentReport.SimilarIncident> out = new ArrayList<>();
+        for (java.util.Map<String, Object> row : memory.similarForReport(service, title)) {
+            out.add(new IncidentReport.SimilarIncident(
+                    String.valueOf(row.getOrDefault("incidentId", "")),
+                    String.valueOf(row.getOrDefault("title", "")),
+                    String.valueOf(row.getOrDefault("service", "")),
+                    String.valueOf(row.getOrDefault("whatFixedIt", "")),
+                    String.valueOf(row.getOrDefault("score", ""))));
+        }
+        return out;
     }
 
     private Incident findIncident(String incidentId) {
@@ -344,11 +371,18 @@ public final class IncidentReportAssembler {
         return questions.isEmpty() ? List.of(UNKNOWN) : questions;
     }
 
-    private static String impact(CorrelationReport correlation) {
+    private String impact(CorrelationReport correlation) {
         java.util.LinkedHashSet<String> services = new java.util.LinkedHashSet<>();
         for (Alert alert : correlation.alerts()) {
             if (alert.service() != null && !alert.service().isBlank()) {
                 services.add(alert.service());
+            }
+        }
+        if (topology != null && correlation.service() != null) {
+            try {
+                services.addAll(topology.blastRadius(correlation.service(), correlation.windowEnd()));
+            } catch (RuntimeException ignored) {
+                // Topology is optional for the report.
             }
         }
         String blast = services.isEmpty() ? "" : " Blast radius: " + String.join(", ", services) + ".";

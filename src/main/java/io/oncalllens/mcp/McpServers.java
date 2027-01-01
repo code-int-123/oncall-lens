@@ -35,6 +35,11 @@ public final class McpServers {
     }
 
     public static RunningHttp startHttp(AppConfig config, McpToolFactory factory, SecurityRuntime security) throws Exception {
+        return startHttp(config, factory, security, null);
+    }
+
+    public static RunningHttp startHttp(AppConfig config, McpToolFactory factory, SecurityRuntime security,
+                                        io.oncalllens.webhook.WebhookRuntime webhooks) throws Exception {
         HttpServletStreamableServerTransportProvider transport = HttpServletStreamableServerTransportProvider.builder()
                 .jsonMapper(McpJsonDefaults.getMapper())
                 .mcpEndpoint("/mcp")
@@ -62,6 +67,9 @@ public final class McpServers {
             context.addFilter(filter, "/approvals", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
             context.addFilter(filter, "/approvals/*", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
             context.addServlet(new ServletHolder(new ApprovalServlet(security)), "/approvals/*");
+        }
+        if (webhooks != null && config.webhooks.enabled) {
+            context.addServlet(new ServletHolder(new io.oncalllens.webhook.WebhookServlet(webhooks)), "/webhooks/*");
         }
         ServletHolder holder = new ServletHolder(transport);
         holder.setAsyncSupported(true);

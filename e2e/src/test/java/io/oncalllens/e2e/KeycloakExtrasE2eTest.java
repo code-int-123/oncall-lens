@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("security")
 @Tag("http")
+@ResourceLock("e2e-stack")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KeycloakExtrasE2eTest {
     private E2eStack stack;

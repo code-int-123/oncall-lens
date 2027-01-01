@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,6 +40,16 @@ class KnowledgeBaseTest {
             String joined = hits.toString().toLowerCase();
             assertTrue(joined.contains("redis") || joined.contains("pool") || joined.contains("checkout"));
         }
+    }
+
+    @Test
+    void relativeStorePathFollowsDataDir(@TempDir Path other) {
+        AppConfig config = new AppConfig();
+        config.dataDir = temp;
+        config.kb.store = "data/kb.sqlite";
+        assertEquals(temp.resolve("kb.sqlite"), VectorStores.sqlitePath(config));
+        config.dataDir = other;
+        assertEquals(other.resolve("kb.sqlite"), VectorStores.sqlitePath(config));
     }
 
     @Test
