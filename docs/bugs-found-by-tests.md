@@ -24,3 +24,13 @@
 | Golden timeline order | Tied metric peaks picked whichever sample arrived last, so anomaly time and report order changed between runs | Keep the earliest sample when peak deviation ties, and break timeline timestamp ties by kind, source, and ref | `d70cdbe` |
 | Timeline timestamp order | `Instant.toString()` drops trailing zeros, so a whole-second event sorted after a later event in the same second | Sort timeline rows by instant and render fixed-width nanosecond timestamps | `d70cdbe` |
 | Golden anomaly order | OpenSearch minute buckets landed before or after the Opsgenie alert depending on the wall-clock second | Align the scenario clock to the minute so histogram buckets stay ordered | `d70cdbe` |
+| Repeated vendor page | A PagerDuty, Slack, or connector-api cursor that repeated kept paging | Stop when a page adds no new ids or the cursor repeats | `b25862d` |
+| Gzip vendor response | A gzip body was parsed as JSON and the alert list failed | Decode `Content-Encoding: gzip` before parsing | `b25862d` |
+| Rate-limit reset header | A 429 with only `X-RateLimit-Reset` retried immediately | Wait for the reset header, capped at 5 seconds | `b25862d` |
+| Jira custom title and comments | A custom field title was dropped, and comments used the unpublished v2 string body | Fall back to `customfield_*` and post the v3 document, with a v2 fallback | `b25862d` |
+| ServiceNow renamed title | `u_short_description` left the incident title empty | Fall back from `short_description` to `u_short_description` and `description` | `b25862d` |
+| Kubernetes partial denial | A 403 on events, replicasets, or pods hid deployment changes | Catch each resource failure and still return the readable changes | `b25862d` |
+| Large alert window | Hundreds of alerts produced an unbounded timeline | Keep the first 500 events and add a truncation summary | `b25862d` |
+| Malformed stdio JSON-RPC | One non-JSON line stopped the stdio session from answering the next call | Drop lines that are not JSON before the MCP transport reads them | `b25862d` |
+| Phone redaction of UUIDs | HTTP PII redaction rewrote a pending-action UUID, so approval returned unknown action | Leave UUID tokens unchanged while still redacting phone numbers | `b25862d` |
+| Proxy, custom CA, and HTTP port | Connector calls ignored `HTTP_PROXY`/`NO_PROXY` and a custom CA bundle, and the HTTP e2e helper did not set the listen port | Honour proxy env and system properties, merge `ONCALL_LENS_CA_BUNDLE`, and pass `ONCALL_LENS_HTTP_PORT` | `b25862d` |
