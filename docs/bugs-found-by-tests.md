@@ -34,10 +34,10 @@
 | Malformed stdio JSON-RPC | One non-JSON line stopped the stdio session from answering the next call | Drop lines that are not JSON before the MCP transport reads them | `b25862d` |
 | Phone redaction of UUIDs | HTTP PII redaction rewrote a pending-action UUID, so approval returned unknown action | Leave UUID tokens unchanged while still redacting phone numbers | `b25862d` |
 | Proxy, custom CA, and HTTP port | Connector calls ignored `HTTP_PROXY`/`NO_PROXY` and a custom CA bundle, and the HTTP e2e helper did not set the listen port | Honour proxy env and system properties, merge `ONCALL_LENS_CA_BUNDLE`, and pass `ONCALL_LENS_HTTP_PORT` | `b25862d` |
-| Coincidental deploy ranked as the cause | A nearby deploy outranked pool, certificate, and upstream evidence | Boost a change only when its summary names the same cause family, and prefer the change that does | `PENDING` |
-| Cascade alerts dropped from the report | Correlating one service hid upstream alerts on dependent services, so blast radius stayed local | Keep other-service alerts when titles overlap the incident or the signals name an upstream fault | `PENDING` |
-| Reopened PagerDuty incidents omitted | `list_active_alerts` requested only triggered and acknowledged incidents | Also request `reopened` | `PENDING` |
-| Offset timestamps without a colon | Jira times such as `+0800` parsed as null | Insert the colon before `OffsetDateTime` parsing | `PENDING` |
-| Approved audit deletion failed | Approving `forget_user_data` or `purge_expired_audit` returned unknown write tool | Execute those approved writes against the audit log | `PENDING` |
-| Repeat-call hint on a second read | A legitimate second identical report call appended a loop warning and changed the golden report | Emit the hint from the third identical call within 5 seconds | `PENDING` |
-| Overlapping incidents shared generic tokens | Titles that only shared `unique` and `token` were treated as the same incident | Ignore those generic tokens when linking related alerts | `PENDING` |
+| Coincidental deploy ranked as the cause | A nearby deploy outranked pool, certificate, and upstream evidence | Boost a change only when its summary names the same cause family, and prefer the change that does | `863d0ab` |
+| Cascade alerts dropped from the report | Correlating one service hid upstream alerts on dependent services, so blast radius stayed local | Keep other-service alerts when titles overlap the incident or the signals name an upstream fault | `863d0ab` |
+| Reopened PagerDuty incidents omitted | `list_active_alerts` requested only triggered and acknowledged incidents | Also request `reopened` | `863d0ab` |
+| Offset timestamps without a colon | Jira times such as `+0800` parsed as null | Insert the colon before `OffsetDateTime` parsing | `863d0ab` |
+| Approved audit deletion failed | Approving `forget_user_data` or `purge_expired_audit` returned unknown write tool | Execute those approved writes against the audit log | `863d0ab` |
+| Repeat-call hint on a second read | A legitimate second identical report call appended a loop warning and changed the golden report | Emit the hint from the third identical call within 5 seconds | `863d0ab` |
+| Overlapping incidents shared generic tokens | Titles that only shared `unique` and `token` were treated as the same incident | Ignore those generic tokens when linking related alerts | `863d0ab` |
