@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Made the golden incident-report snapshot independent of the checkout path and knowledge-base similarity scores.
+- Granted the e2e JUnit reporter permission to publish check runs, and kept a reporter failure from failing the job.
+- Redacted emails and phone numbers in generated incident reports by default, including stdio and published reports.
 - Installed `connector-api` and `connector-testkit` before the server build, and stopped the plugin-jar test from invoking a nested Maven process, so CI and e2e work on a clean runner without a pre-populated `~/.m2`.
 - Covered the remaining `Jsons` and `JsonPath` branches so the unit-test JaCoCo checks pass on a clean CI runner.
 - Added the `scenario3` end-to-end batch for root-cause ranking, public outage patterns, on-call process details, knowledge-base quality, report compliance, and client misbehaviour.

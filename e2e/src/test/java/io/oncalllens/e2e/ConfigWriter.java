@@ -16,21 +16,27 @@ final class ConfigWriter {
         return path;
     }
 
+    Path writeStdioReports() throws Exception {
+        Path path = E2ePaths.workDir().resolve("oncall-lens-stdio-reports.yaml");
+        Files.writeString(path, base(stack.stdioData, false, false, true, false, true));
+        return path;
+    }
+
     Path writeHttp() throws Exception {
         Path path = E2ePaths.workDir().resolve("oncall-lens-http.yaml");
-        Files.writeString(path, base(stack.httpData, true, true, true, false));
+        Files.writeString(path, base(stack.httpData, true, true, true, false, true));
         return path;
     }
 
     Path writeOauth() throws Exception {
         Path path = E2ePaths.workDir().resolve("oncall-lens-oauth.yaml");
-        Files.writeString(path, base(stack.oauthData, false, false, false, true));
+        Files.writeString(path, base(stack.oauthData, false, false, false, true, false));
         return path;
     }
 
     Path writeK8s(Path dataDir, String server, String token) throws Exception {
         Path path = E2ePaths.workDir().resolve("oncall-lens-k8s.yaml");
-        Files.writeString(path, base(dataDir, false, false, true, false) + """
+        Files.writeString(path, base(dataDir, false, false, true, false, false) + """
                 kubernetes:
                   server: %s
                   token: %s
@@ -41,6 +47,10 @@ final class ConfigWriter {
     }
 
     private String base(Path dataDir, boolean http, boolean oidc, boolean slackBot, boolean slackOauth) {
+        return base(dataDir, http, oidc, slackBot, slackOauth, http);
+    }
+
+    private String base(Path dataDir, boolean http, boolean oidc, boolean slackBot, boolean slackOauth, boolean pii) {
         String wm = stack.wiremockUrl();
         String kb = E2ePaths.e2eDir().resolve("kb").toAbsolutePath().toString();
         String slackBlock = slackOauth
@@ -215,7 +225,7 @@ final class ConfigWriter {
                 wm, wm, wm, wm,
                 stack.tempoUrl(),
                 oidcBlock,
-                http ? "true" : "false",
+                pii ? "true" : "false",
                 stack.postgresJdbc(),
                 http ? "false" : "true"
         );

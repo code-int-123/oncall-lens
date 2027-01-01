@@ -165,6 +165,8 @@ public final class DemoCatalog {
         messages.add(new ChatMessage(t(28), CHANNEL, "alex", "2.14.0 went out 45m ago. Diff shows redis pool maxTotal 50 -> 8."));
         messages.add(new ChatMessage(t(20), CHANNEL, "sam", "Rolled replica set back; pool config still 8. Latency still high."));
         messages.add(new ChatMessage(t(10), CHANNEL, "alex", "Zendesk tickets arriving: checkout spinner after Pay."));
+        messages.add(new ChatMessage(t(8), CHANNEL, "sam",
+                "Page alex@examplecorp.com and roll back Redis pool. Phone 415-555-0142."));
         return messages;
     }
 }

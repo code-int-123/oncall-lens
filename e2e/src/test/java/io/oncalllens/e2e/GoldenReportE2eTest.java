@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Tag("golden")
@@ -22,9 +23,9 @@ class GoldenReportE2eTest {
     private McpSyncClient client;
 
     @BeforeAll
-    void start() {
+    void start() throws Exception {
         stack = E2eStack.get();
-        client = McpSupport.stdio(stack.stdioConfig, true);
+        client = McpSupport.stdio(new ConfigWriter(stack).writeStdioReports(), true);
     }
 
     @AfterAll
@@ -60,21 +61,29 @@ class GoldenReportE2eTest {
                 "channel", "inc-4821",
                 "format", "markdown"));
         String normalised = normalise(json);
+        Files.createDirectories(E2ePaths.workDir());
+        Files.writeString(E2ePaths.workDir().resolve("golden-incident-report.normalised.json"), normalised);
         PathSnapshot snapshot = PathSnapshot.of("golden-incident-report.json");
         if (!snapshot.exists()) {
             snapshot.write(normalised);
         }
         assertEquals(normalise(snapshot.read()), normalised);
         assertTrue(normalised.contains("POST /checkout 2400ms"), normalised);
+        assertTrue(normalised.contains("e2e/kb/checkout-api-latency.md"), normalised);
+        assertFalse(normalised.contains(E2ePaths.repoRoot().toAbsolutePath().toString()), normalised);
+        assertFalse(normalised.contains("0.492"), normalised);
+        assertTrue(normalised.contains("<score>"), normalised);
+        assertFalse(normalised.contains("alex@lumencart.test"), normalised);
+        assertFalse(normalised.contains("415-555-0142"), normalised);
+        assertTrue(normalised.contains("[redacted-email]"), normalised);
+        assertTrue(normalised.contains("[redacted-phone]"), normalised);
         assertTrue(markdown.toLowerCase().contains("timeline") || markdown.contains("checkout-api"), markdown);
         Files.writeString(E2ePaths.workDir().resolve("sample-incident-report.md"), markdown);
         Files.writeString(E2ePaths.workDir().resolve("sample-incident-report.json"), json);
     }
 
     private static String normalise(String text) {
-        return text.replaceAll("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", "<ts>")
-                .replaceAll("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}", "<ts>")
-                .replaceAll("localhost:\\d+", "localhost:<port>");
+        return GoldenReportNormalizer.normalise(text, E2ePaths.repoRoot());
     }
 
     private record PathSnapshot(java.nio.file.Path path) {

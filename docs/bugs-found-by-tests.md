@@ -41,3 +41,5 @@
 | Approved audit deletion failed | Approving `forget_user_data` or `purge_expired_audit` returned unknown write tool | Execute those approved writes against the audit log | `863d0ab` |
 | Repeat-call hint on a second read | A legitimate second identical report call appended a loop warning and changed the golden report | Emit the hint from the third identical call within 5 seconds | `863d0ab` |
 | Overlapping incidents shared generic tokens | Titles that only shared `unique` and `token` were treated as the same incident | Ignore those generic tokens when linking related alerts | `863d0ab` |
+| Golden report depended on the checkout path | The snapshot stored absolute knowledge-base paths and exact similarity scores, so CI failed on a different runner directory | Relativise repository paths, replace scores with a placeholder, and sort the sources list | unreleased |
+| Generated report left contact details visible | A stdio incident report kept an email and a phone number in the timeline and actions taken | Redact those contact details in generated reports by default, and keep the explicit PII off switch | unreleased |

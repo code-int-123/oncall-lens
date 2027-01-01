@@ -7,6 +7,11 @@ on:
     - cron: "0 4 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -30,6 +35,7 @@ jobs:
           ./scripts/e2e.sh ${{ matrix.group }}
       - name: Publish JUnit results
         if: always()
+        continue-on-error: true
         uses: mikepenz/action-junit-report@v5
         with:
           report_paths: e2e/target/surefire-reports/TEST-*.xml

@@ -33,7 +33,7 @@ Confluence pages inherit teams from `kb.spaceTeams` keyed by space key. `kb.defa
 
 ## PII redaction
 
-Tool outputs are redacted in HTTP mode by default. Patterns cover emails, phone numbers, payment-card numbers, JWTs, and secrets. IP addresses are optional (`security.pii.redactIps`). Extra Java regex rules go in `security.pii.extraPatterns`. Set `security.pii.enabled: false` to turn redaction off.
+Tool outputs are redacted in HTTP mode by default. stdio mode leaves raw tool output visible to the local operator. Generated incident reports redact emails, phone numbers, and the other PII patterns in every mode, including stdio, because a report is meant to be shared or posted. Patterns cover emails, phone numbers, payment-card numbers, JWTs, and secrets. IP addresses are optional (`security.pii.redactIps`). Extra Java regex rules go in `security.pii.extraPatterns`. Set `security.pii.enabled: false` to turn redaction off for both tool output and reports.
 
 ## Audit log
 

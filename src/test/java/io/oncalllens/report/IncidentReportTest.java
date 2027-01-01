@@ -63,6 +63,30 @@ class IncidentReportTest {
     }
 
     @Test
+    void generatedReportRedactsContactDetailsByDefault() {
+        OpsFacade facade = demoFacade();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> json = facade.generateIncidentReport("INC-4821", "checkout-api", 120, "inc-4821", "json");
+        String body = String.valueOf(json.get("body"));
+        String report = String.valueOf(json.get("report"));
+        assertFalse(body.contains("alex@examplecorp.com"), body);
+        assertFalse(body.contains("415-555-0142"), body);
+        assertFalse(report.contains("alex@examplecorp.com"), report);
+        assertFalse(report.contains("415-555-0142"), report);
+        assertTrue(body.contains("[redacted-email]"), body);
+        assertTrue(body.contains("[redacted-phone]"), body);
+
+        AppConfig open = demoConfig();
+        open.security.pii.enabled = false;
+        OpsFacade raw = demoFacade(open);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> unredacted = raw.generateIncidentReport("INC-4821", "checkout-api", 120, "inc-4821", "json");
+        String rawBody = String.valueOf(unredacted.get("body"));
+        assertTrue(rawBody.contains("alex@examplecorp.com"), rawBody);
+        assertTrue(rawBody.contains("415-555-0142"), rawBody);
+    }
+
+    @Test
     void customTemplateDirectoryOverridesFormat() throws Exception {
         Path templates = temp.resolve("templates");
         Files.createDirectories(templates);

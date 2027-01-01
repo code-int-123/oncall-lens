@@ -26,8 +26,12 @@ import io.oncalllens.connector.api.model.LogLine;
 import io.oncalllens.connector.api.model.MetricSnapshot;
 import io.oncalllens.model.Models.RootCauseReport;
 import io.oncalllens.connector.api.model.Ticket;
+import io.oncalllens.json.Jsons;
+import io.oncalllens.report.IncidentReport;
 import io.oncalllens.report.IncidentReportAssembler;
 import io.oncalllens.report.ReportRenderer;
+import io.oncalllens.security.PiiRedactor;
+import io.oncalllens.security.SecretRedactor;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -47,6 +51,7 @@ public final class OpsFacade {
     private final ReportRenderer renderer;
     private final ChangeRegistry changeRegistry;
     private final WhatChangedService whatChanged;
+    private final PiiRedactor reportPii;
 
     public OpsFacade(AppConfig config, ConnectorRegistry registry, KnowledgeBase knowledgeBase) {
         this(config, registry, knowledgeBase, new MetricsRegistry(config, null, java.time.Clock.systemUTC()));
@@ -68,6 +73,8 @@ public final class OpsFacade {
         this.reports = new IncidentReportAssembler(registry, metrics, analyzer, correlation::correlate);
         this.renderer = new ReportRenderer(config);
         this.whatChanged = new WhatChangedService(changeRegistry, registry);
+        // Reports are shareable artifacts, so contact redaction stays on unless the operator turns PII off.
+        this.reportPii = new PiiRedactor(config, new SecretRedactor(), true);
     }
 
     public Map<String, Object> listConnectors() {
@@ -283,9 +290,20 @@ public final class OpsFacade {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("format", rendered.format());
         out.put("mediaType", rendered.mediaType());
-        out.put("body", rendered.body());
-        out.put("report", rendered.report());
+        out.put("body", reportPii.redact(rendered.body()));
+        out.put("report", redactReport(rendered.report()));
         return out;
+    }
+
+    private IncidentReport redactReport(IncidentReport report) {
+        if (report == null || !reportPii.enabled()) {
+            return report;
+        }
+        try {
+            return Jsons.MAPPER.readValue(reportPii.redact(Jsons.pretty(report)), IncidentReport.class);
+        } catch (RuntimeException e) {
+            return report;
+        }
     }
 
     public Map<String, Object> publishIncidentReport(String incidentId, String service, Integer windowMinutes,
