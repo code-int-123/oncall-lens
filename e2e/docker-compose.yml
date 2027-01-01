@@ -1,0 +1,129 @@
+# Manual exploration stack. The JUnit suite starts the same backends with Testcontainers
+# and does not require this Compose file to be running.
+name: oncall-lens-e2e
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: oncalllens
+      POSTGRES_USER: oncalllens
+      POSTGRES_PASSWORD: oncalllens
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oncalllens -d oncalllens"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  opensearch:
+    image: opensearchproject/opensearch:2.17.1
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms256m -Xmx256m"
+      bootstrap.memory_lock: "false"
+    ports:
+      - "9200:9200"
+    mem_limit: 768m
+
+  influxdb:
+    image: influxdb:2.7
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: password123
+      DOCKER_INFLUXDB_INIT_ORG: lumencart
+      DOCKER_INFLUXDB_INIT_BUCKET: metrics
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: e2e-influx-token
+    ports:
+      - "8086:8086"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+    volumes:
+      - ./keycloak/lumencart-realm.json:/opt/keycloak/data/import/lumencart-realm.json:ro
+    ports:
+      - "8180:8080"
+
+  wiremock:
+    image: wiremock/wiremock:3.9.2
+    command: ["--global-response-templating", "--verbose"]
+    ports:
+      - "8089:8080"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - sample-app
+
+  loki:
+    image: grafana/loki:3.3.2
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+    ports:
+      - "3100:3100"
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ./tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+    ports:
+      - "3200:3200"
+      - "4318:4318"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+
+  sample-app:
+    image: python:3.12-alpine
+    command: ["python", "/app/app.py"]
+    environment:
+      LOKI_URL: http://loki:3100
+      TEMPO_OTLP: http://tempo:4318
+    volumes:
+      - ./sample-app/app.py:/app/app.py:ro
+      - sample-app-logs:/var/log/sample-app
+    ports:
+      - "8088:8080"
+    depends_on:
+      - loki
+      - tempo
+
+  promtail:
+    image: grafana/promtail:3.3.2
+    command: ["-config.file=/etc/promtail/promtail.yml"]
+    volumes:
+      - ./promtail/promtail.yml:/etc/promtail/promtail.yml:ro
+      - sample-app-logs:/var/log/sample-app:ro
+    depends_on:
+      - loki
+      - sample-app
+
+volumes:
+  sample-app-logs:

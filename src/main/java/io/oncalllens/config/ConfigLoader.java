@@ -209,6 +209,7 @@ public final class ConfigLoader {
             config.datadog.apiKey = str(c.get("apiKey"), config.datadog.apiKey);
             config.datadog.appKey = str(c.get("appKey"), config.datadog.appKey);
             config.datadog.site = str(c.get("site"), config.datadog.site);
+            config.datadog.apiBase = str(c.get("apiBase"), config.datadog.apiBase);
         }
         if (map.get("jira") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
@@ -222,11 +223,13 @@ public final class ConfigLoader {
             config.zendesk.subdomain = str(c.get("subdomain"), config.zendesk.subdomain);
             config.zendesk.email = str(c.get("email"), config.zendesk.email);
             config.zendesk.apiToken = str(c.get("apiToken"), config.zendesk.apiToken);
+            config.zendesk.apiBase = str(c.get("apiBase"), config.zendesk.apiBase);
             applyOauth(config.zendesk.oauth, c.get("oauth"));
         }
         if (map.get("slack") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
             config.slack.botToken = str(c.get("botToken"), config.slack.botToken);
+            config.slack.apiBase = str(c.get("apiBase"), config.slack.apiBase);
             applyOauth(config.slack.oauth, c.get("oauth"));
         }
         if (map.get("confluence") instanceof Map<?, ?> m) {
@@ -318,11 +321,13 @@ public final class ConfigLoader {
             config.cloudtrail.accessKey = str(c.get("accessKey"), config.cloudtrail.accessKey);
             config.cloudtrail.secretKey = str(c.get("secretKey"), config.cloudtrail.secretKey);
             config.cloudtrail.sessionToken = str(c.get("sessionToken"), config.cloudtrail.sessionToken);
+            config.cloudtrail.endpoint = str(c.get("endpoint"), config.cloudtrail.endpoint);
         }
         if (map.get("azureActivity") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
             config.azureActivity.subscriptionId = str(c.get("subscriptionId"), config.azureActivity.subscriptionId);
             config.azureActivity.accessToken = str(c.get("accessToken"), config.azureActivity.accessToken);
+            config.azureActivity.endpoint = str(c.get("endpoint"), config.azureActivity.endpoint);
         }
         if (map.get("tempo") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;

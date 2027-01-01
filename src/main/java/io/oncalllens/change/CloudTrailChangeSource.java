@@ -44,7 +44,8 @@ public final class CloudTrailChangeSource implements ChangeSource {
         }
         String payload = Jsons.stringify(body);
         String region = AppConfig.notBlank(config.region) ? config.region : "us-east-1";
-        String url = "https://cloudtrail." + region + ".amazonaws.com/";
+        String url = AppConfig.notBlank(config.endpoint) ? config.endpoint
+                : "https://cloudtrail." + region + ".amazonaws.com/";
         Map<String, String> headers = AwsSigV4.sign("POST", URI.create(url),
                 Map.of("content-type", "application/x-amz-json-1.1",
                         "accept", "application/json",

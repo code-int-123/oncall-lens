@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Turn Surefire XML into docs/e2e-results.md and an HTML report."""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import html
+import os
+import platform
+import subprocess
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORTS = ROOT / "e2e" / "target" / "surefire-reports"
+WORK = ROOT / "e2e" / "target" / "e2e-work"
+HTML_DIR = ROOT / "e2e" / "target" / "e2e-report"
+
+
+def git(args: list[str]) -> str:
+    try:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def parse_suites() -> list[dict]:
+    suites = []
+    if not REPORTS.exists():
+        return suites
+    for path in sorted(REPORTS.glob("TEST-*.xml")):
+        tree = ET.parse(path)
+        root = tree.getroot()
+        cases = []
+        for case in root.findall("testcase"):
+            status = "passed"
+            detail = ""
+            if case.find("failure") is not None:
+                status = "failed"
+                detail = (case.find("failure").get("message") or "")[:300]
+            elif case.find("error") is not None:
+                status = "error"
+                detail = (case.find("error").get("message") or "")[:300]
+            elif case.find("skipped") is not None:
+                status = "skipped"
+            cases.append(
+                {
+                    "name": case.get("name"),
+                    "classname": case.get("classname"),
+                    "time": float(case.get("time") or 0),
+                    "status": status,
+                    "detail": detail,
+                }
+            )
+        suites.append(
+            {
+                "name": root.get("name"),
+                "tests": int(root.get("tests") or 0),
+                "failures": int(root.get("failures") or 0),
+                "errors": int(root.get("errors") or 0),
+                "skipped": int(root.get("skipped") or 0),
+                "time": float(root.get("time") or 0),
+                "cases": cases,
+            }
+        )
+    return suites
+
+
+def area_for(classname: str) -> str:
+    if classname.endswith("StdioMcpE2eTest"):
+        return "stdio MCP"
+    if classname.endswith("HttpMcpE2eTest"):
+        return "HTTP MCP / OIDC"
+    if classname.endswith("KubernetesE2eTest"):
+        return "Kubernetes"
+    return classname.rsplit(".", 1)[-1]
+
+
+def sample_report() -> str:
+    md = WORK / "sample-incident-report.md"
+    if md.exists():
+        text = md.read_text(encoding="utf-8").strip()
+        if text.startswith("{"):
+            try:
+                import json
+                parsed = json.loads(text)
+                if isinstance(parsed, dict) and parsed.get("body"):
+                    text = str(parsed["body"])
+            except Exception:
+                pass
+        return text[:12000]
+    return "_No sample incident report was captured in this run._"
+
+
+def write_markdown(suites: list[dict], runtime: int, exit_code: int) -> None:
+    total = sum(s["tests"] for s in suites)
+    failures = sum(s["failures"] + s["errors"] for s in suites)
+    skipped = sum(s["skipped"] for s in suites)
+    passed = total - failures - skipped
+    areas: dict[str, dict[str, int]] = {}
+    for suite in suites:
+        for case in suite["cases"]:
+            area = area_for(case["classname"] or suite["name"] or "")
+            bucket = areas.setdefault(area, {"passed": 0, "failed": 0, "skipped": 0})
+            if case["status"] == "passed":
+                bucket["passed"] += 1
+            elif case["status"] == "skipped":
+                bucket["skipped"] += 1
+            else:
+                bucket["failed"] += 1
+
+    lines = [
+        "# oncall-lens e2e results",
+        "",
+        f"- Date: {dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+        f"- Commit: `{git(['rev-parse', 'HEAD'])}`",
+        f"- Branch: `{git(['rev-parse', '--abbrev-ref', 'HEAD'])}`",
+        f"- Environment: {platform.system()} {platform.release()}, "
+        + subprocess.check_output(["java", "-version"], stderr=subprocess.STDOUT, text=True).splitlines()[0],
+        f"- Runtime: {runtime}s",
+        f"- Result: {'PASS' if exit_code == 0 and failures == 0 else 'FAIL'}",
+        f"- Totals: {passed} passed, {failures} failed, {skipped} skipped, {total} tests",
+        "",
+        "## Per-area results",
+        "",
+        "| Area | Passed | Failed | Skipped |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for area, counts in areas.items():
+        lines.append(f"| {area} | {counts['passed']} | {counts['failed']} | {counts['skipped']} |")
+    lines += ["", "## Cases", "", "| Test | Status | Time (s) |", "| --- | --- | ---: |"]
+    for suite in suites:
+        for case in suite["cases"]:
+            lines.append(f"| `{case['classname']}#{case['name']}` | {case['status']} | {case['time']:.2f} |")
+            if case["detail"]:
+                lines.append(f"| | {case['detail'].replace('|', '/')} | |")
+    lines += ["", "## Sample generated incident report", "", "```markdown", sample_report().rstrip(), "```", ""]
+    (ROOT / "docs" / "e2e-results.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_html(suites: list[dict], runtime: int, exit_code: int) -> None:
+    HTML_DIR.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for suite in suites:
+        for case in suite["cases"]:
+            color = {"passed": "#0a7", "failed": "#c33", "error": "#c33", "skipped": "#a80"}[case["status"]]
+            rows.append(
+                "<tr>"
+                f"<td>{html.escape(case['classname'] or '')}</td>"
+                f"<td>{html.escape(case['name'] or '')}</td>"
+                f"<td style='color:{color}'>{html.escape(case['status'])}</td>"
+                f"<td>{case['time']:.2f}</td>"
+                f"<td>{html.escape(case['detail'])}</td>"
+                "</tr>"
+            )
+    total = sum(s["tests"] for s in suites)
+    failures = sum(s["failures"] + s["errors"] for s in suites)
+    page = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>oncall-lens e2e report</title>
+<style>
+body {{ font-family: sans-serif; margin: 2rem; }}
+table {{ border-collapse: collapse; width: 100%; }}
+th, td {{ border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }}
+th {{ background: #f4f4f4; }}
+</style></head><body>
+<h1>oncall-lens e2e report</h1>
+<p>Commit {html.escape(git(['rev-parse', '--short', 'HEAD']))} · runtime {runtime}s ·
+{"PASS" if exit_code == 0 and failures == 0 else "FAIL"} · {total} tests, {failures} failed</p>
+<table><thead><tr><th>Class</th><th>Test</th><th>Status</th><th>Time (s)</th><th>Detail</th></tr></thead>
+<tbody>
+{''.join(rows)}
+</tbody></table>
+<h2>Sample incident report</h2>
+<pre>{html.escape(sample_report())}</pre>
+</body></html>
+"""
+    (HTML_DIR / "index.html").write_text(page, encoding="utf-8")
+    (HTML_DIR / "junit-summary.txt").write_text(
+        f"tests={total} failures={failures} runtime={runtime}s exit={exit_code}\n", encoding="utf-8"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--runtime-seconds", type=int, default=0)
+    parser.add_argument("--exit-code", type=int, default=0)
+    args = parser.parse_args()
+    suites = parse_suites()
+    write_markdown(suites, args.runtime_seconds, args.exit_code)
+    write_html(suites, args.runtime_seconds, args.exit_code)
+    print(f"Wrote {ROOT / 'docs' / 'e2e-results.md'} and {HTML_DIR / 'index.html'}")
+
+
+if __name__ == "__main__":
+    main()

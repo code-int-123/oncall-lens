@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added a Testcontainers end-to-end suite under `e2e/` with Prometheus, Loki, Tempo, Grafana, OpenSearch, InfluxDB, Postgres, Keycloak, WireMock SaaS stubs, and an optional K3s profile.
+- Added optional connector base URL overrides for Datadog, Slack, Zendesk, CloudTrail, and Azure Activity Log so local stubs can stand in for those APIs.
+- Published e2e results in `docs/e2e-results.md`, with GitHub Actions JUnit summaries, an HTML report artifact, and CI/E2E README badges.
+
 ## 0.3.0
 
 - Added read-only change sources for Kubernetes events, rollouts, and pod restarts/OOMKills; GitHub deployments, releases, merged pull requests, and Actions runs; Argo CD sync and health history; AWS CloudTrail `LookupEvents`; and Azure Activity Log.

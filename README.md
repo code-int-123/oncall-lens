@@ -1,5 +1,8 @@
 # oncall-lens
 
+[![CI](https://github.com/code-int-123/oncall-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/code-int-123/oncall-lens/actions/workflows/ci.yml)
+[![E2E](https://github.com/code-int-123/oncall-lens/actions/workflows/e2e.yml/badge.svg)](https://github.com/code-int-123/oncall-lens/actions/workflows/e2e.yml)
+
 Self-hosted [Model Context Protocol](https://modelcontextprotocol.io) server for production support and incident response.
 
 One MCP server lets an AI assistant (Claude Desktop, Cursor, VS Code, and other MCP clients) look across a team's alerting, observability, ticketing, and chat tools, then rank likely root causes against that team's own runbooks and postmortems.
@@ -76,7 +79,10 @@ The sample incident is a checkout-api latency spike after a deploy that reduced 
 ```bash
 mvn test
 mvn -DskipTests package
+make e2e
 ```
+
+Unit tests stay in `mvn test`. The Testcontainers end-to-end suite lives in [`e2e/`](e2e/README.md) and is also available as `./scripts/e2e.sh`.
 
 stdio (default, used by Claude Desktop, Cursor, and VS Code):
 

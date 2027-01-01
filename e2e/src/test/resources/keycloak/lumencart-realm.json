@@ -1,0 +1,91 @@
+{
+  "realm": "lumencart",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": false,
+  "groups": [
+    { "name": "sre" },
+    { "name": "payments" }
+  ],
+  "clients": [
+    {
+      "clientId": "oncall-lens",
+      "name": "oncall-lens",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": ["http://127.0.0.1/*", "http://localhost/*"],
+      "webOrigins": ["*"],
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "oncall-lens",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alex",
+      "enabled": true,
+      "email": "alex@lumencart.test",
+      "emailVerified": true,
+      "firstName": "Alex",
+      "lastName": "Rivera",
+      "groups": ["sre"],
+      "credentials": [{ "type": "password", "value": "alex-e2e-pass", "temporary": false }]
+    },
+    {
+      "username": "sam",
+      "enabled": true,
+      "email": "sam@lumencart.test",
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Okoye",
+      "groups": ["sre"],
+      "credentials": [{ "type": "password", "value": "sam-e2e-pass", "temporary": false }]
+    },
+    {
+      "username": "pat",
+      "enabled": true,
+      "email": "pat@lumencart.test",
+      "emailVerified": true,
+      "firstName": "Pat",
+      "lastName": "Nguyen",
+      "groups": ["payments"],
+      "credentials": [{ "type": "password", "value": "pat-e2e-pass", "temporary": false }]
+    }
+  ]
+}

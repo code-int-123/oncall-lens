@@ -31,7 +31,8 @@ public final class AzureActivityChangeSource implements ChangeSource {
         Instant start = since == null ? Instant.now().minusSeconds(6 * 3600) : since;
         Instant end = until == null ? Instant.now() : until;
         String filter = "eventTimestamp ge '" + start + "' and eventTimestamp le '" + end + "'";
-        String url = "https://management.azure.com/subscriptions/" + JsonHttp.enc(config.subscriptionId)
+        String azureBase = AppConfig.notBlank(config.endpoint) ? config.endpoint : "https://management.azure.com";
+        String url = azureBase.replaceAll("/$", "") + "/subscriptions/" + JsonHttp.enc(config.subscriptionId)
                 + "/providers/Microsoft.Insights/eventtypes/management/values?api-version=2015-04-01&$filter="
                 + JsonHttp.enc(filter);
         JsonNode root = http.get(url, Map.of("Authorization", "Bearer " + config.accessToken, "Accept", "application/json"));

@@ -33,7 +33,7 @@ public final class SlackConnector implements OpsConnector {
     @Override
     public List<ChatMessage> channelHistory(String channel, Instant since, int limit) {
         String channelId = resolveChannel(channel);
-        String url = "https://slack.com/api/conversations.history?channel=" + JsonHttp.enc(channelId)
+        String url = ConnectorSupport.trimSlash(config.apiBase) + "/api/conversations.history?channel=" + JsonHttp.enc(channelId)
                 + "&limit=" + (limit <= 0 ? 50 : limit);
         if (since != null) {
             url += "&oldest=" + since.getEpochSecond();
@@ -63,7 +63,7 @@ public final class SlackConnector implements OpsConnector {
             return channel;
         }
         String name = channel.startsWith("#") ? channel.substring(1) : channel;
-        JsonNode root = http.get("https://slack.com/api/conversations.list?limit=200&types=public_channel,private_channel",
+        JsonNode root = http.get(ConnectorSupport.trimSlash(config.apiBase) + "/api/conversations.list?limit=200&types=public_channel,private_channel",
                 ConnectorSupport.bearer(config.botToken));
         if (!root.path("ok").asBoolean(false)) {
             throw new ConnectorException("Slack conversations.list failed: " + root.path("error").asString("unknown"));

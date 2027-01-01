@@ -150,8 +150,9 @@ public final class AppConfig {
         public String apiKey = "";
         public String appKey = "";
         public String site = "datadoghq.com";
+        public String apiBase = "";
         public boolean enabled() { return notBlank(apiKey) && notBlank(appKey); }
-        public String apiBase() { return "https://api." + site; }
+        public String apiBase() { return notBlank(apiBase) ? apiBase : "https://api." + site; }
     }
 
     public static final class Jira {
@@ -168,15 +169,18 @@ public final class AppConfig {
         public String subdomain = "";
         public String email = "";
         public String apiToken = "";
+        public String apiBase = "";
         public OAuthApp oauth = new OAuthApp();
         public boolean enabled() {
-            return notBlank(subdomain) && ((notBlank(email) && notBlank(apiToken)) || oauth.enabled() || notBlank(oauth.accessToken));
+            return (notBlank(subdomain) || notBlank(apiBase))
+                    && ((notBlank(email) && notBlank(apiToken)) || oauth.enabled() || notBlank(oauth.accessToken));
         }
-        public String apiBase() { return "https://" + subdomain + ".zendesk.com"; }
+        public String apiBase() { return notBlank(apiBase) ? apiBase : "https://" + subdomain + ".zendesk.com"; }
     }
 
     public static final class Slack {
         public String botToken = "";
+        public String apiBase = "https://slack.com";
         public OAuthApp oauth = new OAuthApp();
         public boolean enabled() { return notBlank(botToken) || oauth.enabled() || notBlank(oauth.accessToken); }
     }
@@ -280,11 +284,13 @@ public final class AppConfig {
         public String accessKey = "";
         public String secretKey = "";
         public String sessionToken = "";
+        public String endpoint = "";
     }
 
     public static final class AzureActivity {
         public String subscriptionId = "";
         public String accessToken = "";
+        public String endpoint = "https://management.azure.com";
     }
 
     public static final class Tempo {
