@@ -72,6 +72,17 @@ public final class Models {
             String summary
     ) {}
 
+    public record CmdbCi(
+            String id,
+            String name,
+            String sysClassName,
+            String operationalStatus,
+            String shortDescription,
+            String ipAddress,
+            String fqdn,
+            String provider
+    ) {}
+
     public record ChangeEvent(
             String id,
             String provider,

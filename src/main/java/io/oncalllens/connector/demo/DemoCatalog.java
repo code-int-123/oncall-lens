@@ -2,6 +2,7 @@ package io.oncalllens.connector.demo;
 
 import io.oncalllens.model.Models.Alert;
 import io.oncalllens.model.Models.ChangeEvent;
+import io.oncalllens.model.Models.CmdbCi;
 import io.oncalllens.model.Models.ChatMessage;
 import io.oncalllens.model.Models.ErrorIssue;
 import io.oncalllens.model.Models.Incident;
@@ -145,6 +146,15 @@ public final class DemoCatalog {
                 new Ticket("LC-18390", "zendesk", "Where is my invoice PDF?", "pending", "billing", "low",
                         t(400), "https://lumencart.zendesk.examplecorp.com/tickets/18390",
                         "Unrelated billing question.")
+        );
+    }
+
+    public List<CmdbCi> cmdb() {
+        return List.of(
+                new CmdbCi("ci-checkout-api", "checkout-api", "cmdb_ci_appl", "operational",
+                        "LumenCart checkout service", "10.0.12.21", "checkout-api.lumencart.example", "demo"),
+                new CmdbCi("ci-checkout-redis", "checkout-redis", "cmdb_ci_db_instance", "operational",
+                        "Redis cache used by checkout-api", "10.0.12.40", "checkout-redis.lumencart.example", "demo")
         );
     }
 

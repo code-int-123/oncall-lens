@@ -1,0 +1,6 @@
+{
+  "predictions": [
+    {"embeddings": {"values": [0.31, 0.32, 0.33]}},
+    {"embeddings": {"values": [0.41, 0.42, 0.43]}}
+  ]
+}

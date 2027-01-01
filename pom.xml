@@ -6,23 +6,50 @@
 
   <groupId>io.oncalllens</groupId>
   <artifactId>oncall-lens</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <name>oncall-lens</name>
   <description>Self-hosted MCP server for production support and incident response</description>
+  <url>https://github.com/code-int-123/oncall-lens</url>
+  <inceptionYear>2026</inceptionYear>
+
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>
       <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
     </license>
   </licenses>
+
+  <developers>
+    <developer>
+      <id>oncall-lens</id>
+      <name>oncall-lens contributors</name>
+      <url>https://github.com/code-int-123/oncall-lens</url>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/code-int-123/oncall-lens.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/code-int-123/oncall-lens.git</developerConnection>
+    <url>https://github.com/code-int-123/oncall-lens</url>
+    <tag>HEAD</tag>
+  </scm>
+
+  <issueManagement>
+    <system>GitHub</system>
+    <url>https://github.com/code-int-123/oncall-lens/issues</url>
+  </issueManagement>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <mcp.sdk.version>2.2.1</mcp.sdk.version>
-    <langchain4j.version>1.26.0-beta36</langchain4j.version>
     <jetty.version>12.1.16</jetty.version>
     <junit.version>5.11.4</junit.version>
+    <onnxruntime.version>1.23.2</onnxruntime.version>
+    <minilm.version>1.26.0-beta36</minilm.version>
+    <postgresql.version>42.7.5</postgresql.version>
+    <jacoco.version>0.8.12</jacoco.version>
   </properties>
 
   <dependencyManagement>
@@ -68,14 +95,31 @@
       <version>3.49.1.0</version>
     </dependency>
     <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox</artifactId>
       <version>3.0.4</version>
     </dependency>
+    <!-- Model weights and tokenizer JSON only. Inference uses ONNX Runtime and a local WordPiece tokenizer. -->
     <dependency>
       <groupId>dev.langchain4j</groupId>
-      <artifactId>langchain4j-embeddings-all-minilm-l6-v2</artifactId>
-      <version>${langchain4j.version}</version>
+      <artifactId>langchain4j-embeddings-all-minilm-l6-v2-q</artifactId>
+      <version>${minilm.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>dev.langchain4j</groupId>
+          <artifactId>langchain4j-embeddings</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>com.microsoft.onnxruntime</groupId>
+      <artifactId>onnxruntime</artifactId>
+      <version>${onnxruntime.version}</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
@@ -104,6 +148,26 @@
         <version>3.5.2</version>
       </plugin>
       <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution>
+            <id>prepare-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>report</id>
+            <phase>test</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
         <version>3.6.0</version>
@@ -127,6 +191,20 @@
                     <exclude>META-INF/*.SF</exclude>
                     <exclude>META-INF/*.DSA</exclude>
                     <exclude>META-INF/*.RSA</exclude>
+                    <exclude>META-INF/maven/**</exclude>
+                    <exclude>**/*.dSYM/**</exclude>
+                    <exclude>**/*.dSYM</exclude>
+                    <exclude>org/sqlite/native/FreeBSD/**</exclude>
+                    <exclude>org/sqlite/native/Linux-Android/**</exclude>
+                    <exclude>org/sqlite/native/Linux/arm/**</exclude>
+                    <exclude>org/sqlite/native/Linux/armv6/**</exclude>
+                    <exclude>org/sqlite/native/Linux/armv7/**</exclude>
+                    <exclude>org/sqlite/native/Linux/ppc64/**</exclude>
+                    <exclude>org/sqlite/native/Linux/riscv64/**</exclude>
+                    <exclude>org/sqlite/native/Linux/x86/**</exclude>
+                    <exclude>org/sqlite/native/Linux-Musl/x86/**</exclude>
+                    <exclude>org/sqlite/native/Windows/armv7/**</exclude>
+                    <exclude>org/sqlite/native/Windows/x86/**</exclude>
                   </excludes>
                 </filter>
               </filters>
@@ -136,4 +214,109 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>docker</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-shade-plugin</artifactId>
+            <version>3.6.0</version>
+            <executions>
+              <execution>
+                <phase>package</phase>
+                <goals>
+                  <goal>shade</goal>
+                </goals>
+                <configuration>
+                  <transformers>
+                    <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                      <mainClass>io.oncalllens.OncallLensApplication</mainClass>
+                    </transformer>
+                    <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                  </transformers>
+                  <filters>
+                    <filter>
+                      <artifact>*:*</artifact>
+                      <excludes>
+                        <exclude>META-INF/*.SF</exclude>
+                        <exclude>META-INF/*.DSA</exclude>
+                        <exclude>META-INF/*.RSA</exclude>
+                        <exclude>META-INF/maven/**</exclude>
+                        <exclude>**/*.dSYM/**</exclude>
+                        <exclude>ai/onnxruntime/native/osx-*/**</exclude>
+                        <exclude>ai/onnxruntime/native/win-*/**</exclude>
+                        <exclude>org/sqlite/native/FreeBSD/**</exclude>
+                        <exclude>org/sqlite/native/Linux-Android/**</exclude>
+                        <exclude>org/sqlite/native/Linux/arm/**</exclude>
+                        <exclude>org/sqlite/native/Linux/armv6/**</exclude>
+                        <exclude>org/sqlite/native/Linux/armv7/**</exclude>
+                        <exclude>org/sqlite/native/Linux/ppc64/**</exclude>
+                        <exclude>org/sqlite/native/Linux/riscv64/**</exclude>
+                        <exclude>org/sqlite/native/Linux/x86/**</exclude>
+                        <exclude>org/sqlite/native/Linux-Musl/**</exclude>
+                        <exclude>org/sqlite/native/Mac/**</exclude>
+                        <exclude>org/sqlite/native/Windows/**</exclude>
+                      </excludes>
+                    </filter>
+                  </filters>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- Attach sources and javadoc for a future Maven Central release. Do not publish from this build. -->
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.11.2</version>
+            <configuration>
+              <failOnError>false</failOnError>
+              <quiet>true</quiet>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.7.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>false</autoPublish>
+              <waitUntil>validated</waitUntil>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -27,7 +27,7 @@ public final class ConfluenceConnector implements OpsConnector {
     @Override public String id() { return "confluence"; }
     @Override public String displayName() { return "Confluence"; }
     @Override public boolean enabled() { return config.enabled(); }
-    @Override public Set<Capability> capabilities() { return EnumSet.of(Capability.KNOWLEDGE); }
+    @Override public Set<Capability> capabilities() { return EnumSet.of(Capability.KNOWLEDGE, Capability.WRITE_COMMENT); }
 
     private Map<String, String> headers() {
         return Map.of("Authorization", JsonHttp.basic(config.email, config.apiToken));
@@ -54,6 +54,28 @@ public final class ConfluenceConnector implements OpsConnector {
             ));
         }
         return docs;
+    }
+
+    @Override
+    public void publishReport(String target, String title, String body) {
+        String space = AppConfig.notBlank(target) ? target : config.spaceKey;
+        if (!AppConfig.notBlank(space)) {
+            throw new IllegalArgumentException("Confluence publish needs a space key in target or confluence.spaceKey");
+        }
+        String storage = "<pre>" + escape(body) + "</pre>";
+        http.post(ConnectorSupport.trimSlash(config.baseUrl) + "/wiki/rest/api/content", headers(), Map.of(
+                "type", "page",
+                "title", title,
+                "space", Map.of("key", space),
+                "body", Map.of("storage", Map.of("value", storage, "representation", "storage"))
+        ));
+    }
+
+    private static String escape(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     static String stripHtml(String html) {

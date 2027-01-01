@@ -1,0 +1,14 @@
+{
+  "hits": {
+    "hits": [
+      {
+        "_id": "log-1",
+        "_source": {
+          "@timestamp": "2024-11-02T14:02:00Z",
+          "service": "checkout-api",
+          "message": "Could not get a resource from the pool; maxTotal=8"
+        }
+      }
+    ]
+  }
+}

@@ -19,6 +19,14 @@ public final class JsonHttp {
         this.redactor = redactor;
     }
 
+    public HttpTransport transport() {
+        return transport;
+    }
+
+    public SecretRedactor redactor() {
+        return redactor;
+    }
+
     public JsonNode get(String url, Map<String, String> headers) {
         return exchange("GET", url, headers, null);
     }
@@ -31,11 +39,34 @@ public final class JsonHttp {
         return exchange("PUT", url, headers, body == null ? null : Jsons.stringify(body));
     }
 
+    public JsonNode patch(String url, Map<String, String> headers, Object body) {
+        return exchange("PATCH", url, headers, body == null ? null : Jsons.stringify(body));
+    }
+
     public JsonNode exchange(String method, String url, Map<String, String> headers, String body) {
+        HttpTransport.HttpResponse response = raw(method, url, headers, body, true);
+        if (response.body() == null || response.body().isBlank()) {
+            return Jsons.parse("{}");
+        }
+        try {
+            return Jsons.parse(response.body());
+        } catch (Exception e) {
+            throw new ConnectorException("Failed to parse JSON from " + redactor.redact(url), e);
+        }
+    }
+
+    public String raw(String method, String url, Map<String, String> headers, String body) {
+        return raw(method, url, headers, body, false).body();
+    }
+
+    private HttpTransport.HttpResponse raw(String method, String url, Map<String, String> headers, String body,
+                                           boolean jsonDefault) {
         Map<String, String> merged = new LinkedHashMap<>();
-        merged.put("Accept", "application/json");
-        if (body != null) {
-            merged.put("Content-Type", "application/json");
+        if (jsonDefault) {
+            merged.put("Accept", "application/json");
+            if (body != null) {
+                merged.put("Content-Type", "application/json");
+            }
         }
         if (headers != null) {
             merged.putAll(headers);
@@ -45,14 +76,7 @@ public final class JsonHttp {
             throw new ConnectorException(redactor.redact(
                     method + " " + url + " failed with HTTP " + response.status() + ": " + truncate(response.body())));
         }
-        if (response.body() == null || response.body().isBlank()) {
-            return Jsons.parse("{}");
-        }
-        try {
-            return Jsons.parse(response.body());
-        } catch (Exception e) {
-            throw new ConnectorException("Failed to parse JSON from " + redactor.redact(url), e);
-        }
+        return response;
     }
 
     public static String basic(String user, String password) {

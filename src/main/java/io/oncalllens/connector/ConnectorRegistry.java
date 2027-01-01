@@ -10,6 +10,7 @@ import io.oncalllens.connector.opsgenie.OpsgenieConnector;
 import io.oncalllens.connector.pagerduty.PagerDutyConnector;
 import io.oncalllens.connector.sentry.SentryConnector;
 import io.oncalllens.connector.slack.SlackConnector;
+import io.oncalllens.connector.servicenow.ServiceNowConnector;
 import io.oncalllens.connector.zendesk.ZendeskConnector;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.model.Models.ConnectorStatus;
@@ -36,6 +37,7 @@ public final class ConnectorRegistry {
         add(new ZendeskConnector(config.zendesk, http));
         add(new SlackConnector(config.slack, http));
         add(new ConfluenceConnector(config.confluence, http));
+        add(new ServiceNowConnector(config.servicenow, http));
     }
 
     private void add(OpsConnector connector) {
@@ -77,6 +79,7 @@ public final class ConnectorRegistry {
         statuses.add(status("zendesk", "Zendesk", config.zendesk.enabled()));
         statuses.add(status("slack", "Slack", config.slack.enabled()));
         statuses.add(status("confluence", "Confluence", config.confluence.enabled()));
+        statuses.add(status("servicenow", "ServiceNow", config.servicenow.enabled()));
         return statuses;
     }
 

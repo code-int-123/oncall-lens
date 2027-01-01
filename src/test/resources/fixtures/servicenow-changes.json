@@ -1,0 +1,14 @@
+{
+  "result": [
+    {
+      "sys_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "number": "CHG0032140",
+      "short_description": "checkout-api 2.14.0: reduced Redis pool maxTotal from 50 to 8",
+      "type": { "display_value": "Normal", "value": "normal" },
+      "start_date": "2026-11-02 13:20:00",
+      "sys_updated_on": "2026-11-02 13:25:00",
+      "cmdb_ci": { "display_value": "checkout-api", "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+      "requested_by": { "display_value": "ci-bot", "value": "ffffffffffffffffffffffffffffffff" }
+    }
+  ]
+}

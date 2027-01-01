@@ -1,0 +1,16 @@
+{
+  "aggregations": {
+    "over_time": {
+      "buckets": [
+        { "key": 1730552400000, "doc_count": 4, "avg_value": { "value": 0.42 } },
+        { "key": 1730556000000, "doc_count": 9, "avg_value": { "value": 2.8 } }
+      ]
+    },
+    "names": {
+      "buckets": [
+        { "key": "http_request_duration_p99_seconds", "doc_count": 12 }
+      ]
+    }
+  },
+  "hits": { "hits": [] }
+}

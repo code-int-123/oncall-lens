@@ -9,7 +9,6 @@ import io.oncalllens.model.Models.KbHit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,7 +18,7 @@ public final class KnowledgeBase implements AutoCloseable {
     private final AppConfig config;
     private final ConnectorRegistry registry;
     private final EmbeddingProvider embeddings;
-    private final SqliteVectorStore store;
+    private final VectorStore store;
     private final DocumentLoader loader = new DocumentLoader();
     private final DocumentChunker chunker = new DocumentChunker();
 
@@ -27,14 +26,11 @@ public final class KnowledgeBase implements AutoCloseable {
         this.config = config;
         this.registry = registry;
         this.embeddings = embeddings;
-        Path storePath = Path.of(config.kb.store);
-        if (!storePath.isAbsolute()) {
-            storePath = config.dataDir.resolve(storePath.getFileName() == null ? "kb.sqlite" : storePath.getFileName().toString());
-            if (config.kb.store.contains("/") || config.kb.store.contains("\\")) {
-                storePath = Path.of(config.kb.store);
-            }
+        this.store = VectorStores.open(config);
+        if (store.size() > 0 && !store.matches(embeddings)) {
+            log.info("Embedding provider/model/dimension changed; re-embedding the knowledge base");
+            ingest();
         }
-        this.store = new SqliteVectorStore(storePath);
     }
 
     public EmbeddingProvider embeddings() {
@@ -57,26 +53,55 @@ public final class KnowledgeBase implements AutoCloseable {
             }
         }
         store.clear();
-        int chunks = 0;
+        List<PendingChunk> pending = new ArrayList<>();
         for (KbDocument doc : docs) {
             for (String chunk : chunker.chunk(doc.text())) {
-                store.upsert(doc.id(), doc.title(), doc.source(), doc.path(), chunk, embeddings.embed(chunk));
+                pending.add(new PendingChunk(doc, chunk));
+            }
+        }
+        int batchSize = Math.max(1, config.kb.embeddingBatchSize);
+        int chunks = 0;
+        int dimension = embeddings.dimension();
+        for (int i = 0; i < pending.size(); i += batchSize) {
+            List<PendingChunk> batch = pending.subList(i, Math.min(pending.size(), i + batchSize));
+            List<String> texts = batch.stream().map(PendingChunk::text).toList();
+            List<float[]> vectors = embeddings.embedBatch(texts);
+            if (vectors.size() != batch.size()) {
+                throw new IllegalStateException("Embedding provider returned " + vectors.size()
+                        + " vectors for a batch of " + batch.size());
+            }
+            for (int j = 0; j < batch.size(); j++) {
+                PendingChunk item = batch.get(j);
+                float[] vector = vectors.get(j);
+                dimension = vector.length;
+                store.upsert(item.doc().id(), item.doc().title(), item.doc().source(), item.doc().path(),
+                        item.text(), vector);
                 chunks++;
             }
         }
-        log.info("Ingested {} documents into {} chunks using {}", docs.size(), chunks, embeddings.name());
+        store.saveMeta(new VectorStore.IndexMeta(embeddings.name(), embeddings.model(), dimension));
+        log.info("Ingested {} documents into {} chunks using {} ({} dims)",
+                docs.size(), chunks, embeddings.name(), dimension);
         return chunks;
     }
 
+    private record PendingChunk(KbDocument doc, String text) {}
+
     public List<KbHit> search(String query, int limit) {
-        if (store.size() == 0) {
+        if (store.size() == 0 || !store.matches(embeddings)) {
             ingest();
         }
-        return store.search(embeddings.embed(query == null ? "" : query), query, limit <= 0 ? 5 : limit);
+        return store.search(embeddings.embedQuery(query == null ? "" : query), query, limit <= 0 ? 5 : limit);
     }
 
     @Override
     public void close() {
         store.close();
+        if (embeddings instanceof AutoCloseable closeable) {
+            try {
+                closeable.close();
+            } catch (Exception ignored) {
+            }
+        }
     }
 }

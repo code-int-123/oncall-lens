@@ -1,7 +1,7 @@
 services:
   oncall-lens:
     build: .
-    image: oncall-lens:0.1.0
+    image: oncall-lens:0.2.0
     environment:
       ONCALL_LENS_DEMO: "true"
       ONCALL_LENS_TRANSPORT: http
@@ -15,5 +15,18 @@ services:
       - ./demo/kb:/app/demo/kb:ro
     command: ["--demo", "--transport", "http"]
 
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: oncalllens
+      POSTGRES_USER: oncalllens
+      POSTGRES_PASSWORD: oncalllens
+    ports:
+      - "5432:5432"
+    volumes:
+      - oncall-lens-postgres:/var/lib/postgresql/data
+
 volumes:
   oncall-lens-data:
+  oncall-lens-postgres:

@@ -15,42 +15,88 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-public final class SqliteVectorStore implements AutoCloseable {
-    private final Connection connection;
+public final class JdbcVectorStore implements VectorStore {
+    enum Dialect { SQLITE, POSTGRES }
 
-    public SqliteVectorStore(Path dbPath) {
+    private final Connection connection;
+    private final Dialect dialect;
+
+    private JdbcVectorStore(Connection connection, Dialect dialect) {
+        this.connection = connection;
+        this.dialect = dialect;
+        initSchema();
+    }
+
+    public static JdbcVectorStore sqlite(Path dbPath) {
         try {
             if (dbPath.getParent() != null) {
                 Files.createDirectories(dbPath.getParent());
             }
-            this.connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath.toAbsolutePath());
-            try (Statement st = connection.createStatement()) {
-                st.execute("""
-                        CREATE TABLE IF NOT EXISTS chunks (
-                          id INTEGER PRIMARY KEY AUTOINCREMENT,
-                          document_id TEXT NOT NULL,
-                          title TEXT NOT NULL,
-                          source TEXT NOT NULL,
-                          path TEXT NOT NULL,
-                          excerpt TEXT NOT NULL,
-                          embedding BLOB NOT NULL
-                        )
-                        """);
-                st.execute("CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(document_id)");
-            }
+            Connection connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath.toAbsolutePath());
+            return new JdbcVectorStore(connection, Dialect.SQLITE);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to open SQLite vector store " + dbPath, e);
         }
     }
 
+    public static JdbcVectorStore postgres(String url, String user, String password) {
+        try {
+            Connection connection = DriverManager.getConnection(url, user == null ? "" : user, password == null ? "" : password);
+            return new JdbcVectorStore(connection, Dialect.POSTGRES);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to open Postgres vector store", e);
+        }
+    }
+
+    private void initSchema() {
+        String ddl = dialect == Dialect.POSTGRES
+                ? """
+                  CREATE TABLE IF NOT EXISTS chunks (
+                    id BIGSERIAL PRIMARY KEY,
+                    document_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    path TEXT NOT NULL,
+                    excerpt TEXT NOT NULL,
+                    embedding BYTEA NOT NULL
+                  )
+                  """
+                : """
+                  CREATE TABLE IF NOT EXISTS chunks (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    document_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    path TEXT NOT NULL,
+                    excerpt TEXT NOT NULL,
+                    embedding BLOB NOT NULL
+                  )
+                  """;
+        try (Statement st = connection.createStatement()) {
+            st.execute(ddl);
+            st.execute("CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(document_id)");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS index_meta (
+                      key TEXT PRIMARY KEY,
+                      value TEXT NOT NULL
+                    )
+                    """);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to initialise vector store schema", e);
+        }
+    }
+
+    @Override
     public synchronized void clear() {
         try (Statement st = connection.createStatement()) {
             st.execute("DELETE FROM chunks");
+            st.execute("DELETE FROM index_meta");
         } catch (Exception e) {
             throw new IllegalStateException("Failed to clear vector store", e);
         }
     }
 
+    @Override
     public synchronized void upsert(String documentId, String title, String source, String path, String excerpt, float[] embedding) {
         try (PreparedStatement ps = connection.prepareStatement(
                 "INSERT INTO chunks(document_id, title, source, path, excerpt, embedding) VALUES (?,?,?,?,?,?)")) {
@@ -66,6 +112,7 @@ public final class SqliteVectorStore implements AutoCloseable {
         }
     }
 
+    @Override
     public synchronized int size() {
         try (Statement st = connection.createStatement(); ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM chunks")) {
             return rs.next() ? rs.getInt(1) : 0;
@@ -74,6 +121,7 @@ public final class SqliteVectorStore implements AutoCloseable {
         }
     }
 
+    @Override
     public synchronized List<KbHit> search(float[] query, String queryText, int limit) {
         List<Scored> scored = new ArrayList<>();
         try (Statement st = connection.createStatement();
@@ -97,6 +145,56 @@ public final class SqliteVectorStore implements AutoCloseable {
         }
         scored.sort(Comparator.comparingDouble(Scored::score).reversed());
         return scored.stream().limit(Math.max(1, limit)).map(Scored::hit).toList();
+    }
+
+    @Override
+    public synchronized IndexMeta meta() {
+        try (Statement st = connection.createStatement();
+             ResultSet rs = st.executeQuery("SELECT key, value FROM index_meta")) {
+            String provider = null;
+            String model = null;
+            Integer dimension = null;
+            while (rs.next()) {
+                switch (rs.getString("key")) {
+                    case "provider" -> provider = rs.getString("value");
+                    case "model" -> model = rs.getString("value");
+                    case "dimension" -> dimension = Integer.parseInt(rs.getString("value"));
+                    default -> {
+                    }
+                }
+            }
+            if (provider == null || model == null || dimension == null) {
+                return null;
+            }
+            return new IndexMeta(provider, model, dimension);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to read index metadata", e);
+        }
+    }
+
+    @Override
+    public synchronized void saveMeta(IndexMeta meta) {
+        if (meta == null) {
+            return;
+        }
+        try (Statement st = connection.createStatement()) {
+            st.execute("DELETE FROM index_meta");
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to reset index metadata", e);
+        }
+        putMeta("provider", meta.provider());
+        putMeta("model", meta.model());
+        putMeta("dimension", String.valueOf(meta.dimension()));
+    }
+
+    private void putMeta(String key, String value) {
+        try (PreparedStatement ps = connection.prepareStatement("INSERT INTO index_meta(key, value) VALUES (?,?)")) {
+            ps.setString(1, key);
+            ps.setString(2, value == null ? "" : value);
+            ps.executeUpdate();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to write index metadata", e);
+        }
     }
 
     @Override

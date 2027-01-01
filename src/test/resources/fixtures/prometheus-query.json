@@ -1,0 +1,12 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "vector",
+    "result": [
+      {
+        "metric": { "__name__": "http_requests_total", "service": "checkout-api" },
+        "value": [ 1730556000, "12.5" ]
+      }
+    ]
+  }
+}

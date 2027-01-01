@@ -6,6 +6,7 @@ import io.oncalllens.http.JdkHttpTransport;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.kb.HashEmbeddingProvider;
 import io.oncalllens.kb.KnowledgeBase;
+import io.oncalllens.metrics.MetricsRegistry;
 import io.oncalllens.mcp.McpToolFactory;
 import io.oncalllens.model.Models.CorrelationReport;
 import io.oncalllens.model.Models.RootCauseReport;
@@ -58,7 +59,11 @@ class DemoFlowTest {
         McpToolFactory factory = new McpToolFactory(facade, config, new SecretRedactor());
         List<String> names = factory.tools().stream().map(t -> t.tool().name()).toList();
         assertTrue(names.contains("list_active_alerts"));
+        assertTrue(names.contains("lookup_cmdb_ci"));
         assertTrue(names.contains("suggest_root_causes"));
+        @SuppressWarnings("unchecked")
+        List<?> cis = (List<?>) facade.lookupCmdb("checkout-api").get("items");
+        assertFalse(cis.isEmpty());
         assertFalse(names.contains("acknowledge_alert"));
         assertThrows(IllegalStateException.class, () -> facade.acknowledgeAlert("demo", "PD-4821"));
     }
@@ -83,7 +88,7 @@ class DemoFlowTest {
         ConnectorRegistry registry = new ConnectorRegistry(config, http, Clock.systemUTC());
         KnowledgeBase kb = new KnowledgeBase(config, registry, new HashEmbeddingProvider());
         kb.ingest();
-        return new OpsFacade(config, registry, kb);
+        return new OpsFacade(config, registry, kb, new MetricsRegistry(config, http, Clock.systemUTC()));
     }
 
     private AppConfig demoConfig() {

@@ -1,0 +1,7 @@
+#datatype,string,long,dateTime:RFC3339,double,string,string
+#group,false,false,false,false,true,true
+#default,_result,,,,,
+,result,table,_time,_value,_measurement,service
+,_result,0,2024-11-02T13:00:00Z,0.41,latency,checkout-api
+,_result,0,2024-11-02T13:01:00Z,0.42,latency,checkout-api
+,_result,0,2024-11-02T14:00:00Z,2.80,latency,checkout-api

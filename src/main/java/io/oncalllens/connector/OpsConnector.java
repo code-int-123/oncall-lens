@@ -2,6 +2,7 @@ package io.oncalllens.connector;
 
 import io.oncalllens.model.Models.Alert;
 import io.oncalllens.model.Models.ChangeEvent;
+import io.oncalllens.model.Models.CmdbCi;
 import io.oncalllens.model.Models.ChatMessage;
 import io.oncalllens.model.Models.ErrorIssue;
 import io.oncalllens.model.Models.Incident;
@@ -60,6 +61,10 @@ public interface OpsConnector {
         return List.of();
     }
 
+    default List<CmdbCi> lookupCmdb(String query) {
+        return List.of();
+    }
+
     default List<ChatMessage> channelHistory(String channel, Instant since, int limit) {
         return List.of();
     }
@@ -78,5 +83,9 @@ public interface OpsConnector {
 
     default void commentOnTicket(String ticketId, String comment) {
         throw new UnsupportedOperationException(displayName() + " does not support ticket comments");
+    }
+
+    default void publishReport(String target, String title, String body) {
+        throw new UnsupportedOperationException(displayName() + " does not support report publishing");
     }
 }

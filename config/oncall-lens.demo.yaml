@@ -5,6 +5,7 @@ dataDir: data
 kb:
   paths:
     - demo/kb
+  storage: sqlite
   store: data/kb.sqlite
   embeddingProvider: local
   ingestOnStart: true

@@ -1,0 +1,6 @@
+{
+  "status": "success",
+  "data": [
+    { "__name__": "http_requests_total", "service": "checkout-api", "job": "checkout" }
+  ]
+}

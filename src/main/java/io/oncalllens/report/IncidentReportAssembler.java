@@ -1,0 +1,351 @@
+package io.oncalllens.report;
+
+import io.oncalllens.analysis.RootCauseAnalyzer;
+import io.oncalllens.connector.ConnectorRegistry;
+import io.oncalllens.connector.OpsConnector;
+import io.oncalllens.metrics.MetricsModels.Anomaly;
+import io.oncalllens.metrics.MetricsModels.AnomalyReport;
+import io.oncalllens.metrics.MetricsRegistry;
+import io.oncalllens.metrics.MetricsSource;
+import io.oncalllens.model.Models.Alert;
+import io.oncalllens.model.Models.ChangeEvent;
+import io.oncalllens.model.Models.ChatMessage;
+import io.oncalllens.model.Models.CorrelationReport;
+import io.oncalllens.model.Models.ErrorIssue;
+import io.oncalllens.model.Models.Evidence;
+import io.oncalllens.model.Models.Hypothesis;
+import io.oncalllens.model.Models.Incident;
+import io.oncalllens.model.Models.KbHit;
+import io.oncalllens.model.Models.LogLine;
+import io.oncalllens.model.Models.RootCauseReport;
+import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.model.Models.TimelineEvent;
+import io.oncalllens.report.IncidentReport.EvidenceLink;
+import io.oncalllens.report.IncidentReport.KbMatch;
+import io.oncalllens.report.IncidentReport.SuspectedCause;
+import io.oncalllens.report.IncidentReport.TimelineItem;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+public final class IncidentReportAssembler {
+    static final String UNKNOWN = "unknown";
+
+    private final ConnectorRegistry registry;
+    private final MetricsRegistry metrics;
+    private final RootCauseAnalyzer analyzer;
+    private final CorrelationFn correlate;
+
+    public IncidentReportAssembler(ConnectorRegistry registry, MetricsRegistry metrics, RootCauseAnalyzer analyzer,
+                                   CorrelationFn correlate) {
+        this.registry = registry;
+        this.metrics = metrics;
+        this.analyzer = analyzer;
+        this.correlate = correlate;
+    }
+
+    public IncidentReport assemble(String incidentId, String service, Integer windowMinutes, String channel) {
+        Incident incident = findIncident(incidentId);
+        String resolvedService = firstKnown(service, incident == null ? null : incident.service());
+        if (UNKNOWN.equals(resolvedService) && incident == null && (incidentId == null || incidentId.isBlank())) {
+            throw new IllegalArgumentException("Provide an incident id or a service name");
+        }
+        int window = windowMinutes == null || windowMinutes <= 0 ? 90 : windowMinutes;
+        Instant until = Instant.now();
+        Instant since = until.minusSeconds(window * 60L);
+        if (incident != null && incident.startedAt() != null && incident.startedAt().isBefore(since)) {
+            since = incident.startedAt().minusSeconds(30 * 60L);
+        }
+        String correlateService = UNKNOWN.equals(resolvedService) ? null : resolvedService;
+        CorrelationReport correlation = correlate.correlate(correlateService, since, until, incidentId, channel);
+        RootCauseReport causes = analyzer.suggest(correlation, incident == null ? null : incident.title());
+        List<AnomalyReport> anomalies = detectAnomalies(correlateService, incident, window);
+        List<TimelineItem> timeline = mergeTimeline(incident, correlation, anomalies);
+        Hypothesis top = causes.hypotheses().isEmpty() ? null : causes.hypotheses().getFirst();
+
+        String title = incident != null && notBlank(incident.title())
+                ? incident.title()
+                : firstKnown(correlation.summary(), "Incident report");
+        String severity = incident != null && notBlank(incident.severity())
+                ? incident.severity()
+                : firstAlertSeverity(correlation.alerts());
+        String status = incident != null && notBlank(incident.status()) ? incident.status() : UNKNOWN;
+        String started = instant(incident == null ? firstAlertTime(correlation.alerts()) : incident.startedAt());
+        String detected = instant(firstAlertTime(correlation.alerts()));
+        String resolved = resolvedAt(incident, status);
+        String impact = impact(correlation);
+        List<String> actions = actionsTaken(incident, correlation);
+        List<String> followUps = followUps(top);
+        List<String> questions = openQuestions(incidentId, incident, severity, impact, resolved, correlation, anomalies);
+
+        return new IncidentReport(
+                firstKnown(incidentId, incident == null ? null : incident.id()),
+                resolvedService,
+                title,
+                firstKnown(correlation.summary(), title),
+                severity,
+                impact,
+                status,
+                started,
+                detected,
+                resolved,
+                correlation.windowStart().toString(),
+                correlation.windowEnd().toString(),
+                timeline,
+                suspected(top, causes.disclaimer()),
+                kbMatches(causes.relatedKnowledge()),
+                actions,
+                followUps,
+                questions,
+                sources(correlation, anomalies),
+                "This report is assembled from connected sources. Missing fields are marked unknown. "
+                        + "Suspected causes are hypotheses, not confirmed findings."
+        );
+    }
+
+    private Incident findIncident(String incidentId) {
+        if (incidentId == null || incidentId.isBlank()) {
+            return null;
+        }
+        for (OpsConnector connector : registry.all()) {
+            try {
+                var found = connector.getIncident(incidentId);
+                if (found.isPresent()) {
+                    return found.get();
+                }
+            } catch (RuntimeException ignored) {
+                // a missing incident on one provider should not fail the report
+            }
+        }
+        return null;
+    }
+
+    private List<AnomalyReport> detectAnomalies(String service, Incident incident, int window) {
+        List<AnomalyReport> reports = new ArrayList<>();
+        Instant at = incident != null && incident.startedAt() != null ? incident.startedAt() : Instant.now();
+        for (MetricsSource source : metrics.all()) {
+            try {
+                reports.add(source.detectAnomalies(service, null, at, window));
+            } catch (RuntimeException ignored) {
+                // metric backends are optional for report generation
+            }
+        }
+        return reports;
+    }
+
+    private List<TimelineItem> mergeTimeline(Incident incident, CorrelationReport correlation, List<AnomalyReport> anomalies) {
+        List<TimelineItem> items = new ArrayList<>();
+        if (incident != null) {
+            for (TimelineEvent event : incident.timeline()) {
+                items.add(item(event.at(), event.kind(), event.summary(), incident.provider(), incident.id()));
+            }
+            for (String note : incident.notes()) {
+                items.add(item(null, "note", note, incident.provider(), incident.id()));
+            }
+        }
+        for (Alert alert : correlation.alerts()) {
+            items.add(item(alert.startedAt(), "alert", alert.title(), alert.provider(), alert.id()));
+            if (alert.status() != null && alert.status().toLowerCase(Locale.ROOT).contains("ack")) {
+                items.add(item(null, "ack", "Alert acknowledged: " + alert.title(), alert.provider(), alert.id()));
+            }
+        }
+        for (ErrorIssue error : correlation.errors()) {
+            items.add(item(error.lastSeen(), "error", error.title(), error.provider(), error.id()));
+        }
+        for (LogLine log : correlation.logs()) {
+            items.add(item(log.at(), "log", log.message(), log.provider(), log.service()));
+        }
+        for (ChangeEvent change : correlation.changes()) {
+            items.add(item(change.at(), "change", change.summary(), change.provider(), change.id()));
+        }
+        for (Ticket ticket : correlation.tickets()) {
+            items.add(item(ticket.updatedAt(), "ticket", ticket.title(), ticket.provider(), ticket.id()));
+        }
+        for (ChatMessage chat : correlation.chat()) {
+            items.add(item(chat.at(), "chat", chat.user() + ": " + chat.text(), "chat", chat.channel()));
+        }
+        for (AnomalyReport report : anomalies) {
+            for (Anomaly anomaly : report.anomalies()) {
+                items.add(item(anomaly.at(), "metric_anomaly",
+                        anomaly.series() + " value " + anomaly.value() + " vs baseline " + anomaly.baseline(),
+                        report.source(), anomaly.series()));
+            }
+        }
+        items.sort(Comparator.comparing(TimelineItem::at, Comparator.nullsLast(String::compareTo)));
+        return items;
+    }
+
+    private static TimelineItem item(Instant at, String kind, String summary, String source, String ref) {
+        return new TimelineItem(instant(at), blankToUnknown(kind), blankToUnknown(summary),
+                blankToUnknown(source), blankToUnknown(ref));
+    }
+
+    private static SuspectedCause suspected(Hypothesis top, String disclaimer) {
+        if (top == null) {
+            return new SuspectedCause(UNKNOWN, UNKNOWN, UNKNOWN, List.of(), disclaimer);
+        }
+        List<EvidenceLink> evidence = new ArrayList<>();
+        for (Evidence item : top.evidence()) {
+            evidence.add(new EvidenceLink(blankToUnknown(item.kind()), blankToUnknown(item.provider()),
+                    blankToUnknown(item.summary()), blankToUnknown(item.ref())));
+        }
+        for (KbHit hit : top.citations()) {
+            evidence.add(new EvidenceLink("kb", blankToUnknown(hit.source()), blankToUnknown(hit.title()),
+                    blankToUnknown(hit.path())));
+        }
+        return new SuspectedCause(blankToUnknown(top.title()), String.valueOf(top.confidence()),
+                blankToUnknown(top.rationale()), evidence, disclaimer);
+    }
+
+    private static List<KbMatch> kbMatches(List<KbHit> hits) {
+        List<KbMatch> matches = new ArrayList<>();
+        for (KbHit hit : hits) {
+            matches.add(new KbMatch(blankToUnknown(hit.title()), blankToUnknown(hit.source()),
+                    blankToUnknown(hit.path()), blankToUnknown(hit.excerpt()), String.valueOf(hit.score())));
+        }
+        return matches;
+    }
+
+    private static List<String> actionsTaken(Incident incident, CorrelationReport correlation) {
+        Set<String> actions = new LinkedHashSet<>();
+        if (incident != null) {
+            for (String note : incident.notes()) {
+                if (looksLikeAction(note)) {
+                    actions.add(note);
+                }
+            }
+            if (incident.status() != null && incident.status().toLowerCase(Locale.ROOT).contains("ack")) {
+                actions.add("Incident status is " + incident.status());
+            }
+            for (TimelineEvent event : incident.timeline()) {
+                if (looksLikeAction(event.summary())) {
+                    actions.add(event.summary());
+                }
+            }
+        }
+        for (ChatMessage chat : correlation.chat()) {
+            if (looksLikeAction(chat.text())) {
+                actions.add(chat.user() + ": " + chat.text());
+            }
+        }
+        return actions.isEmpty() ? List.of(UNKNOWN) : List.copyOf(actions);
+    }
+
+    private static List<String> followUps(Hypothesis top) {
+        if (top == null || top.nextChecks() == null || top.nextChecks().isEmpty()) {
+            return List.of(UNKNOWN);
+        }
+        return top.nextChecks();
+    }
+
+    private static List<String> openQuestions(String incidentId, Incident incident, String severity, String impact,
+                                              String resolved, CorrelationReport correlation, List<AnomalyReport> anomalies) {
+        List<String> questions = new ArrayList<>();
+        if (UNKNOWN.equals(resolved)) {
+            questions.add("Resolution time is unknown from the connected sources.");
+        }
+        if (UNKNOWN.equals(impact)) {
+            questions.add("Customer or business impact is unknown from the connected sources.");
+        }
+        if (incident == null && incidentId != null && !incidentId.isBlank()) {
+            questions.add("No incident record was found for the supplied id.");
+        }
+        if (correlation.changes().isEmpty()) {
+            questions.add("No deploy or change events were found in the window.");
+        }
+        boolean anyAnomaly = anomalies.stream().anyMatch(report -> !report.anomalies().isEmpty());
+        if (!anyAnomaly) {
+            questions.add("No metric anomaly was confirmed in the configured metrics sources.");
+        }
+        if (UNKNOWN.equals(severity)) {
+            questions.add("Severity is unknown.");
+        }
+        return questions.isEmpty() ? List.of(UNKNOWN) : questions;
+    }
+
+    private static String impact(CorrelationReport correlation) {
+        if (correlation.tickets().isEmpty()) {
+            return UNKNOWN;
+        }
+        Ticket first = correlation.tickets().getFirst();
+        String detail = firstKnown(first.snippet(), first.title());
+        if (UNKNOWN.equals(detail)) {
+            return correlation.tickets().size() + " related ticket(s) were found. Customer impact text is unknown.";
+        }
+        return correlation.tickets().size() + " related ticket(s). " + detail;
+    }
+
+    private static String resolvedAt(Incident incident, String status) {
+        if (incident == null || status == null) {
+            return UNKNOWN;
+        }
+        String lower = status.toLowerCase(Locale.ROOT);
+        if (lower.contains("resolv") || lower.contains("closed")) {
+            return incident.timeline().isEmpty() ? UNKNOWN : instant(incident.timeline().getLast().at());
+        }
+        return UNKNOWN;
+    }
+
+    private static String firstAlertSeverity(List<Alert> alerts) {
+        return alerts.isEmpty() || !notBlank(alerts.getFirst().severity()) ? UNKNOWN : alerts.getFirst().severity();
+    }
+
+    private static Instant firstAlertTime(List<Alert> alerts) {
+        return alerts.stream().map(Alert::startedAt).filter(at -> at != null).min(Instant::compareTo).orElse(null);
+    }
+
+    private static List<String> sources(CorrelationReport correlation, List<AnomalyReport> anomalies) {
+        Set<String> sources = new LinkedHashSet<>();
+        correlation.alerts().forEach(item -> sources.add(item.provider()));
+        correlation.incidents().forEach(item -> sources.add(item.provider()));
+        correlation.errors().forEach(item -> sources.add(item.provider()));
+        correlation.changes().forEach(item -> sources.add(item.provider()));
+        correlation.tickets().forEach(item -> sources.add(item.provider()));
+        anomalies.forEach(item -> sources.add(item.source()));
+        if (!correlation.chat().isEmpty()) {
+            sources.add("chat");
+        }
+        return sources.isEmpty() ? List.of(UNKNOWN) : List.copyOf(sources);
+    }
+
+    private static boolean looksLikeAction(String text) {
+        if (!notBlank(text)) {
+            return false;
+        }
+        String lower = text.toLowerCase(Locale.ROOT);
+        return lower.contains("roll") || lower.contains("restart") || lower.contains("mitigat")
+                || lower.contains("paged") || lower.contains("ack") || lower.contains("fail over")
+                || lower.contains("failover") || lower.contains("scaled") || lower.contains("disabled");
+    }
+
+    private static String instant(Instant at) {
+        return at == null ? UNKNOWN : at.toString();
+    }
+
+    private static String firstKnown(String... values) {
+        for (String value : values) {
+            if (notBlank(value)) {
+                return value;
+            }
+        }
+        return UNKNOWN;
+    }
+
+    private static String blankToUnknown(String value) {
+        return notBlank(value) ? value : UNKNOWN;
+    }
+
+    private static boolean notBlank(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    @FunctionalInterface
+    public interface CorrelationFn {
+        CorrelationReport correlate(String service, Instant since, Instant until, String incidentId, String channel);
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "matrix",
+    "result": [
+      {
+        "metric": { "__name__": "http_request_duration_p99_seconds", "service": "checkout-api" },
+        "values": [
+          [ 1730552400, "0.40" ],
+          [ 1730552460, "0.41" ],
+          [ 1730552520, "0.42" ],
+          [ 1730556000, "2.80" ],
+          [ 1730556060, "2.70" ]
+        ]
+      }
+    ]
+  }
+}

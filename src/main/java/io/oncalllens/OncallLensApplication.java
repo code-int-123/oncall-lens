@@ -8,6 +8,7 @@ import io.oncalllens.http.JsonHttp;
 import io.oncalllens.kb.EmbeddingProvider;
 import io.oncalllens.kb.EmbeddingProviders;
 import io.oncalllens.kb.KnowledgeBase;
+import io.oncalllens.metrics.MetricsRegistry;
 import io.oncalllens.mcp.McpServers;
 import io.oncalllens.mcp.McpToolFactory;
 import io.oncalllens.security.SecretRedactor;
@@ -47,9 +48,11 @@ public final class OncallLensApplication {
                 log.info("Knowledge base ingest complete ({} chunks)", kb.size());
                 return;
             }
-            OpsFacade facade = new OpsFacade(config, registry, kb);
+            MetricsRegistry metrics = new MetricsRegistry(config, http, Clock.systemUTC());
+            OpsFacade facade = new OpsFacade(config, registry, kb, metrics);
             McpToolFactory tools = new McpToolFactory(facade, config, redactor);
-            log.info("Starting oncall-lens 0.1.0 transport={} demo={} writesEnabled={} embeddings={}",
+            log.info("Starting oncall-lens {} transport={} demo={} writesEnabled={} embeddings={}",
+                    Version.VALUE,
                     config.transport, config.demo, config.writesEnabled, embeddings.name());
             if ("http".equalsIgnoreCase(config.transport) || "streamable-http".equalsIgnoreCase(config.transport)) {
                 McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools);
@@ -64,7 +67,7 @@ public final class OncallLensApplication {
 
     private static void printHelp() {
         System.err.println("""
-                oncall-lens 0.1.0
+                oncall-lens 0.2.0
                 Usage: java -jar oncall-lens.jar [options]
                   --demo                 Use invented sample data (no vendor accounts)
                   --transport stdio|http MCP transport (default stdio)

@@ -1,0 +1,4 @@
+[
+  { "time": "2024-11-02T13:00:00Z", "measurement": "latency", "value": 0.41, "service": "checkout-api" },
+  { "time": "2024-11-02T14:00:00Z", "measurement": "latency", "value": 2.8, "service": "checkout-api" }
+]

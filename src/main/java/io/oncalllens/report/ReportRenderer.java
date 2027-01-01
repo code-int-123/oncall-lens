@@ -1,0 +1,77 @@
+package io.oncalllens.report;
+
+import io.oncalllens.config.AppConfig;
+import io.oncalllens.json.Jsons;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public final class ReportRenderer {
+    private final AppConfig config;
+    private final MustacheRenderer mustache = new MustacheRenderer();
+
+    public ReportRenderer(AppConfig config) {
+        this.config = config;
+    }
+
+    public RenderedReport render(IncidentReport report, String format) {
+        String resolved = format == null || format.isBlank()
+                ? (AppConfig.notBlank(config.report.defaultFormat) ? config.report.defaultFormat : "markdown")
+                : format.trim();
+        if ("json".equalsIgnoreCase(resolved)) {
+            return new RenderedReport("json", "application/json", Jsons.pretty(report), report);
+        }
+        String templateName = "markdown".equalsIgnoreCase(resolved) || "md".equalsIgnoreCase(resolved)
+                ? "standard.md"
+                : resolved;
+        requireSafeTemplateName(templateName);
+        String template = loadTemplate(templateName);
+        if (template == null) {
+            throw new IllegalArgumentException("Unknown report format or template: " + resolved);
+        }
+        String mediaType = templateName.endsWith(".json") ? "application/json" : "text/markdown";
+        return new RenderedReport(resolved, mediaType, mustache.render(template, report.asMap()), report);
+    }
+
+    private String loadTemplate(String name) {
+        String fileName = name.endsWith(".md") || name.endsWith(".json") || name.contains(".")
+                ? name
+                : name + ".md";
+        if (AppConfig.notBlank(config.report.templatesDir)) {
+            Path path = Path.of(config.report.templatesDir).resolve(fileName);
+            if (!Files.exists(path) && !fileName.equals(name)) {
+                path = Path.of(config.report.templatesDir).resolve(name);
+            }
+            if (Files.exists(path)) {
+                try {
+                    return Files.readString(path);
+                } catch (IOException e) {
+                    throw new IllegalStateException("Failed to read report template " + path, e);
+                }
+            }
+        }
+        String resource = "/reports/" + fileName;
+        try (InputStream in = ReportRenderer.class.getResourceAsStream(resource)) {
+            if (in == null && !fileName.equals(name)) {
+                try (InputStream alt = ReportRenderer.class.getResourceAsStream("/reports/" + name)) {
+                    return alt == null ? null : new String(alt.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            }
+            return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to read built-in report template " + resource, e);
+        }
+    }
+
+    static void requireSafeTemplateName(String name) {
+        if (name == null || name.isBlank() || name.contains("..") || name.contains("/") || name.contains("\\")
+                || name.contains(":") || Path.of(name).isAbsolute()) {
+            throw new IllegalArgumentException("Report format must be a template file name, not a path: " + name);
+        }
+    }
+
+    public record RenderedReport(String format, String mediaType, String body, IncidentReport report) {}
+}

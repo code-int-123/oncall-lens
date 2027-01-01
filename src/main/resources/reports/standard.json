@@ -1,0 +1,15 @@
+{
+  "incidentId": "{{incidentId}}",
+  "service": "{{service}}",
+  "title": "{{title}}",
+  "summary": "{{summary}}",
+  "severity": "{{severity}}",
+  "impact": "{{impact}}",
+  "status": "{{status}}",
+  "startedAt": "{{startedAt}}",
+  "detectedAt": "{{detectedAt}}",
+  "resolvedAt": "{{resolvedAt}}",
+  "windowStart": "{{windowStart}}",
+  "windowEnd": "{{windowEnd}}",
+  "disclaimer": "{{disclaimer}}"
+}

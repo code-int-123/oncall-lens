@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: oncalllens
+          POSTGRES_USER: oncalllens
+          POSTGRES_PASSWORD: oncalllens
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oncalllens -d oncalllens"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build and test
+        env:
+          ONCALL_LENS_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/oncalllens
+          ONCALL_LENS_TEST_POSTGRES_USER: oncalllens
+          ONCALL_LENS_TEST_POSTGRES_PASSWORD: oncalllens
+        run: mvn -B test
+      - name: Package
+        run: mvn -B -DskipTests package
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: oncall-lens-jar
+          path: target/oncall-lens.jar

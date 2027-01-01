@@ -15,13 +15,48 @@ kb:
   paths:
     - ./runbooks
     - ./postmortems
-  store: data/kb.sqlite
-  embeddingProvider: local   # local | openai | hash
+  storage: sqlite          # sqlite | postgres
+  store: data/kb.sqlite    # used when storage=sqlite
+  postgres:
+    url: ""                # jdbc:postgresql://localhost:5432/oncalllens
+    user: ""
+    password: ""
+  embeddingProvider: local   # local | openai | azure-openai | ollama | bedrock | gemini | vertex | cohere | voyage | mistral | jina | bge-m3 | multilingual-e5 | hash
+  embeddingBatchSize: 16
+  embeddingMaxRetries: 4
+  embeddingRetryBackoffMs: 200
+  embeddingCacheDir: data/embeddings
   ingestOnStart: true
   includeConfluence: true
   openai:
     baseUrl: https://api.openai.com/v1
     model: text-embedding-3-small
+  azureOpenai:
+    endpoint: ""
+    deployment: ""
+    apiVersion: "2024-10-21"
+    apiKey: ""
+    entraToken: ""
+  ollama:
+    url: http://127.0.0.1:11434
+    model: nomic-embed-text
+  bedrock:
+    region: us-east-1
+    model: amazon.titan-embed-text-v2:0
+  gemini:
+    model: text-embedding-004
+  vertex:
+    project: ""
+    location: us-central1
+    model: text-embedding-005
+  cohere:
+    model: embed-multilingual-v3.0
+  voyage:
+    model: voyage-3
+  mistral:
+    model: mistral-embed
+  jina:
+    model: jina-embeddings-v3
 
 pagerduty:
   apiToken: ""
@@ -54,3 +89,43 @@ confluence:
   email: ""
   apiToken: ""
   spaceKey: ""
+servicenow:
+  url: ""                  # https://example.service-now.com
+  instance: ""             # or instance name, e.g. example
+  token: ""                # preferred: OAuth access token
+  user: ""                 # optional Table API integration user
+  password: ""             # optional Table API integration password
+
+# Multiple metrics sources can be enabled at once. MCP tools take the source name.
+metrics:
+  sources:
+    - name: prod-mimir
+      type: mimir            # prometheus | thanos | mimir | cortex | victoriametrics
+      url: ""
+      tenantHeader: X-Scope-OrgID
+      tenant: ""
+      bearerToken: ""
+      username: ""
+      password: ""
+      defaultQuery: avg(rate(http_requests_total{service="{service}"}[5m]))
+    - name: influx
+      type: influxdb
+      url: ""
+      token: ""
+      org: ""
+      bucket: metrics
+      version: v2            # v2 Flux, or v3 for SQL
+      database: ""
+    - name: search
+      type: elasticsearch    # elasticsearch | opensearch
+      url: ""
+      apiKey: ""
+      bearerToken: ""
+      username: ""
+      password: ""
+      index: metrics-*
+      logIndex: logs-*
+
+report:
+  templatesDir: ""         # or ONCALL_LENS_REPORT_TEMPLATES_DIR
+  defaultFormat: markdown  # markdown | json | custom template file name

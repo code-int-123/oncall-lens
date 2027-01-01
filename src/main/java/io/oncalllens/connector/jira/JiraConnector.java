@@ -81,6 +81,11 @@ public final class JiraConnector implements OpsConnector {
         http.post(url, headers(), Map.of("body", comment));
     }
 
+    @Override
+    public void publishReport(String target, String title, String body) {
+        commentOnTicket(target, title + "\n\n" + body);
+    }
+
     private static String firstLabel(JsonNode fields) {
         for (JsonNode label : Jsons.array(fields, "labels")) {
             return label.asString("");

@@ -21,16 +21,91 @@ public final class AppConfig {
     public Zendesk zendesk = new Zendesk();
     public Slack slack = new Slack();
     public Confluence confluence = new Confluence();
+    public ServiceNow servicenow = new ServiceNow();
+    public List<MetricsSourceConfig> metricsSources = new ArrayList<>();
+    public Report report = new Report();
 
     public static final class Kb {
         public List<String> paths = new ArrayList<>(List.of("demo/kb"));
         public String store = "data/kb.sqlite";
+        public String storage = "sqlite";
+        public String postgresUrl = "";
+        public String postgresUser = "";
+        public String postgresPassword = "";
         public String embeddingProvider = "local";
         public String openaiBaseUrl = "https://api.openai.com/v1";
         public String openaiApiKey = "";
         public String openaiModel = "text-embedding-3-small";
+        public int embeddingBatchSize = 16;
+        public int embeddingMaxRetries = 4;
+        public int embeddingRetryBackoffMs = 200;
+        public String embeddingCacheDir = "";
+        public String localModelUrl = "";
+        public String localTokenizerUrl = "";
+        public AzureOpenAi azureOpenai = new AzureOpenAi();
+        public Bedrock bedrock = new Bedrock();
+        public Gemini gemini = new Gemini();
+        public Vertex vertex = new Vertex();
+        public Cohere cohere = new Cohere();
+        public Voyage voyage = new Voyage();
+        public Mistral mistral = new Mistral();
+        public Jina jina = new Jina();
+        public Ollama ollama = new Ollama();
         public boolean ingestOnStart = true;
         public boolean includeConfluence = true;
+    }
+
+    public static final class AzureOpenAi {
+        public String endpoint = "";
+        public String deployment = "";
+        public String apiVersion = "2024-10-21";
+        public String apiKey = "";
+        public String entraToken = "";
+    }
+
+    public static final class Bedrock {
+        public String region = "us-east-1";
+        public String model = "amazon.titan-embed-text-v2:0";
+        public String accessKey = "";
+        public String secretKey = "";
+        public String sessionToken = "";
+    }
+
+    public static final class Gemini {
+        public String apiKey = "";
+        public String model = "text-embedding-004";
+    }
+
+    public static final class Vertex {
+        public String project = "";
+        public String location = "us-central1";
+        public String model = "text-embedding-005";
+        public String accessToken = "";
+    }
+
+    public static final class Cohere {
+        public String apiKey = "";
+        public String model = "embed-multilingual-v3.0";
+    }
+
+    public static final class Voyage {
+        public String apiKey = "";
+        public String model = "voyage-3";
+    }
+
+    public static final class Mistral {
+        public String apiKey = "";
+        public String model = "mistral-embed";
+    }
+
+    public static final class Jina {
+        public String apiKey = "";
+        public String model = "jina-embeddings-v3";
+    }
+
+    public static final class Ollama {
+        public String url = "http://127.0.0.1:11434";
+        public String model = "nomic-embed-text";
     }
 
     public static final class PagerDuty {
@@ -94,6 +169,68 @@ public final class AppConfig {
         public String apiToken = "";
         public String spaceKey = "";
         public boolean enabled() { return notBlank(baseUrl) && notBlank(email) && notBlank(apiToken); }
+    }
+
+    public static final class ServiceNow {
+        public String url = "";
+        public String instance = "";
+        public String token = "";
+        public String user = "";
+        public String password = "";
+
+        public boolean enabled() {
+            return notBlank(resolvedUrl()) && (notBlank(token) || (notBlank(user) && notBlank(password)));
+        }
+
+        public String resolvedUrl() {
+            if (notBlank(url)) {
+                return url;
+            }
+            if (!notBlank(instance)) {
+                return "";
+            }
+            if (instance.startsWith("http://") || instance.startsWith("https://")) {
+                return instance;
+            }
+            String host = instance.contains(".") ? instance : instance + ".service-now.com";
+            return "https://" + host;
+        }
+    }
+
+    public static final class MetricsSourceConfig {
+        public String name = "";
+        public String type = "";
+        public String url = "";
+        public String tenantHeader = "X-Scope-OrgID";
+        public String tenant = "";
+        public String bearerToken = "";
+        public String username = "";
+        public String password = "";
+        public String token = "";
+        public String org = "";
+        public String bucket = "";
+        public String version = "v2";
+        public String database = "";
+        public String apiKey = "";
+        public String index = "metrics-*";
+        public String logIndex = "logs-*";
+        public String defaultQuery = "";
+
+        public boolean enabled() {
+            if (!notBlank(name) || !notBlank(type) || !notBlank(url)) {
+                return false;
+            }
+            String kind = type.trim().toLowerCase();
+            if (kind.startsWith("influx")) {
+                return notBlank(token);
+            }
+            return true;
+        }
+    }
+
+    public static final class Report {
+        public String templatesDir = "";
+        public String defaultFormat = "markdown";
     }
 
     public static boolean notBlank(String value) {

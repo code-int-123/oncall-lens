@@ -8,8 +8,11 @@ import io.oncalllens.connector.ConnectorRegistry;
 import io.oncalllens.connector.OpsConnector;
 import io.oncalllens.connector.Queries;
 import io.oncalllens.kb.KnowledgeBase;
+import io.oncalllens.metrics.MetricsRegistry;
+import io.oncalllens.metrics.MetricsSource;
 import io.oncalllens.model.Models.Alert;
 import io.oncalllens.model.Models.ChangeEvent;
+import io.oncalllens.model.Models.CmdbCi;
 import io.oncalllens.model.Models.ChatMessage;
 import io.oncalllens.model.Models.CorrelationReport;
 import io.oncalllens.model.Models.ErrorIssue;
@@ -19,6 +22,8 @@ import io.oncalllens.model.Models.LogLine;
 import io.oncalllens.model.Models.MetricSnapshot;
 import io.oncalllens.model.Models.RootCauseReport;
 import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.report.IncidentReportAssembler;
+import io.oncalllens.report.ReportRenderer;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,15 +36,25 @@ public final class OpsFacade {
     private final AppConfig config;
     private final ConnectorRegistry registry;
     private final KnowledgeBase knowledgeBase;
+    private final MetricsRegistry metrics;
     private final CorrelationService correlation;
     private final RootCauseAnalyzer analyzer;
+    private final IncidentReportAssembler reports;
+    private final ReportRenderer renderer;
 
     public OpsFacade(AppConfig config, ConnectorRegistry registry, KnowledgeBase knowledgeBase) {
+        this(config, registry, knowledgeBase, new MetricsRegistry(config, null, java.time.Clock.systemUTC()));
+    }
+
+    public OpsFacade(AppConfig config, ConnectorRegistry registry, KnowledgeBase knowledgeBase, MetricsRegistry metrics) {
         this.config = config;
         this.registry = registry;
         this.knowledgeBase = knowledgeBase;
+        this.metrics = metrics;
         this.correlation = new CorrelationService(registry);
         this.analyzer = new RootCauseAnalyzer(knowledgeBase);
+        this.reports = new IncidentReportAssembler(registry, metrics, analyzer, correlation::correlate);
+        this.renderer = new ReportRenderer(config);
     }
 
     public Map<String, Object> listConnectors() {
@@ -127,19 +142,139 @@ public final class OpsFacade {
     }
 
     public Map<String, Object> getMetricsSnapshot(String service, Integer windowMinutes) {
+        return getMetricsSnapshot(service, windowMinutes, null);
+    }
+
+    public Map<String, Object> getMetricsSnapshot(String service, Integer windowMinutes, String source) {
         Instant until = Instant.now();
         Instant since = until.minusSeconds((windowMinutes == null ? 60 : windowMinutes) * 60L);
         Queries.MetricQuery query = new Queries.MetricQuery(service, since, until);
         List<MetricSnapshot> snapshots = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-        for (OpsConnector connector : registry.with(Capability.METRICS)) {
-            try {
-                connector.metricsSnapshot(query).ifPresent(snapshots::add);
-            } catch (RuntimeException e) {
-                errors.add(connector.id() + ": " + e.getMessage());
+        if (source == null || source.isBlank()) {
+            for (OpsConnector connector : registry.with(Capability.METRICS)) {
+                try {
+                    connector.metricsSnapshot(query).ifPresent(snapshots::add);
+                } catch (RuntimeException e) {
+                    errors.add(connector.id() + ": " + e.getMessage());
+                }
             }
         }
-        return result("snapshots", snapshots, errors);
+        Map<String, Object> out = result("snapshots", snapshots, errors);
+        out.put("sources", queryMetricSources(source, service, since, until));
+        return out;
+    }
+
+    public Map<String, Object> listMetricsSources() {
+        return Map.of("demo", config.demo, "sources", metrics.statuses(config));
+    }
+
+    public Map<String, Object> queryMetrics(String source, String query, String kind, String time, String start,
+                                            String end, String step) {
+        List<Object> results = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        for (MetricsSource metricsSource : requireSources(source)) {
+            try {
+                if ("instant".equalsIgnoreCase(kind)) {
+                    results.add(metricsSource.queryInstant(query, parseTime(time)));
+                } else {
+                    results.add(metricsSource.queryRange(query, parseTime(start), parseTime(end), step));
+                }
+            } catch (RuntimeException e) {
+                errors.add(metricsSource.name() + ": " + e.getMessage());
+            }
+        }
+        return result("results", results, errors);
+    }
+
+    public Map<String, Object> listMetricSeries(String source, String match, String start, String end) {
+        List<Object> series = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        for (MetricsSource metricsSource : requireSources(source)) {
+            try {
+                series.add(Map.of("source", metricsSource.name(),
+                        "series", metricsSource.listSeries(match, parseTime(start), parseTime(end))));
+            } catch (RuntimeException e) {
+                errors.add(metricsSource.name() + ": " + e.getMessage());
+            }
+        }
+        return result("results", series, errors);
+    }
+
+    public Map<String, Object> listMetricLabels(String source, String match) {
+        List<Object> labels = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        for (MetricsSource metricsSource : requireSources(source)) {
+            try {
+                labels.add(Map.of("source", metricsSource.name(), "labels", metricsSource.listLabels(match)));
+            } catch (RuntimeException e) {
+                errors.add(metricsSource.name() + ": " + e.getMessage());
+            }
+        }
+        return result("results", labels, errors);
+    }
+
+    public Map<String, Object> detectMetricAnomalies(String source, String service, String query, String incidentAt,
+                                                     Integer windowMinutes) {
+        List<Object> reports = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        Instant at = parseTime(incidentAt);
+        for (MetricsSource metricsSource : requireSources(source)) {
+            try {
+                reports.add(metricsSource.detectAnomalies(service, query, at, windowMinutes == null ? 60 : windowMinutes));
+            } catch (RuntimeException e) {
+                errors.add(metricsSource.name() + ": " + e.getMessage());
+            }
+        }
+        return result("reports", reports, errors);
+    }
+
+    public Map<String, Object> queryMetricLogs(String source, String query, String service, Integer windowMinutes,
+                                               Integer limit) {
+        Instant until = Instant.now();
+        Instant since = until.minusSeconds((windowMinutes == null ? 60 : windowMinutes) * 60L);
+        List<Object> hits = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        for (MetricsSource metricsSource : requireSources(source)) {
+            try {
+                hits.add(Map.of("source", metricsSource.name(),
+                        "hits", metricsSource.queryLogs(query, service, since, until, limit == null ? 50 : limit)));
+            } catch (RuntimeException e) {
+                errors.add(metricsSource.name() + ": " + e.getMessage());
+            }
+        }
+        return result("results", hits, errors);
+    }
+
+    public Map<String, Object> generateIncidentReport(String incidentId, String service, Integer windowMinutes,
+                                                      String channel, String format) {
+        var report = reports.assemble(incidentId, service, windowMinutes, channel);
+        var rendered = renderer.render(report, format);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("format", rendered.format());
+        out.put("mediaType", rendered.mediaType());
+        out.put("body", rendered.body());
+        out.put("report", rendered.report());
+        return out;
+    }
+
+    public Map<String, Object> publishIncidentReport(String incidentId, String service, Integer windowMinutes,
+                                                     String channel, String format, String destination, String target) {
+        requireWrites();
+        Map<String, Object> generated = generateIncidentReport(incidentId, service, windowMinutes, channel,
+                format == null ? "markdown" : format);
+        String body = String.valueOf(generated.get("body"));
+        if (config.demo) {
+            return Map.of("ok", true, "write", true, "demo", true, "destination", destination,
+                    "target", target == null ? "" : target, "bytes", body.length());
+        }
+        String dest = destination == null ? "" : destination.toLowerCase();
+        if (!dest.equals("confluence") && !dest.equals("jira") && !dest.equals("servicenow")) {
+            throw new IllegalArgumentException("destination must be confluence, jira, or servicenow");
+        }
+        String title = "Incident report " + (incidentId == null || incidentId.isBlank() ? service : incidentId);
+        requireConnector(dest).publishReport(target, title, body);
+        return Map.of("ok", true, "write", true, "destination", dest, "target", target == null ? "" : target);
     }
 
     public Map<String, Object> getChannelHistory(String channel, Integer sinceMinutes) {
@@ -160,6 +295,19 @@ public final class OpsFacade {
         Instant until = Instant.now();
         Instant since = until.minusSeconds((windowMinutes == null ? 90 : windowMinutes) * 60L);
         return correlation.correlate(service, since, until, incidentId, channel);
+    }
+
+    public Map<String, Object> lookupCmdb(String query) {
+        List<CmdbCi> items = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        for (OpsConnector connector : registry.with(Capability.CMDB)) {
+            try {
+                items.addAll(connector.lookupCmdb(query));
+            } catch (RuntimeException e) {
+                errors.add(connector.id() + ": " + e.getMessage());
+            }
+        }
+        return result("items", items, errors);
     }
 
     public Map<String, Object> kbSearch(String query, Integer limit) {
@@ -221,6 +369,37 @@ public final class OpsFacade {
             throw new IllegalArgumentException("Unknown or disabled provider: " + provider);
         }
         return found.get();
+    }
+
+    private List<Object> queryMetricSources(String source, String service, Instant since, Instant until) {
+        List<Object> results = new ArrayList<>();
+        for (MetricsSource metricsSource : metrics.select(source)) {
+            try {
+                String query = service == null ? "up" : "avg(rate(http_requests_total{service=\"" + service + "\"}[5m]))";
+                if (!metricsSource.type().matches("prometheus|promql|thanos|mimir|cortex|victoriametrics|victoria-metrics|demo")) {
+                    query = service;
+                }
+                results.add(metricsSource.queryRange(query, since, until, "60s"));
+            } catch (RuntimeException e) {
+                results.add(Map.of("source", metricsSource.name(), "error", e.getMessage()));
+            }
+        }
+        return results;
+    }
+
+    private List<MetricsSource> requireSources(String source) {
+        List<MetricsSource> selected = metrics.select(source);
+        if (selected.isEmpty()) {
+            throw new IllegalArgumentException("Unknown or disabled metrics source: " + source);
+        }
+        return selected;
+    }
+
+    private static Instant parseTime(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return Instant.parse(value);
     }
 
     private static Map<String, Object> result(String key, Object value, List<String> errors) {

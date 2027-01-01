@@ -24,6 +24,11 @@ public final class HashEmbeddingProvider implements EmbeddingProvider {
     }
 
     @Override
+    public String model() {
+        return "hash-" + dimension;
+    }
+
+    @Override
     public int dimension() {
         return dimension;
     }

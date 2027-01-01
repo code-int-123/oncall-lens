@@ -1,0 +1,24 @@
+{
+  "normalizer": {
+    "type": "Sequence",
+    "normalizers": [
+      {"type": "Replace", "pattern": {"Regex": " {2,}"}, "content": " "}
+    ]
+  },
+  "pre_tokenizer": {"type": "Metaspace", "replacement": "▁", "add_prefix_space": true},
+  "model": {
+    "type": "Unigram",
+    "unk_id": 3,
+    "vocab": [
+      ["<s>", 0.0],
+      ["<pad>", 0.0],
+      ["</s>", 0.0],
+      ["<unk>", 0.0],
+      ["▁", -1.0],
+      ["▁hello", -0.1],
+      ["▁world", -0.2],
+      ["hello", -1.5],
+      ["world", -1.6]
+    ]
+  }
+}

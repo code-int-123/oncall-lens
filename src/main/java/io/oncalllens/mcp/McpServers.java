@@ -6,6 +6,7 @@ import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
 import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
 import io.modelcontextprotocol.spec.McpSchema;
+import io.oncalllens.Version;
 import io.oncalllens.config.AppConfig;
 import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee10.servlet.ServletHolder;
@@ -43,7 +44,7 @@ public final class McpServers {
     }
 
     private static <S extends McpServer.SyncSpecification<S>> McpSyncServer build(S spec, McpToolFactory factory) {
-        return spec.serverInfo("oncall-lens", "0.1.0")
+        return spec.serverInfo("oncall-lens", Version.VALUE)
                 .instructions("Self-hosted incident-response MCP. Read-only by default. "
                         + "Use list_active_alerts, correlate_incident, kb_search, and suggest_root_causes. "
                         + "Root-cause output is hypothetical and cites sources. Write tools appear only when enabled.")

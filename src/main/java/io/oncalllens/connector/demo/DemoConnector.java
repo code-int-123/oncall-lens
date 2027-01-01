@@ -6,6 +6,7 @@ import io.oncalllens.connector.OpsConnector;
 import io.oncalllens.connector.Queries;
 import io.oncalllens.model.Models.Alert;
 import io.oncalllens.model.Models.ChangeEvent;
+import io.oncalllens.model.Models.CmdbCi;
 import io.oncalllens.model.Models.ChatMessage;
 import io.oncalllens.model.Models.ErrorIssue;
 import io.oncalllens.model.Models.Incident;
@@ -127,6 +128,19 @@ public final class DemoConnector implements OpsConnector {
         return catalog.changes().stream()
                 .filter(c -> query == null || Filters.serviceMatches(c.service(), query.service()))
                 .filter(c -> query == null || Filters.inWindow(c.at(), query.since(), query.until()))
+                .toList();
+    }
+
+    @Override
+    public List<CmdbCi> lookupCmdb(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        String needle = query.toLowerCase();
+        return catalog.cmdb().stream()
+                .filter(ci -> ci.name().toLowerCase().contains(needle)
+                        || ci.id().equalsIgnoreCase(query)
+                        || (ci.fqdn() != null && ci.fqdn().toLowerCase().contains(needle)))
                 .toList();
     }
 

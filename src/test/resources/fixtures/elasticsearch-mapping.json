@@ -1,0 +1,12 @@
+{
+  "metrics-0001": {
+    "mappings": {
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "metric.name": { "type": "keyword" },
+        "metric.value": { "type": "float" },
+        "service.name": { "type": "keyword" }
+      }
+    }
+  }
+}

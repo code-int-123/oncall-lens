@@ -1,0 +1,13 @@
+{
+  "result": [
+    {
+      "sys_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "checkout-api",
+      "sys_class_name": "cmdb_ci_appl",
+      "operational_status": { "display_value": "Operational", "value": "1" },
+      "short_description": "LumenCart checkout service",
+      "ip_address": "10.0.12.21",
+      "fqdn": "checkout-api.lumencart.example"
+    }
+  ]
+}

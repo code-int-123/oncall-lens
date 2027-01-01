@@ -8,6 +8,7 @@ public enum Capability {
     LOGS,
     METRICS,
     CHANGES,
+    CMDB,
     CHAT,
     KNOWLEDGE,
     WRITE_ACK,
