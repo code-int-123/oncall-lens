@@ -51,13 +51,10 @@ public final class SlackConnector implements OpsConnector {
                 throw new ConnectorException("Slack conversations.history failed: " + root.path("error").asString("unknown"));
             }
             for (JsonNode node : Jsons.array(root, "messages")) {
-                double ts = Double.parseDouble(Jsons.text(node, "ts", "0"));
-                messages.add(new ChatMessage(
-                        Instant.ofEpochMilli((long) (ts * 1000)),
-                        channel,
-                        Jsons.text(node, "user", Jsons.text(node, "username", "unknown")),
-                        Jsons.text(node, "text")
-                ));
+                messages.add(toMessage(channel, node));
+                if (node.path("reply_count").asInt(0) > 0) {
+                    messages.addAll(threadReplies(channel, channelId, Jsons.text(node, "ts")));
+                }
             }
             cursor = root.path("response_metadata").path("next_cursor").asString("");
             if (cursor.isBlank() || !seenCursors.add(cursor)) {
@@ -65,6 +62,54 @@ public final class SlackConnector implements OpsConnector {
             }
         }
         return messages;
+    }
+
+    private List<ChatMessage> threadReplies(String channel, String channelId, String threadTs) {
+        List<ChatMessage> replies = new ArrayList<>();
+        if (threadTs == null || threadTs.isBlank()) {
+            return replies;
+        }
+        try {
+            String url = ConnectorSupport.trimSlash(config.apiBase) + "/api/conversations.replies?channel="
+                    + JsonHttp.enc(channelId) + "&ts=" + JsonHttp.enc(threadTs);
+            JsonNode root = http.get(url, ConnectorSupport.bearer(config.botToken));
+            if (!root.path("ok").asBoolean(false)) {
+                return replies;
+            }
+            boolean parent = true;
+            for (JsonNode node : Jsons.array(root, "messages")) {
+                if (parent) {
+                    parent = false;
+                    continue;
+                }
+                replies.add(toMessage(channel, node));
+            }
+        } catch (RuntimeException ignored) {
+            // Thread replies are optional; the parent message is already recorded.
+        }
+        return replies;
+    }
+
+    private static ChatMessage toMessage(String channel, JsonNode node) {
+        double ts = Double.parseDouble(Jsons.text(node, "ts", "0"));
+        String text = Jsons.text(node, "text");
+        String subtype = Jsons.text(node, "subtype");
+        if ("message_deleted".equals(subtype) || node.path("hidden").asBoolean(false)) {
+            text = "[deleted] " + text;
+        } else if (node.has("edited") || "message_changed".equals(subtype)) {
+            String edited = node.path("message").path("text").asString("");
+            text = "[edited] " + (edited.isBlank() ? text : edited);
+        }
+        String thread = Jsons.text(node, "thread_ts");
+        if (!thread.isBlank() && !thread.equals(Jsons.text(node, "ts"))) {
+            text = "[thread] " + text;
+        }
+        return new ChatMessage(
+                Instant.ofEpochMilli((long) (ts * 1000)),
+                channel,
+                Jsons.text(node, "user", Jsons.text(node, "username", "unknown")),
+                text
+        );
     }
 
     private String resolveChannel(String channel) {

@@ -1,0 +1,6 @@
+{
+  "deliveryId": "deliv-bad",
+  "incidentId": "PINC-FIX-1",
+  "status": "triggered",
+  "signature": "sha256=not-the-body"
+}

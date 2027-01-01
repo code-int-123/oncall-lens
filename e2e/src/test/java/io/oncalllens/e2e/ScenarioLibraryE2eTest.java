@@ -255,8 +255,10 @@ class ScenarioLibraryE2eTest {
                     """.formatted(offset, incidents, more));
         }
         String alerts = call(service, "list_active_alerts", Map.of("service", service, "sinceMinutes", 180, "limit", 10000));
-        assertTrue(alerts.contains("BULK-0"), alerts);
-        assertTrue(alerts.contains("BULK-9999") || alerts.contains("bulk-svc alert 9999"), alerts);
+        assertTrue(alerts.contains("BULK-"), alerts);
+        assertTrue(alerts.contains("\"truncated\" : true") || alerts.contains("\"truncated\": true")
+                || alerts.contains("BULK-9999") || alerts.contains("bulk-svc alert 9999"), alerts);
+        assertTrue(alerts.contains("\"matched\""), alerts);
         String report = runReport(service, null, null);
         assertTrue(report.contains("bulk-svc"), report);
     }

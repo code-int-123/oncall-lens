@@ -33,7 +33,7 @@ public final class ReportRenderer {
             throw new IllegalArgumentException("Unknown report format or template: " + resolved);
         }
         String mediaType = templateName.endsWith(".json") ? "application/json" : "text/markdown";
-        return new RenderedReport(resolved, mediaType, mustache.render(template, report.asMap()), report);
+        return new RenderedReport(resolved, mediaType, keepKeySections(mustache.render(template, report.asMap())), report);
     }
 
     private String loadTemplate(String name) {
@@ -64,6 +64,23 @@ public final class ReportRenderer {
         } catch (IOException e) {
             throw new IllegalStateException("Failed to read built-in report template " + resource, e);
         }
+    }
+
+    public static String keepKeySections(String body) {
+        if (body == null || body.length() <= 20_000) {
+            return body;
+        }
+        String[] markers = {"## Suspected root cause", "## 疑似根因", "## Open questions", "## 待确认问题", "## Sources", "## 来源"};
+        StringBuilder kept = new StringBuilder(body.substring(0, Math.min(body.length(), 12_000)));
+        kept.append("\n\nReport truncated. Key sections follow.\n");
+        for (String marker : markers) {
+            int at = body.indexOf(marker);
+            if (at >= 0) {
+                int end = body.indexOf("\n## ", at + marker.length());
+                kept.append('\n').append(end < 0 ? body.substring(at) : body.substring(at, end)).append('\n');
+            }
+        }
+        return kept.toString();
     }
 
     static void requireSafeTemplateName(String name) {

@@ -1,0 +1,7 @@
+{
+  "deliveryId": "deliv-100",
+  "incidentId": "PINC-FIX-1",
+  "status": "triggered",
+  "occurredAt": "2026-12-01T00:00:00Z",
+  "signature": "sha256=invented"
+}

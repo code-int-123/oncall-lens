@@ -12,7 +12,11 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.sql.ResultSet;
 
 public final class AuditLog implements AutoCloseable {
     private final boolean enabled;
@@ -189,6 +193,73 @@ public final class AuditLog implements AutoCloseable {
                     """);
         } catch (Exception ignored) {
             // SQLite and older Postgres setups keep application-level append-only inserts.
+        }
+    }
+
+    public synchronized List<Map<String, Object>> exportRows() {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        if (!enabled || connection == null) {
+            return rows;
+        }
+        try (Statement st = live().createStatement();
+             ResultSet rs = st.executeQuery(
+                     "SELECT id, at, subject, username, tool, params, status, detail FROM audit_log ORDER BY id")) {
+            while (rs.next()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("id", rs.getLong("id"));
+                row.put("at", rs.getString("at"));
+                row.put("subject", rs.getString("subject"));
+                row.put("username", rs.getString("username"));
+                row.put("tool", rs.getString("tool"));
+                row.put("params", rs.getString("params"));
+                row.put("status", rs.getString("status"));
+                row.put("detail", rs.getString("detail"));
+                rows.add(row);
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to export audit log", e);
+        }
+        return rows;
+    }
+
+    public synchronized int forgetUser(String username) {
+        if (!enabled || connection == null || username == null || username.isBlank()) {
+            return 0;
+        }
+        try (PreparedStatement ps = live().prepareStatement("""
+                UPDATE audit_log
+                SET subject = CASE WHEN subject = ? OR username = ? THEN '[removed]' ELSE subject END,
+                    username = CASE WHEN username = ? THEN '[removed]' ELSE username END,
+                    params = replace(params, ?, '[removed]'),
+                    detail = replace(detail, ?, '[removed]')
+                WHERE username = ? OR subject = ? OR params LIKE ? OR detail LIKE ?
+                """)) {
+            String like = "%" + username + "%";
+            ps.setString(1, username);
+            ps.setString(2, username);
+            ps.setString(3, username);
+            ps.setString(4, username);
+            ps.setString(5, username);
+            ps.setString(6, username);
+            ps.setString(7, username);
+            ps.setString(8, like);
+            ps.setString(9, like);
+            return ps.executeUpdate();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to remove user data from the audit log", e);
+        }
+    }
+
+    public synchronized int purgeOlderThan(int retentionDays) {
+        if (!enabled || connection == null || retentionDays <= 0) {
+            return 0;
+        }
+        String cutoff = Instant.now().minusSeconds(retentionDays * 86400L).toString();
+        try (PreparedStatement ps = live().prepareStatement("DELETE FROM audit_log WHERE at < ?")) {
+            ps.setString(1, cutoff);
+            return ps.executeUpdate();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to purge expired audit rows", e);
         }
     }
 

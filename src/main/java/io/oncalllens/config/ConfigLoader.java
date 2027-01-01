@@ -410,6 +410,7 @@ public final class ConfigLoader {
             config.security.audit.storage = str(c.get("storage"), config.security.audit.storage);
             config.security.audit.sqlitePath = str(c.get("sqlitePath"), config.security.audit.sqlitePath);
             config.security.audit.jsonlPath = str(c.get("jsonlPath"), config.security.audit.jsonlPath);
+            config.security.audit.retentionDays = integer(c.get("retentionDays"), config.security.audit.retentionDays);
             if (c.get("postgres") instanceof Map<?, ?> postgres) {
                 Map<String, Object> p = (Map<String, Object>) postgres;
                 config.security.audit.postgresUrl = str(p.get("url"), config.security.audit.postgresUrl);

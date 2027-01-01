@@ -53,7 +53,7 @@ public final class PagerDutyConnector implements OpsConnector {
         int offset = 0;
         for (int page = 0; page < 120; page++) {
             String url = ConnectorSupport.trimSlash(config.apiBase)
-                    + "/incidents?statuses[]=triggered&statuses[]=acknowledged&limit=100&offset=" + offset;
+                    + "/incidents?statuses[]=triggered&statuses[]=acknowledged&statuses[]=reopened&limit=100&offset=" + offset;
             JsonNode root = http.get(url, headers());
             int count = 0;
             int fresh = 0;

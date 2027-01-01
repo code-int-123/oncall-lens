@@ -291,7 +291,7 @@ Read-only by default:
 | Tool | Purpose |
 | --- | --- |
 | `list_connectors` | Show which connectors are enabled |
-| `list_active_alerts` | Alerts across providers, filter by service/severity/time |
+| `list_active_alerts` | Alerts across providers, filter by service/severity/time; maintenance alerts are flagged and the result is capped |
 | `get_incident` | Timeline, responders, notes |
 | `search_tickets` | Jira / Zendesk / ServiceNow / demo tickets |
 | `get_recent_errors` | Sentry issues plus Datadog or Loki logs |
@@ -308,7 +308,8 @@ Read-only by default:
 | `kb_search` | Search ingested runbooks, postmortems, and docs |
 | `kb_ingest` | Rebuild the vector store |
 | `suggest_root_causes` | Ranked hypotheses with confidence, evidence, citations, next checks |
-| `generate_incident_report` | Read-only Markdown or JSON incident report; missing fields are `unknown` |
+| `generate_incident_report` | Read-only Markdown, JSON, `zh.md`, or a custom template; missing fields are `unknown` |
+| `export_audit_log` | Read the audit rows |
 | `list_change_sources` | Configured Kubernetes, GitHub, Argo CD, CloudTrail, Azure, Tempo, and Jaeger sources |
 | `what_changed` | Merged change and trace timeline for one or more services |
 | `search_traces` | Tempo TraceQL or Jaeger trace search |
@@ -320,6 +321,8 @@ Write tools are **not registered** unless `writesEnabled: true` or `ONCALL_LENS_
 - `add_incident_note`
 - `comment_on_ticket`
 - `publish_incident_report`
+- `forget_user_data`
+- `purge_expired_audit`
 - `approve_action`
 
 When approvals are required, the first four write tools return a dry-run preview and a pending action id. A second user (or the same user if configured) calls `approve_action` or `POST /approvals/{id}`.

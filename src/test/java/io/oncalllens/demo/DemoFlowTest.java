@@ -20,6 +20,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +35,9 @@ class DemoFlowTest {
         @SuppressWarnings("unchecked")
         List<?> alerts = (List<?>) facade.listActiveAlerts("checkout-api", null, 180, 20).get("alerts");
         assertFalse(alerts.isEmpty());
+        Map<String, Object> capped = facade.listActiveAlerts(null, null, 360, 1);
+        assertEquals(1, ((List<?>) capped.get("alerts")).size());
+        assertEquals(true, capped.get("truncated"));
 
         CorrelationReport correlation = facade.correlateIncident("checkout-api", 120, "INC-4821", "inc-4821");
         assertFalse(correlation.alerts().isEmpty());

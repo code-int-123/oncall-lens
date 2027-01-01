@@ -18,6 +18,9 @@ public final class ConnectorSupport {
             return null;
         }
         String trimmed = value.trim();
+        if (trimmed.matches(".*[+-]\\d{4}")) {
+            trimmed = trimmed.replaceFirst("([+-]\\d{2})(\\d{2})$", "$1:$2");
+        }
         try {
             return Instant.parse(trimmed);
         } catch (DateTimeParseException ignored) {

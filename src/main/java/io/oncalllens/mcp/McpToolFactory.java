@@ -22,6 +22,9 @@ public final class McpToolFactory {
     private final AppConfig config;
     private final SecretRedactor redactor;
     private final SecurityRuntime security;
+    private final java.util.concurrent.ConcurrentHashMap<String, RecentCall> recentCalls = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record RecentCall(long at, int count) {}
 
     public McpToolFactory(OpsFacade facade, AppConfig config, SecretRedactor redactor) {
         this(facade, config, redactor, null);
@@ -277,6 +280,25 @@ public final class McpToolFactory {
                         return security.approvals.approve(str(args, "id"), AuthContext.current());
                     }));
         }
+        if (security != null) {
+            tools.add(read("export_audit_log",
+                    "Export the audit log. Rows stay append-only; this tool only reads them.",
+                    ToolSchemas.empty(),
+                    args -> Map.of("rows", security.audit.exportRows())));
+        }
+        if (config.writesEnabled && security != null) {
+            tools.add(write("forget_user_data",
+                    "WRITE: Remove a user's personal data from the audit log and keep the audit rows.",
+                    ToolSchemas.object(Map.of(
+                            "username", ToolSchemas.string("Username or subject to remove")
+                    ), List.of("username")),
+                    args -> Map.of("ok", true, "updated", security.audit.forgetUser(str(args, "username")))));
+            tools.add(write("purge_expired_audit",
+                    "WRITE: Delete audit rows older than security.audit.retentionDays.",
+                    ToolSchemas.empty(),
+                    args -> Map.of("ok", true, "deleted", security.audit.purgeOlderThan(config.security.audit.retentionDays),
+                            "retentionDays", config.security.audit.retentionDays)));
+        }
         return tools;
     }
 
@@ -319,6 +341,14 @@ public final class McpToolFactory {
                             security.audit.record(principal, name, args, "ok", "");
                         } else {
                             body = redactor.redact(body);
+                        }
+                        String signature = name + " " + Jsons.stringify(args);
+                        long now = System.currentTimeMillis();
+                        RecentCall previous = recentCalls.get(signature);
+                        int count = previous != null && now - previous.at < 5_000 ? previous.count + 1 : 1;
+                        recentCalls.put(signature, new RecentCall(now, count));
+                        if (count >= 3) {
+                            body = body + "\nRepeated identical call. Reuse the previous result instead of looping.";
                         }
                         return McpSchema.CallToolResult.builder()
                                 .addTextContent(body)

@@ -1,0 +1,7 @@
+{
+  "deliveries": [
+    {"deliveryId": "burst-1", "incidentId": "PINC-FIX-9", "status": "triggered"},
+    {"deliveryId": "burst-2", "incidentId": "PINC-FIX-9", "status": "triggered"},
+    {"deliveryId": "burst-3", "incidentId": "PINC-FIX-9", "status": "acknowledged"}
+  ]
+}

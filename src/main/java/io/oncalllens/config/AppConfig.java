@@ -362,6 +362,7 @@ public final class AppConfig {
         public String postgresUser = "";
         public String postgresPassword = "";
         public String jsonlPath = "";
+        public int retentionDays = 0;
     }
 
     public static final class Approvals {

@@ -94,7 +94,7 @@ public final class ApprovalService implements AutoCloseable {
         if (facade == null) {
             throw new IllegalStateException("Approval executor is not ready");
         }
-        Map<String, Object> result = facade.executeWrite(pending.tool, pending.params);
+        Map<String, Object> result = executeApproved(pending.tool, pending.params);
         update(id, "approved", approver, Jsons.stringify(result));
         if (audit != null) {
             audit.record(approver, "approve_action", Map.of("id", id, "tool", pending.tool), "approved", pending.tool);
@@ -106,6 +106,21 @@ public final class ApprovalService implements AutoCloseable {
         out.put("approver", approverName);
         out.put("result", result);
         return out;
+    }
+
+    private Map<String, Object> executeApproved(String tool, Map<String, Object> params) {
+        Map<String, Object> args = params == null ? Map.of() : params;
+        if ("forget_user_data".equals(tool)) {
+            Object username = args.get("username");
+            int updated = audit == null || username == null ? 0 : audit.forgetUser(String.valueOf(username));
+            return Map.of("ok", true, "updated", updated);
+        }
+        if ("purge_expired_audit".equals(tool)) {
+            int days = config.security.audit.retentionDays;
+            int deleted = audit == null ? 0 : audit.purgeOlderThan(days);
+            return Map.of("ok", true, "deleted", deleted, "retentionDays", days);
+        }
+        return facade.executeWrite(tool, args);
     }
 
     public synchronized List<Map<String, Object>> listPending() {

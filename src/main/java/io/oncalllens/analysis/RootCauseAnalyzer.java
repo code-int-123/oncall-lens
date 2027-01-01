@@ -94,6 +94,21 @@ public final class RootCauseAnalyzer {
         } else if (containsAny(blob, "pool", "exhausted", "too many connections")) {
             title = "Connection pool exhaustion";
             rationale = "Signals mention pool exhaustion or refused connections.";
+        } else if (containsAny(blob, "retry storm", "retry amplification", "retries amplified")) {
+            title = "Retry storm amplifying a smaller fault";
+            rationale = "Signals mention retries amplifying the original fault.";
+        } else if (containsAny(blob, "regex", "waf rule", "catastrophic backtracking")) {
+            title = "Bad WAF or regex rule";
+            rationale = "Signals mention a regex or WAF rule change before the CPU spike.";
+        } else if (containsAny(blob, "route withdrawn", "routes removed", "unreachable", "bgp")) {
+            title = "Route or config push removed reachability";
+            rationale = "Signals mention withdrawn routes or a config push that made services unreachable.";
+        } else if (containsAny(blob, "agent update", "content update", "fleet crash", "crashloop")) {
+            title = "Bad agent or content update";
+            rationale = "Signals mention a fleet-wide agent or content update before hosts crashed.";
+        } else if (containsAny(blob, "storage restart", "volume remount", "storage subsystem")) {
+            title = "Storage subsystem restart";
+            rationale = "Signals mention a storage restart that ran longer than expected.";
         }
         if (title == null) {
             return null;
@@ -119,15 +134,24 @@ public final class RootCauseAnalyzer {
         String title = "Recent deploy or config change";
         String rationale = "No change events were found in the window.";
         if (!c.changes().isEmpty()) {
-            ChangeEvent change = c.changes().getFirst();
+            ChangeEvent change = relevantChange(c);
             evidence.add(new Evidence("change", change.provider(), change.summary(), change.id()));
-            confidence += 0.28;
-            rationale = "A change landed shortly before the incident window: " + change.summary();
-            title = "Regression introduced by " + change.kind() + " " + change.id();
+            boolean explains = changeExplainsSignals(c, change);
+            if (explains) {
+                confidence += 0.28;
+                rationale = "A change landed shortly before the incident window: " + change.summary();
+                title = "Regression introduced by " + change.kind() + " " + change.id();
+            } else {
+                confidence = 0.28;
+                rationale = "A change was nearby, but the alert and log text point at a different cause: " + change.summary();
+                title = "Nearby change, weaker than the operational signals";
+            }
             if (!c.alerts().isEmpty()) {
                 Alert alert = c.alerts().getFirst();
                 evidence.add(new Evidence("alert", alert.provider(), alert.title(), alert.id()));
-                confidence += 0.08;
+                if (explains) {
+                    confidence += 0.08;
+                }
             }
         }
         if (c.traces() != null) {
@@ -147,6 +171,65 @@ public final class RootCauseAnalyzer {
                 List.of("Diff the latest deploy against the previous version",
                         "Check whether rollback restores latency and error rate",
                         "Confirm feature flags flipped in the same window"));
+    }
+
+    private static ChangeEvent relevantChange(CorrelationReport c) {
+        ChangeEvent best = c.changes().getFirst();
+        ChangeEvent serviceMatch = null;
+        for (ChangeEvent change : c.changes()) {
+            boolean sameService = change.service() != null && c.service() != null
+                    && change.service().toLowerCase(Locale.ROOT).contains(c.service().toLowerCase(Locale.ROOT));
+            if (sameService && changeExplainsSignals(c, change)) {
+                return change;
+            }
+            if (sameService && serviceMatch == null) {
+                serviceMatch = change;
+            }
+        }
+        return serviceMatch == null ? best : serviceMatch;
+    }
+
+    private static boolean changeExplainsSignals(CorrelationReport c, ChangeEvent change) {
+        String signals = signalBlob(c).toLowerCase(Locale.ROOT);
+        String summary = change.summary() == null ? "" : change.summary().toLowerCase(Locale.ROOT);
+        if (containsAny(signals, "pool", "exhausted", "too many connections")
+                && !containsAny(summary, "pool", "exhaust", "redis", "connection", "maxTotal")) {
+            return false;
+        }
+        if (containsAny(signals, "certificate", "cert expired", "x509", "tls handshake")
+                && !containsAny(summary, "certificate", "cert", "tls", "x509")) {
+            return false;
+        }
+        if (containsAny(signals, "oom", "outofmemory", "memory leak", "oomkill")
+                && !containsAny(summary, "memory", "oom", "heap", "leak")) {
+            return false;
+        }
+        if (containsAny(signals, "upstream", "502", "503", "504", "5xx", "retry storm")
+                && !containsAny(summary, "upstream", "dependency", "retry", "503", "502")) {
+            return false;
+        }
+        if (containsAny(signals, "regex", "waf rule", "catastrophic backtracking")
+                && !containsAny(summary, "regex", "waf", "rule")) {
+            return false;
+        }
+        if (containsAny(signals, "route withdrawn", "routes removed", "unreachable", "bgp")
+                && !containsAny(summary, "route", "bgp", "unreachable", "config push")) {
+            return false;
+        }
+        if (containsAny(signals, "agent update", "content update", "fleet crash", "crashloop")
+                && !containsAny(summary, "agent", "content update", "fleet")) {
+            return false;
+        }
+        if (containsAny(signals, "storage restart", "volume remount", "storage subsystem")
+                && !containsAny(summary, "storage", "volume", "restart")) {
+            return false;
+        }
+        if (c.service() != null && change.service() != null
+                && !change.service().toLowerCase(Locale.ROOT).contains(c.service().toLowerCase(Locale.ROOT))
+                && !summary.contains(c.service().toLowerCase(Locale.ROOT))) {
+            return false;
+        }
+        return true;
     }
 
     private Hypothesis errorPatternHypothesis(CorrelationReport c, List<KbHit> hits) {

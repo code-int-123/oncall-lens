@@ -102,8 +102,68 @@ public final class KnowledgeBase implements AutoCloseable {
         }
         io.oncalllens.security.Principal principal = io.oncalllens.security.AuthContext.current();
         boolean enforce = config.security.kb.enforce && principal != null && !principal.local();
-        return store.search(embeddings.embedQuery(query == null ? "" : query), query, limit <= 0 ? 5 : limit,
+        String expanded = expandQuery(query);
+        List<KbHit> hits = store.search(embeddings.embedQuery(expanded), expanded, Math.max(limit <= 0 ? 5 : limit, 12),
                 enforce ? principal.teamSet() : null, !enforce || principal.admin());
+        return rankKnowledge(hits, limit <= 0 ? 5 : limit);
+    }
+
+    public static String expandQuery(String query) {
+        if (query == null || query.isBlank()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(query);
+        String lower = query.toLowerCase(java.util.Locale.ROOT);
+        addAlias(out, lower, "latency", "延迟");
+        addAlias(out, lower, "certificate", "证书");
+        addAlias(out, lower, "pool", "连接池");
+        addAlias(out, lower, "延迟", "latency");
+        addAlias(out, lower, "证书", "certificate");
+        addAlias(out, lower, "连接池", "pool");
+        return out.toString();
+    }
+
+    private static void addAlias(StringBuilder out, String lower, String from, String to) {
+        if (lower.contains(from) && !lower.contains(to)) {
+            out.append(' ').append(to);
+        }
+    }
+
+    public static List<KbHit> rankKnowledge(List<KbHit> hits, int limit) {
+        java.util.LinkedHashMap<String, KbHit> unique = new java.util.LinkedHashMap<>();
+        for (KbHit hit : hits) {
+            String key = (hit.excerpt() == null ? "" : hit.excerpt().trim().toLowerCase(java.util.Locale.ROOT));
+            unique.putIfAbsent(key, hit);
+        }
+        List<KbHit> ranked = new ArrayList<>(unique.values());
+        ranked.sort((left, right) -> {
+            int byDate = documentDate(right).compareTo(documentDate(left));
+            if (byDate != 0 && Math.abs(left.score() - right.score()) < 0.15) {
+                return byDate;
+            }
+            return Double.compare(right.score(), left.score());
+        });
+        if (ranked.size() >= 2 && conflicts(ranked.get(0), ranked.get(1))) {
+            KbHit top = ranked.get(0);
+            ranked.set(0, new KbHit(top.documentId(), top.title(), top.source(), top.path(),
+                    top.excerpt() + " Conflict: a newer document disagrees with an older runbook.", top.score()));
+        }
+        return ranked.stream().limit(Math.max(1, limit)).toList();
+    }
+
+    private static boolean conflicts(KbHit left, KbHit right) {
+        String a = left.excerpt() == null ? "" : left.excerpt().toLowerCase(java.util.Locale.ROOT);
+        String b = right.excerpt() == null ? "" : right.excerpt().toLowerCase(java.util.Locale.ROOT);
+        return (a.contains("restart") && b.contains("do not restart"))
+                || (b.contains("restart") && a.contains("do not restart"))
+                || (a.contains("rollback") && b.contains("do not rollback"))
+                || (b.contains("rollback") && a.contains("do not rollback"));
+    }
+
+    private static String documentDate(KbHit hit) {
+        String path = hit.path() == null ? "" : hit.path();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(20\\d{2}-\\d{2}-\\d{2}|20\\d{2})").matcher(path);
+        return matcher.find() ? matcher.group(1) : "";
     }
 
     private String teamsOf(KbDocument doc) {

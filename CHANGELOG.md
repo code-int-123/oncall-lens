@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added the `scenario3` end-to-end batch for root-cause ranking, public outage patterns, on-call process details, knowledge-base quality, report compliance, and client misbehaviour.
+- Ranked operational evidence above a coincidental nearby deploy, kept cascade alerts from dependent services, and linked a recurring incident to a prior knowledge-base occurrence.
+- Flagged maintenance alerts, marked edited, deleted, and threaded Slack messages, and added a Chinese report template plus audit export, user-data removal, and retention purge.
 - Added the `scenario2` end-to-end batch for protocol, TLS, vendor drift, lifecycle, scale, and approval races, plus a nightly soak and 50k-chunk knowledge-base check.
 - Stopped a malformed stdio JSON-RPC line from wedging the MCP session, kept phone redaction from rewriting UUIDs, and truncated incident timelines above 500 events.
 - Honoured gzip, `HTTP_PROXY`/`NO_PROXY`, a custom CA bundle, and `X-RateLimit-Reset`, and stopped pagination when a vendor cursor or page repeats.

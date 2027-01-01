@@ -40,13 +40,11 @@ public final class CorrelationService {
         List<String> errors = new ArrayList<>();
 
         List<Alert> alerts = new ArrayList<>();
-        Queries.AlertQuery alertQuery = new Queries.AlertQuery(service, null, windowStart, windowEnd, 50);
+        Queries.AlertQuery alertQuery = new Queries.AlertQuery(null, null, windowStart, windowEnd, 500);
+        Queries.AlertQuery scopedIncidents = new Queries.AlertQuery(service, null, windowStart, windowEnd, 500);
         for (OpsConnector connector : registry.with(Capability.ALERTS)) {
             safe(errors, connector.id(), () -> alerts.addAll(connector.listAlerts(alertQuery)));
         }
-        List<Alert> dedupedAlerts = io.oncalllens.connector.AlertDeduper.dedupe(alerts);
-        alerts.clear();
-        alerts.addAll(dedupedAlerts);
 
         List<Incident> incidents = new ArrayList<>();
         if (incidentId != null && !incidentId.isBlank()) {
@@ -55,7 +53,7 @@ public final class CorrelationService {
             }
         } else {
             for (OpsConnector connector : registry.with(Capability.INCIDENTS)) {
-                safe(errors, connector.id(), () -> incidents.addAll(connector.listIncidents(alertQuery)));
+                safe(errors, connector.id(), () -> incidents.addAll(connector.listIncidents(scopedIncidents)));
             }
         }
 
@@ -68,6 +66,15 @@ public final class CorrelationService {
         for (OpsConnector connector : registry.with(Capability.LOGS)) {
             safe(errors, connector.id(), () -> logs.addAll(connector.recentLogs(errorQuery)));
         }
+        List<Alert> related = new ArrayList<>();
+        String signals = signalBlob(service, alerts, logs, issues, incidents);
+        for (Alert alert : io.oncalllens.connector.AlertDeduper.dedupe(alerts)) {
+            if (relatedAlert(alert, service, incidents, signals)) {
+                related.add(alert);
+            }
+        }
+        alerts.clear();
+        alerts.addAll(io.oncalllens.connector.AlertPriority.active(related));
 
         List<MetricSnapshot> metrics = new ArrayList<>();
         Queries.MetricQuery metricQuery = new Queries.MetricQuery(service, windowStart, windowEnd);
@@ -133,6 +140,89 @@ public final class CorrelationService {
             sb.append(metrics.getFirst().summary());
         }
         return sb.toString().trim();
+    }
+
+    public static boolean relatedAlert(Alert alert, String service, List<Incident> incidents, String signals) {
+        if (service == null || service.isBlank()) {
+            return true;
+        }
+        if (contains(alert.service(), service) || contains(alert.title(), service)) {
+            return true;
+        }
+        if (incidents != null) {
+            for (Incident incident : incidents) {
+                if (sharesTitle(incident.title(), alert.title())) {
+                    return true;
+                }
+            }
+        }
+        boolean cascade = containsAny(signals, "upstream", "502", "503", "504", "5xx", "dependency", "cascade", "retry storm");
+        String alertText = ((alert.title() == null ? "" : alert.title()) + " " + (alert.service() == null ? "" : alert.service()))
+                .toLowerCase(java.util.Locale.ROOT);
+        return cascade && containsAny(alertText, "upstream", "502", "503", "504", "5xx", "dependent", "dependency");
+    }
+
+    private static String signalBlob(String service, List<Alert> alerts, List<LogLine> logs, List<ErrorIssue> issues,
+                                     List<Incident> incidents) {
+        StringBuilder sb = new StringBuilder();
+        if (service != null) {
+            sb.append(service).append(' ');
+        }
+        for (Alert alert : alerts) {
+            if (service == null || service.isBlank() || contains(alert.service(), service) || contains(alert.title(), service)) {
+                sb.append(alert.title()).append(' ');
+            }
+        }
+        for (LogLine log : logs) {
+            sb.append(log.message()).append(' ');
+        }
+        for (ErrorIssue issue : issues) {
+            sb.append(issue.title()).append(' ');
+        }
+        for (Incident incident : incidents) {
+            sb.append(incident.title()).append(' ');
+        }
+        return sb.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static boolean sharesTitle(String left, String right) {
+        java.util.Set<String> shared = tokens(left);
+        shared.retainAll(tokens(right));
+        return shared.size() >= 2 || shared.stream().anyMatch(token -> token.length() >= 10);
+    }
+
+    private static java.util.Set<String> tokens(String text) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        if (text == null) {
+            return out;
+        }
+        for (String token : text.toLowerCase(java.util.Locale.ROOT).split("[^a-z0-9]+")) {
+            if (token.length() >= 4 && !STOP.contains(token)) {
+                out.add(token);
+            }
+        }
+        return out;
+    }
+
+    private static final java.util.Set<String> STOP = java.util.Set.of(
+            "that", "this", "with", "from", "after", "before", "alert", "error", "high", "service",
+            "unique", "token", "latency", "errors", "incident");
+
+    private static boolean contains(String value, String needle) {
+        return value != null && needle != null && value.toLowerCase(java.util.Locale.ROOT)
+                .contains(needle.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static boolean containsAny(String blob, String... needles) {
+        if (blob == null) {
+            return false;
+        }
+        for (String needle : needles) {
+            if (blob.contains(needle)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void safe(List<String> errors, String connector, Runnable action) {

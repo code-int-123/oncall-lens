@@ -1,0 +1,6 @@
+{
+  "deliveries": [
+    {"deliveryId": "deliv-2", "incidentId": "PINC-FIX-1", "status": "acknowledged", "occurredAt": "2026-12-01T00:05:00Z"},
+    {"deliveryId": "deliv-1", "incidentId": "PINC-FIX-1", "status": "triggered", "occurredAt": "2026-12-01T00:00:00Z"}
+  ]
+}

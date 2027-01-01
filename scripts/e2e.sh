@@ -58,7 +58,7 @@ case "$MODE" in
   stack)
     MVN_ARGS+=(-De2e.groups=stack)
     ;;
-  scenario|scenario2|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama)
+  scenario|scenario2|scenario3|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama)
     MVN_ARGS+=(-De2e.groups="$MODE" -De2e.excludedGroups=)
     ;;
   compose)
@@ -67,7 +67,7 @@ case "$MODE" in
     exit 0
     ;;
   *)
-    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|scenario|scenario2|nightly|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama|compose]" >&2
+    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|scenario|scenario2|scenario3|nightly|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama|compose]" >&2
     exit 1
     ;;
 esac

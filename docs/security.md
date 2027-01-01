@@ -39,7 +39,9 @@ Tool outputs are redacted in HTTP mode by default. Patterns cover emails, phone 
 
 Every tool call appends who called which tool, the parameters, and `ok` / `error` / `pending` / `approved`. Storage is SQLite by default (`data/audit.sqlite`) or Postgres. Optional JSON-lines output is `security.audit.jsonlPath`.
 
-The log is append-only: the process inserts rows and does not update or delete them. Postgres rejects `UPDATE` and `DELETE` with a trigger. SQLite audit rows can be edited outside the process; the server does not keep a hash chain, so SQLite tamper detection is not implemented.
+The log is append-only for ordinary tool calls: the process inserts rows and does not rewrite them. Postgres rejects `UPDATE` and `DELETE` with a trigger. SQLite audit rows can be edited outside the process; the server does not keep a hash chain, so SQLite tamper detection is not implemented.
+
+`export_audit_log` reads the rows. `forget_user_data` and `purge_expired_audit` are write tools and go through approval. Forget replaces the named user's subject, username, and matching parameter or detail text with `[removed]` and keeps the row. Purge deletes SQLite rows older than `security.audit.retentionDays` when that value is greater than zero. The same forget and purge calls fail on Postgres because the append-only trigger rejects `UPDATE` and `DELETE`.
 
 ## Write approvals
 

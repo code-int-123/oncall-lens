@@ -89,6 +89,18 @@ public final class IncidentReportAssembler {
         if (timelineTruncated) {
             questions.add("Timeline was truncated; later events are summarised rather than listed.");
         }
+        if (status != null && status.toLowerCase(Locale.ROOT).contains("reopen")) {
+            questions.add("Incident was resolved and later reopened.");
+        }
+        for (KbHit hit : causes.relatedKnowledge()) {
+            String blob = ((hit.title() == null ? "" : hit.title()) + " " + (hit.excerpt() == null ? "" : hit.excerpt()))
+                    .toLowerCase(Locale.ROOT);
+            if (blob.contains("prior occurrence") || blob.contains("prior ") || blob.contains("recurring")
+                    || blob.contains("last quarter") || blob.contains("same pool exhaustion")) {
+                questions.add("Prior occurrence: " + hit.title() + " (" + hit.path() + ")");
+                break;
+            }
+        }
 
         return new IncidentReport(
                 firstKnown(incidentId, incident == null ? null : incident.id()),
@@ -201,17 +213,38 @@ public final class IncidentReportAssembler {
             ordered.add(item.item());
         }
         if (ordered.size() > TIMELINE_LIMIT) {
-            int omitted = ordered.size() - TIMELINE_LIMIT;
-            List<TimelineItem> truncated = new ArrayList<>(ordered.subList(0, TIMELINE_LIMIT));
-            truncated.add(new TimelineItem(instant(null), "summary",
+            List<TimelineItem> kept = new ArrayList<>();
+            List<TimelineItem> rest = new ArrayList<>();
+            for (TimelineItem item : ordered) {
+                if (kept.size() < TIMELINE_LIMIT && important(item)) {
+                    kept.add(item);
+                } else {
+                    rest.add(item);
+                }
+            }
+            for (TimelineItem item : rest) {
+                if (kept.size() >= TIMELINE_LIMIT) {
+                    break;
+                }
+                kept.add(item);
+            }
+            kept.sort(Comparator.comparing(TimelineItem::at, Comparator.nullsLast(String::compareTo)));
+            int omitted = ordered.size() - kept.size();
+            kept.add(new TimelineItem(instant(null), "summary",
                     "Timeline truncated to " + TIMELINE_LIMIT + " events; " + omitted + " later events omitted",
                     "report", "timeline"));
-            return truncated;
+            return kept;
         }
         return ordered;
     }
 
     static final int TIMELINE_LIMIT = 500;
+
+    private static boolean important(TimelineItem item) {
+        String summary = item.summary() == null ? "" : item.summary().toLowerCase(Locale.ROOT);
+        return "alert".equals(item.kind()) && (summary.contains("critical") || summary.contains("sev1")
+                || summary.contains("p1") || summary.contains("real incident"));
+    }
 
     private static TimedItem timed(Instant at, String kind, String summary, String source, String ref) {
         return new TimedItem(at, new TimelineItem(instant(at), blankToUnknown(kind), blankToUnknown(summary),
@@ -312,15 +345,22 @@ public final class IncidentReportAssembler {
     }
 
     private static String impact(CorrelationReport correlation) {
+        java.util.LinkedHashSet<String> services = new java.util.LinkedHashSet<>();
+        for (Alert alert : correlation.alerts()) {
+            if (alert.service() != null && !alert.service().isBlank()) {
+                services.add(alert.service());
+            }
+        }
+        String blast = services.isEmpty() ? "" : " Blast radius: " + String.join(", ", services) + ".";
         if (correlation.tickets().isEmpty()) {
-            return UNKNOWN;
+            return blast.isBlank() ? UNKNOWN : blast.trim();
         }
         Ticket first = correlation.tickets().getFirst();
         String detail = firstKnown(first.snippet(), first.title());
         if (UNKNOWN.equals(detail)) {
-            return correlation.tickets().size() + " related ticket(s) were found. Customer impact text is unknown.";
+            return correlation.tickets().size() + " related ticket(s) were found. Customer impact text is unknown." + blast;
         }
-        return correlation.tickets().size() + " related ticket(s). " + detail;
+        return correlation.tickets().size() + " related ticket(s). " + detail + blast;
     }
 
     private static String resolvedAt(Incident incident, String status) {

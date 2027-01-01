@@ -1,0 +1,22 @@
+# Invented feature-flag change feed. No built-in flag source ships with oncall-lens.
+# Map each flag flip to a change event through the YAML HTTP connector.
+httpConnectors:
+  - id: feature-flags
+    displayName: LumenCart feature flags
+    enabled: true
+    baseUrl: http://127.0.0.1:8091
+    auth:
+      type: none
+    endpoints:
+      changes:
+        path: /api/v1/flag-changes
+        items: $.changes
+        fields:
+          id: $.id
+          service: $.service
+          kind: $.kind
+          summary: $.summary
+          at: $.changed_at
+          actor: $.actor
+    pagination:
+      style: none

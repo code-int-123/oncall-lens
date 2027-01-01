@@ -81,8 +81,8 @@ public final class OpsFacade {
 
     public Map<String, Object> listActiveAlerts(String service, String severity, Integer sinceMinutes, Integer limit) {
         Instant since = sinceMinutes == null ? Instant.now().minusSeconds(6 * 3600) : Instant.now().minusSeconds(sinceMinutes * 60L);
-        int cap = limit == null || limit <= 0 ? 50 : limit;
-        Queries.AlertQuery query = new Queries.AlertQuery(service, severity, since, Instant.now(), cap);
+        int cap = limit == null || limit <= 0 ? 50 : Math.min(limit, 200);
+        Queries.AlertQuery query = new Queries.AlertQuery(service, severity, since, Instant.now(), Math.max(cap, 500));
         List<Alert> alerts = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         for (OpsConnector connector : registry.with(Capability.ALERTS)) {
@@ -93,10 +93,17 @@ public final class OpsFacade {
             }
         }
         List<Alert> deduped = io.oncalllens.connector.AlertDeduper.dedupe(alerts);
-        if (deduped.size() > cap) {
-            deduped = deduped.subList(0, cap);
+        List<Alert> flagged = io.oncalllens.connector.AlertPriority.flagged(deduped);
+        List<Alert> active = io.oncalllens.connector.AlertPriority.active(deduped);
+        int matched = active.size();
+        if (active.size() > cap) {
+            active = active.subList(0, cap);
         }
-        return result("alerts", deduped, errors);
+        Map<String, Object> out = result("alerts", active, errors);
+        out.put("flaggedAlerts", flagged);
+        out.put("matched", matched);
+        out.put("truncated", matched > active.size());
+        return out;
     }
 
     public Map<String, Object> getIncident(String id, String provider) {
@@ -338,7 +345,8 @@ public final class OpsFacade {
     }
 
     public Map<String, Object> kbSearch(String query, Integer limit) {
-        List<KbHit> hits = knowledgeBase.search(query, limit == null ? 5 : limit);
+        int cap = limit == null || limit <= 0 ? 5 : Math.min(limit, 20);
+        List<KbHit> hits = knowledgeBase.search(query, cap);
         return Map.of("query", query, "embeddingProvider", knowledgeBase.embeddings().name(), "hits", hits);
     }
 

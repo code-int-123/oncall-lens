@@ -27,15 +27,25 @@ public final class DocumentLoader {
             }
             if (Files.isDirectory(path)) {
                 try (Stream<Path> walk = Files.walk(path)) {
-                    walk.filter(Files::isRegularFile).forEach(file -> loadFile(file).ifPresent(docs::add));
+                    walk.filter(Files::isRegularFile).forEach(file -> loadQuietly(file).ifPresent(docs::add));
                 } catch (IOException e) {
                     throw new IllegalStateException("Failed to walk " + path, e);
                 }
             } else {
-                loadFile(path).ifPresent(docs::add);
+                loadQuietly(path).ifPresent(docs::add);
             }
         }
         return docs;
+    }
+
+    private java.util.Optional<KbDocument> loadQuietly(Path file) {
+        try {
+            return loadFile(file);
+        } catch (RuntimeException e) {
+            return java.util.Optional.of(new KbDocument(file.toAbsolutePath().toString(), "local",
+                    file.getFileName().toString(), file.toString(),
+                    "Document could not be read: " + file.getFileName(), List.of()));
+        }
     }
 
     public java.util.Optional<KbDocument> loadFile(Path file) {
@@ -50,6 +60,9 @@ public final class DocumentLoader {
             if (name.endsWith(".pdf")) {
                 try (PDDocument pdf = Loader.loadPDF(file.toFile())) {
                     String text = new PDFTextStripper().getText(pdf);
+                    if (text == null || text.isBlank()) {
+                        text = "PDF has no extractable text (empty or scanned): " + file.getFileName();
+                    }
                     return java.util.Optional.of(new KbDocument(file.toAbsolutePath().toString(), "local-pdf",
                             file.getFileName().toString(), file.toString(), text, List.of()));
                 }

@@ -40,6 +40,10 @@ E2E_SKIP_K8S=1 make e2e
 ./scripts/e2e.sh oauth     # Slack OAuth refresh against WireMock
 ./scripts/e2e.sh stack     # stdio + HTTP, no K3s
 ./scripts/e2e.sh k8s       # K3sContainer rollout, events, OOMKill
+./scripts/e2e.sh scenario  # incident stories and adversarial cases
+./scripts/e2e.sh scenario2 # protocol, TLS, vendor drift, and scale
+./scripts/e2e.sh scenario3 # root-cause ranking, outage patterns, and compliance
+./scripts/e2e.sh nightly   # 50k knowledge chunks and a 10-minute soak
 make e2e-k8s
 ```
 

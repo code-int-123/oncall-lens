@@ -74,6 +74,7 @@ AREAS = {
     "ScenarioLibraryE2eTest": "scenario library",
     "Scenario2E2eTest": "scenario2",
     "Scenario2GapsE2eTest": "scenario2",
+    "Scenario3E2eTest": "scenario3",
     "VendorOpenApiContractE2eTest": "scenario2 contracts",
     "NightlySoakE2eTest": "nightly",
     "ScenarioSecurityE2eTest": "scenario security",
