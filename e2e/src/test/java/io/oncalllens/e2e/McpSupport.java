@@ -23,6 +23,10 @@ final class McpSupport {
     }
 
     static McpSyncClient stdio(Path config, boolean ingest, Map<String, String> env) {
+        return stdio(config, ingest, env, Duration.ofSeconds(60));
+    }
+
+    static McpSyncClient stdio(Path config, boolean ingest, Map<String, String> env, Duration initializationTimeout) {
         ServerParameters.Builder builder = ServerParameters.builder("java")
                 .args(args(config, ingest, null));
         if (env != null && !env.isEmpty()) {
@@ -32,6 +36,7 @@ final class McpSupport {
         transport.setStdErrorHandler(line -> System.err.println("[oncall-lens] " + line));
         McpSyncClient client = McpClient.sync(transport)
                 .requestTimeout(Duration.ofSeconds(60))
+                .initializationTimeout(initializationTimeout)
                 .build();
         client.initialize();
         return client;
@@ -54,6 +59,7 @@ final class McpSupport {
             cmd.add("--ingest");
         }
         ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.environment().put("ONCALL_LENS_HTTP_PORT", Integer.toString(port));
         if (env != null) {
             pb.environment().putAll(env);
         }

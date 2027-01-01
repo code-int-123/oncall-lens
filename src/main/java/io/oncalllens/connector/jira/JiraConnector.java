@@ -54,7 +54,7 @@ public final class JiraConnector implements OpsConnector {
         for (int page = 0; page < 5; page++) {
             String url = v3
                     ? ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/3/search/jql?maxResults=50&startAt=" + startAt
-                    + "&fields=summary,status,priority,updated,description,labels&jql=" + JsonHttp.enc(jql)
+                    + "&fields=summary,status,priority,updated,description,labels,*all&jql=" + JsonHttp.enc(jql)
                     : ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/search?maxResults=50&startAt=" + startAt
                     + "&jql=" + JsonHttp.enc(jql);
             JsonNode root;
@@ -75,7 +75,7 @@ public final class JiraConnector implements OpsConnector {
                 Ticket ticket = new Ticket(
                         Jsons.text(issue, "key"),
                         id(),
-                        fields.path("summary").asString(""),
+                        ticketTitle(fields),
                         fields.path("status").path("name").asString(""),
                         firstLabel(fields),
                         fields.path("priority").path("name").asString(""),
@@ -98,8 +98,13 @@ public final class JiraConnector implements OpsConnector {
 
     @Override
     public void commentOnTicket(String ticketId, String comment) {
-        String url = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/issue/" + JsonHttp.enc(ticketId) + "/comment";
-        http.post(url, headers(), Map.of("body", comment));
+        String base = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/3/issue/" + JsonHttp.enc(ticketId) + "/comment";
+        try {
+            http.post(base, headers(), Map.of("body", adf(comment)));
+        } catch (RuntimeException first) {
+            String fallback = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/issue/" + JsonHttp.enc(ticketId) + "/comment";
+            http.post(fallback, headers(), Map.of("body", comment));
+        }
     }
 
     @Override
@@ -107,11 +112,41 @@ public final class JiraConnector implements OpsConnector {
         commentOnTicket(target, title + "\n\n" + body);
     }
 
+    public static String ticketTitle(JsonNode fields) {
+        String summary = fields == null ? "" : fields.path("summary").asString("");
+        if (!summary.isBlank()) {
+            return summary;
+        }
+        if (fields != null && fields.isObject()) {
+            var names = fields.propertyNames();
+            if (names != null) {
+                for (String name : names) {
+                    if (name != null && name.startsWith("customfield_")) {
+                        String value = fields.path(name).asString("");
+                        if (!value.isBlank() && !value.startsWith("{") && !value.startsWith("[")) {
+                            return value;
+                        }
+                    }
+                }
+            }
+        }
+        return summary;
+    }
+
     private static String firstLabel(JsonNode fields) {
         for (JsonNode label : Jsons.array(fields, "labels")) {
             return label.asString("");
         }
         return "";
+    }
+
+    public static Map<String, Object> adf(String comment) {
+        return Map.of(
+                "type", "doc",
+                "version", 1,
+                "content", List.of(Map.of(
+                        "type", "paragraph",
+                        "content", List.of(Map.of("type", "text", "text", comment == null ? "" : comment)))));
     }
 
     private static String flattenDescription(JsonNode description) {

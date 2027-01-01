@@ -34,6 +34,7 @@ public final class SlackConnector implements OpsConnector {
     public List<ChatMessage> channelHistory(String channel, Instant since, int limit) {
         String channelId = resolveChannel(channel);
         String cursor = "";
+        java.util.Set<String> seenCursors = new java.util.HashSet<>();
         List<ChatMessage> messages = new ArrayList<>();
         int pageSize = limit <= 0 ? 50 : limit;
         for (int page = 0; page < 5; page++) {
@@ -59,7 +60,7 @@ public final class SlackConnector implements OpsConnector {
                 ));
             }
             cursor = root.path("response_metadata").path("next_cursor").asString("");
-            if (cursor.isBlank()) {
+            if (cursor.isBlank() || !seenCursors.add(cursor)) {
                 break;
             }
         }

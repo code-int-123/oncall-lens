@@ -68,6 +68,8 @@ public final class IncidentReportAssembler {
         List<String> missing = new ArrayList<>(correlation.connectorErrors() == null ? List.of() : correlation.connectorErrors());
         List<AnomalyReport> anomalies = detectAnomalies(correlateService, incident, window, missing);
         List<TimelineItem> timeline = mergeTimeline(incident, correlation, anomalies);
+        boolean timelineTruncated = timeline.stream().anyMatch(item -> "summary".equals(item.kind())
+                && item.summary() != null && item.summary().startsWith("Timeline truncated"));
         Hypothesis top = causes.hypotheses().isEmpty() ? null : causes.hypotheses().getFirst();
 
         String title = incident != null && notBlank(incident.title())
@@ -83,7 +85,10 @@ public final class IncidentReportAssembler {
         String impact = impact(correlation);
         List<String> actions = actionsTaken(incident, correlation);
         List<String> followUps = followUps(top);
-        List<String> questions = openQuestions(incidentId, incident, severity, impact, resolved, correlation, anomalies);
+        List<String> questions = new ArrayList<>(openQuestions(incidentId, incident, severity, impact, resolved, correlation, anomalies));
+        if (timelineTruncated) {
+            questions.add("Timeline was truncated; later events are summarised rather than listed.");
+        }
 
         return new IncidentReport(
                 firstKnown(incidentId, incident == null ? null : incident.id()),
@@ -195,8 +200,18 @@ public final class IncidentReportAssembler {
         for (TimedItem item : items) {
             ordered.add(item.item());
         }
+        if (ordered.size() > TIMELINE_LIMIT) {
+            int omitted = ordered.size() - TIMELINE_LIMIT;
+            List<TimelineItem> truncated = new ArrayList<>(ordered.subList(0, TIMELINE_LIMIT));
+            truncated.add(new TimelineItem(instant(null), "summary",
+                    "Timeline truncated to " + TIMELINE_LIMIT + " events; " + omitted + " later events omitted",
+                    "report", "timeline"));
+            return truncated;
+        }
         return ordered;
     }
+
+    static final int TIMELINE_LIMIT = 500;
 
     private static TimedItem timed(Instant at, String kind, String summary, String source, String ref) {
         return new TimedItem(at, new TimelineItem(instant(at), blankToUnknown(kind), blankToUnknown(summary),

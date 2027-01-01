@@ -46,7 +46,7 @@ public final class OncallLensApplication {
             config.security.approvals.allowSelfApprove = true;
         }
 
-        JsonHttp http = new JsonHttp(new JdkHttpTransport(redactor), redactor);
+        JsonHttp http = new JsonHttp(new JdkHttpTransport(redactor, JdkHttpTransport.configuredSslContext(), false), redactor);
         try (SecurityRuntime security = new SecurityRuntime(config, http, redactor, httpMode)) {
             try {
                 security.oauth.refreshAll();
@@ -87,10 +87,11 @@ public final class OncallLensApplication {
                 log.info("Starting oncall-lens {} transport={} demo={} writesEnabled={} embeddings={}",
                         Version.VALUE,
                         config.transport, config.demo, config.writesEnabled, embeddings.name());
+                log.info("Configuration is loaded at startup. Restart oncall-lens to apply config changes.");
                 if (httpMode) {
                     McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools, security);
                     log.info("Streamable HTTP listening on http://{}:{}/mcp", config.httpHost, httpServer.port());
-                    httpServer.jetty().join();
+                    httpServer.await();
                 } else {
                     McpServers.startStdio(tools);
                     Thread.currentThread().join();

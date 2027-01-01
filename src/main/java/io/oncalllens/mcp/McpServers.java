@@ -25,7 +25,8 @@ public final class McpServers {
     private McpServers() {}
 
     public static McpSyncServer startStdio(McpToolFactory factory) {
-        StdioServerTransportProvider transport = new StdioServerTransportProvider(McpJsonDefaults.getMapper());
+        StdioServerTransportProvider transport = new StdioServerTransportProvider(
+                McpJsonDefaults.getMapper(), new JsonLineInputStream(System.in), System.out);
         return build(McpServer.sync(transport), factory);
     }
 
@@ -51,6 +52,7 @@ public final class McpServers {
         connector.setHost(config.httpHost);
         connector.setPort(config.httpPort);
         jetty.addConnector(connector);
+        jetty.setStopTimeout(15_000);
 
         ServletContextHandler context = new ServletContextHandler("/");
         if (security != null) {
@@ -81,6 +83,18 @@ public final class McpServers {
     }
 
     public record RunningHttp(Server jetty, McpSyncServer mcp, int port) {
+        public void await() throws Exception {
+            Thread shutdown = new Thread(() -> {
+                try {
+                    stop();
+                } catch (Exception ignored) {
+                    // The process is exiting; the join below returns when Jetty stops.
+                }
+            }, "oncall-lens-shutdown");
+            Runtime.getRuntime().addShutdownHook(shutdown);
+            jetty.join();
+        }
+
         public void stop() throws Exception {
             mcp.close();
             jetty.stop();

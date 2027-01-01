@@ -88,7 +88,7 @@ public final class ServiceNowConnector implements OpsConnector {
         return new Incident(
                 number.isBlank() ? field(row, "sys_id") : number,
                 id(),
-                field(row, "short_description"),
+                incidentTitle(row),
                 field(row, "cmdb_ci"),
                 severity(field(row, "priority")),
                 field(row, "state"),
@@ -128,7 +128,7 @@ public final class ServiceNowConnector implements OpsConnector {
             Ticket ticket = new Ticket(
                     field(row, "number").isBlank() ? field(row, "sys_id") : field(row, "number"),
                     id(),
-                    field(row, "short_description"),
+                    incidentTitle(row),
                     field(row, "state"),
                     field(row, "cmdb_ci"),
                     field(row, "priority"),
@@ -162,7 +162,7 @@ public final class ServiceNowConnector implements OpsConnector {
                     id(),
                     service,
                     field(row, "type").isBlank() ? "change" : field(row, "type"),
-                    field(row, "short_description"),
+                    incidentTitle(row),
                     at,
                     field(row, "requested_by")
             ));
@@ -186,7 +186,7 @@ public final class ServiceNowConnector implements OpsConnector {
                     field(row, "name"),
                     field(row, "sys_class_name"),
                     field(row, "operational_status"),
-                    field(row, "short_description"),
+                    incidentTitle(row),
                     field(row, "ip_address"),
                     field(row, "fqdn"),
                     id()
@@ -251,7 +251,7 @@ public final class ServiceNowConnector implements OpsConnector {
         return new Alert(
                 number.isBlank() ? field(row, "sys_id") : number,
                 id(),
-                field(row, "short_description"),
+                incidentTitle(row),
                 field(row, "cmdb_ci"),
                 severity(field(row, "priority")),
                 field(row, "state"),
@@ -281,6 +281,18 @@ public final class ServiceNowConnector implements OpsConnector {
             return apiBase();
         }
         return apiBase() + "/nav_to.do?uri=incident.do?sys_id=" + sysId;
+    }
+
+    public static String incidentTitle(JsonNode row) {
+        String title = field(row, "short_description");
+        if (!title.isBlank()) {
+            return title;
+        }
+        title = field(row, "u_short_description");
+        if (!title.isBlank()) {
+            return title;
+        }
+        return field(row, "description");
     }
 
     static String field(JsonNode row, String name) {

@@ -15,6 +15,8 @@ public final class PiiRedactor {
     private static final Pattern OBFUSCATED_EMAIL = Pattern.compile(
             "(?i)\\b[A-Z0-9._%+-]+\\s*(?:\\[at\\]|\\(at\\)|\\sat\\s)\\s*[A-Z0-9.-]+\\s*(?:\\[dot\\]|\\(dot\\)|\\sdot\\s)\\s*[A-Z]{2,}\\b");
     private static final Pattern SSN = Pattern.compile("\\b\\d{3}-\\d{2}-\\d{4}\\b");
+    private static final Pattern UUID = Pattern.compile(
+            "\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b");
 
     private final boolean enabled;
     private final boolean redactIps;
@@ -49,9 +51,17 @@ public final class PiiRedactor {
         }
         out = EMAIL.matcher(out).replaceAll("[redacted-email]");
         out = OBFUSCATED_EMAIL.matcher(out).replaceAll("[redacted-email]");
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        out = UUID.matcher(out).replaceAll(match -> {
+            ids.add(match.group());
+            return "\u0000uuid" + (ids.size() - 1) + "\u0000";
+        });
         out = SSN.matcher(out).replaceAll("[redacted-ssn]");
         out = PHONE.matcher(out).replaceAll("[redacted-phone]");
         out = CARD.matcher(out).replaceAll("[redacted-card]");
+        for (int i = 0; i < ids.size(); i++) {
+            out = out.replace("\u0000uuid" + i + "\u0000", ids.get(i));
+        }
         out = JWT.matcher(out).replaceAll("[redacted-token]");
         if (redactIps) {
             out = IPV4.matcher(out).replaceAll("[redacted-ip]");

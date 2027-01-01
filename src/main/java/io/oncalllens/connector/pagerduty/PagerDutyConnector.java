@@ -49,20 +49,26 @@ public final class PagerDutyConnector implements OpsConnector {
     @Override
     public List<Alert> listAlerts(Queries.AlertQuery query) {
         List<Alert> alerts = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
         int offset = 0;
         for (int page = 0; page < 120; page++) {
             String url = ConnectorSupport.trimSlash(config.apiBase)
                     + "/incidents?statuses[]=triggered&statuses[]=acknowledged&limit=100&offset=" + offset;
             JsonNode root = http.get(url, headers());
             int count = 0;
+            int fresh = 0;
             for (JsonNode node : Jsons.array(root, "incidents")) {
                 count++;
                 Alert alert = toAlert(node);
+                if (alert.id() != null && !seen.add(alert.id())) {
+                    continue;
+                }
+                fresh++;
                 if (Filters.alertMatches(alert, query)) {
                     alerts.add(alert);
                 }
             }
-            if (!root.path("more").asBoolean(false) || count == 0) {
+            if (!root.path("more").asBoolean(false) || count == 0 || fresh == 0) {
                 break;
             }
             offset += count;

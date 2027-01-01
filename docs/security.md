@@ -39,7 +39,7 @@ Tool outputs are redacted in HTTP mode by default. Patterns cover emails, phone 
 
 Every tool call appends who called which tool, the parameters, and `ok` / `error` / `pending` / `approved`. Storage is SQLite by default (`data/audit.sqlite`) or Postgres. Optional JSON-lines output is `security.audit.jsonlPath`.
 
-The log is append-only: the process inserts rows and does not update or delete them.
+The log is append-only: the process inserts rows and does not update or delete them. Postgres rejects `UPDATE` and `DELETE` with a trigger. SQLite audit rows can be edited outside the process; the server does not keep a hash chain, so SQLite tamper detection is not implemented.
 
 ## Write approvals
 

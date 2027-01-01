@@ -21,6 +21,7 @@ public final class Pages {
         int cap = Math.max(1, maxItems);
         List<T> out = new ArrayList<>();
         String cursor = null;
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (int i = 0; i < pages && out.size() < cap; i++) {
             Page<T> page = loader.load(cursor, i);
             if (page == null || page.items().isEmpty()) {
@@ -36,7 +37,7 @@ public final class Pages {
                 break;
             }
             cursor = page.nextCursor();
-            if (cursor == null || cursor.isBlank()) {
+            if (cursor == null || cursor.isBlank() || !seen.add(cursor)) {
                 break;
             }
         }

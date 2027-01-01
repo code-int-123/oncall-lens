@@ -139,7 +139,7 @@ public final class JsonHttp {
         return read && (status == 502 || status == 504);
     }
 
-    static long retryWaitMs(HttpTransport.HttpResponse response, int attempt) {
+    public static long retryWaitMs(HttpTransport.HttpResponse response, int attempt) {
         String retryAfter = response == null ? null : response.header("Retry-After");
         if (retryAfter != null && !retryAfter.isBlank()) {
             String trimmed = retryAfter.trim();
@@ -152,8 +152,20 @@ public final class JsonHttp {
                     long wait = Duration.between(Instant.now(), when).toMillis();
                     return Math.min(MAX_RETRY_WAIT_MS, Math.max(0L, wait));
                 } catch (RuntimeException ignoredDate) {
-                    // fall through to exponential backoff
+                    // fall through to other vendor headers
                 }
+            }
+        }
+        String reset = response == null ? null : response.header("X-RateLimit-Reset");
+        if (reset != null && !reset.isBlank()) {
+            try {
+                long value = Long.parseLong(reset.trim());
+                long wait = value > 1_000_000_000L
+                        ? value * 1000L - Instant.now().toEpochMilli()
+                        : value * 1000L;
+                return Math.min(MAX_RETRY_WAIT_MS, Math.max(0L, wait));
+            } catch (NumberFormatException ignored) {
+                // fall through to exponential backoff
             }
         }
         return Math.min(MAX_RETRY_WAIT_MS, 50L * (1L << (attempt - 1)));

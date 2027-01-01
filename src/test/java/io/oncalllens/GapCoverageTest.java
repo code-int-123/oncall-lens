@@ -235,7 +235,16 @@ class GapCoverageTest {
                         HttpResponse.BodyHandlers.ofString());
                 assertTrue(approve.statusCode() >= 400);
             } finally {
+                Thread waiter = new Thread(() -> {
+                    try {
+                        running.await();
+                    } catch (Exception ignored) {
+                    }
+                });
+                waiter.start();
+                Thread.sleep(100);
                 running.stop();
+                waiter.join(5_000);
             }
         }
 

@@ -35,8 +35,13 @@ MVN_ARGS=(-B -f e2e/pom.xml test)
 case "$MODE" in
   all)
     if [[ "$SKIP_K8S" == "1" ]]; then
-      MVN_ARGS+=(-De2e.excludedGroups=k8s)
+      MVN_ARGS+=(-De2e.excludedGroups=nightly,k8s)
+    else
+      MVN_ARGS+=(-De2e.excludedGroups=nightly)
     fi
+    ;;
+  nightly)
+    MVN_ARGS+=(-De2e.groups=nightly -De2e.excludedGroups=)
     ;;
   stdio)
     MVN_ARGS+=(-De2e.groups=stdio)
@@ -53,8 +58,8 @@ case "$MODE" in
   stack)
     MVN_ARGS+=(-De2e.groups=stack)
     ;;
-  scenario|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama)
-    MVN_ARGS+=(-De2e.groups="$MODE")
+  scenario|scenario2|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama)
+    MVN_ARGS+=(-De2e.groups="$MODE" -De2e.excludedGroups=)
     ;;
   compose)
     docker compose -f e2e/docker-compose.yml up -d
@@ -62,7 +67,7 @@ case "$MODE" in
     exit 0
     ;;
   *)
-    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|scenario|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama|compose]" >&2
+    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|scenario|scenario2|nightly|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama|compose]" >&2
     exit 1
     ;;
 esac
@@ -78,4 +83,26 @@ END="$(date +%s)"
 RUNTIME="$((END - START))"
 
 python3 "$ROOT/scripts/e2e-report.py" --runtime-seconds "$RUNTIME" --exit-code "$STATUS"
+if [[ "$STATUS" -eq 0 ]]; then
+  python3 - "$ROOT" <<'PY'
+import pathlib, sys
+root = pathlib.Path(sys.argv[1])
+secrets = ["fake-secret-scenario2-9f3a", "pd-secret-token"]
+hits = []
+for folder in [root / "e2e" / "target" / "surefire-reports", root / "target" / "surefire-reports"]:
+    if not folder.exists():
+        continue
+    for path in folder.rglob("*"):
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for secret in secrets:
+            if secret in text:
+                hits.append(f"{path}: {secret}")
+if hits:
+    print("Seeded secret appeared in test logs:")
+    print("\n".join(hits))
+    sys.exit(1)
+PY
+fi
 exit "$STATUS"

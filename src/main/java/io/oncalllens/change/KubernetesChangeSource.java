@@ -42,11 +42,19 @@ public final class KubernetesChangeSource implements ChangeSource {
     @Override
     public List<ChangeRecord> changes(String service, Instant since, Instant until) {
         List<ChangeRecord> out = new ArrayList<>();
-        out.addAll(events(service, since, until));
-        out.addAll(deployments(service, since, until));
-        out.addAll(replicaSets(service, since, until));
-        out.addAll(podRestarts(service, since, until));
+        add(out, () -> events(service, since, until));
+        add(out, () -> deployments(service, since, until));
+        add(out, () -> replicaSets(service, since, until));
+        add(out, () -> podRestarts(service, since, until));
         return out;
+    }
+
+    private static void add(List<ChangeRecord> out, java.util.function.Supplier<List<ChangeRecord>> load) {
+        try {
+            out.addAll(load.get());
+        } catch (RuntimeException ignored) {
+            // A denied or unavailable resource must not hide the resources this token can read.
+        }
     }
 
     private List<ChangeRecord> events(String service, Instant since, Instant until) {

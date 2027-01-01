@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added the `scenario2` end-to-end batch for protocol, TLS, vendor drift, lifecycle, scale, and approval races, plus a nightly soak and 50k-chunk knowledge-base check.
+- Stopped a malformed stdio JSON-RPC line from wedging the MCP session, kept phone redaction from rewriting UUIDs, and truncated incident timelines above 500 events.
+- Honoured gzip, `HTTP_PROXY`/`NO_PROXY`, a custom CA bundle, and `X-RateLimit-Reset`, and stopped pagination when a vendor cursor or page repeats.
+- Read Jira custom-field titles and ServiceNow renamed title fields, posted Jira comments with the v3 document shape, and kept Kubernetes deployment changes when another resource returns 403.
+
 ## 0.4.0
 
 - Added a stable `oncall-lens-connector-api` module, classpath and `plugins/` directory loading, YAML HTTP connectors, and an optional MCP-proxy connector.
