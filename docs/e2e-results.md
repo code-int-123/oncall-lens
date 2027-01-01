@@ -1,7 +1,7 @@
 # oncall-lens e2e results
 
-- Date: 2027-01-01 23:22 UTC
-- Commit: `144c7d5def6cf90c175574f24310256adb6e2580`
+- Date: 2027-01-01 23:27 UTC
+- Commit: `647e3c70180b260db5db2e01f18f7bfd3972d2d6`
 - Branch: `main`
 - Environment: Linux 6.12.120+, openjdk version "21.0.13.1" 2026-11-17
 - Runtime: 639s
@@ -576,15 +576,15 @@ Named the seeded cause in 21 of 22 scored cases. 1 case(s) correctly stayed unkn
 | Overlapping incidents shared generic tokens | Titles that only shared `unique` and `token` were treated as the same incident | Ignore those generic tokens when linking related alerts | `863d0ab` |
 | Golden report depended on the checkout path | The snapshot stored absolute knowledge-base paths and exact similarity scores, so CI failed on a different runner directory | Relativise repository paths, replace scores with a placeholder, and sort the sources list | `144c7d5` |
 | Generated report left contact details visible | A stdio incident report kept an email and a phone number in the timeline and actions taken | Redact those contact details in generated reports by default, and keep the explicit PII off switch | `144c7d5` |
-| Webhook storm started one investigation per delivery | Hundreds of alerts for one incident each used the delivery id as the investigation key | Coalesce on the incident id and start another investigation only after a resolve and a new trigger | unreleased |
-| Past topology query recursed into refresh | An empty past snapshot called refresh, which called snapshot again | Refresh only a current empty snapshot | unreleased |
-| ConfigLoader service-team maps did not compile | YAML `serviceTeams` used `LinkedHashMap` without an import | Import `LinkedHashMap` | unreleased |
-| Blast radius listed dependencies instead of dependents | A shared database outage omitted the services that call it | Return the failed service plus transitive callers | unreleased |
-| Similar incidents ignored the stored resolution | Indexing a prior id with no live incident stored only the id, so DNS and quota queries returned earlier same-service incidents | Keep the resolution in the indexed title and symptoms, and rank overlap against that text | unreleased |
-| Parallel tests shared one knowledge-base file | A relative `kb.store` path ignored `dataDir`, so concurrent tests wrote the same SQLite metadata and failed the primary key | Resolve a relative store path under `dataDir`, and replace index metadata instead of inserting a duplicate key | unreleased |
-| Webhook storm started a second investigation | Alerts that arrived while the first investigation was running were treated as a retrigger and started a follow-up | Keep same-firing deliveries on the in-flight investigation, and start another investigation only after a resolve and a new trigger | unreleased |
-| Config restart log missed under parallel e2e | `configChangesRequireARestart` slept two seconds and then read stderr, so a slow JVM start under the full suite missed the restart line | Wait up to 30 seconds for the restart log before stopping the process | unreleased |
-| Parallel e2e wrote Surefire cases into the wrong class file | A finished test landed in another class XML, so one suite reported zero tests | Regroup Surefire XML by the testcase classname before the report and the CI upload | unreleased |
+| Webhook storm started one investigation per delivery | Hundreds of alerts for one incident each used the delivery id as the investigation key | Coalesce on the incident id and start another investigation only after a resolve and a new trigger | `647e3c7` |
+| Past topology query recursed into refresh | An empty past snapshot called refresh, which called snapshot again | Refresh only a current empty snapshot | `647e3c7` |
+| ConfigLoader service-team maps did not compile | YAML `serviceTeams` used `LinkedHashMap` without an import | Import `LinkedHashMap` | `647e3c7` |
+| Blast radius listed dependencies instead of dependents | A shared database outage omitted the services that call it | Return the failed service plus transitive callers | `647e3c7` |
+| Similar incidents ignored the stored resolution | Indexing a prior id with no live incident stored only the id, so DNS and quota queries returned earlier same-service incidents | Keep the resolution in the indexed title and symptoms, and rank overlap against that text | `647e3c7` |
+| Parallel tests shared one knowledge-base file | A relative `kb.store` path ignored `dataDir`, so concurrent tests wrote the same SQLite metadata and failed the primary key | Resolve a relative store path under `dataDir`, and replace index metadata instead of inserting a duplicate key | `647e3c7` |
+| Webhook storm started a second investigation | Alerts that arrived while the first investigation was running were treated as a retrigger and started a follow-up | Keep same-firing deliveries on the in-flight investigation, and start another investigation only after a resolve and a new trigger | `647e3c7` |
+| Config restart log missed under parallel e2e | `configChangesRequireARestart` slept two seconds and then read stderr, so a slow JVM start under the full suite missed the restart line | Wait up to 30 seconds for the restart log before stopping the process | `647e3c7` |
+| Parallel e2e wrote Surefire cases into the wrong class file | A finished test landed in another class XML, so one suite reported zero tests | Regroup Surefire XML by the testcase classname before the report and the CI upload | `647e3c7` |
 
 
 ## Coverage
