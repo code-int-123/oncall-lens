@@ -2,23 +2,53 @@ package io.oncalllens.http;
 
 import io.oncalllens.security.SecretRedactor;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.Map;
 
 public final class JdkHttpTransport implements HttpTransport {
     private final HttpClient client;
     private final SecretRedactor redactor;
+    private final boolean insecureSkipTlsVerify;
 
     public JdkHttpTransport(SecretRedactor redactor) {
+        this(redactor, null, false);
+    }
+
+    public JdkHttpTransport(SecretRedactor redactor, SSLContext sslContext, boolean insecureSkipTlsVerify) {
         this.redactor = redactor;
-        this.client = HttpClient.newBuilder()
+        this.insecureSkipTlsVerify = insecureSkipTlsVerify;
+        HttpClient.Builder builder = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
+                .followRedirects(HttpClient.Redirect.NORMAL);
+        if (sslContext != null) {
+            builder.sslContext(sslContext);
+        }
+        this.client = builder.build();
+    }
+
+    public static SSLContext insecureSslContext() {
+        try {
+            TrustManager[] trustAll = new TrustManager[]{
+                    new X509TrustManager() {
+                        @Override public void checkClientTrusted(X509Certificate[] chain, String authType) {}
+                        @Override public void checkServerTrusted(X509Certificate[] chain, String authType) {}
+                        @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+                    }
+            };
+            SSLContext ssl = SSLContext.getInstance("TLS");
+            ssl.init(null, trustAll, new SecureRandom());
+            return ssl;
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to build insecure TLS context", e);
+        }
     }
 
     @Override
@@ -42,5 +72,9 @@ public final class JdkHttpTransport implements HttpTransport {
         } catch (Exception e) {
             throw new ConnectorException("HTTP request failed: " + redactor.redact(e.getMessage()), e);
         }
+    }
+
+    public boolean insecureSkipTlsVerify() {
+        return insecureSkipTlsVerify;
     }
 }

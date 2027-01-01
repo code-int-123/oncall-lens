@@ -6,7 +6,7 @@
 
   <groupId>io.oncalllens</groupId>
   <artifactId>oncall-lens</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <name>oncall-lens</name>
   <description>Self-hosted MCP server for production support and incident response</description>
   <url>https://github.com/code-int-123/oncall-lens</url>

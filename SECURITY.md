@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes land on the latest `0.2.x` release.
+Security fixes land on the latest `0.3.x` release.
 
 ## Reporting a vulnerability
 
@@ -15,7 +15,7 @@ Include the affected version, a short impact summary, and reproduction steps tha
 - Load API tokens from the environment or a local config file that is not committed.
 - The process redacts remembered secrets and common token patterns from logs and tool errors.
 - Write tools stay unregistered unless `writesEnabled` or `ONCALL_LENS_WRITES_ENABLED` is set.
-- Streamable HTTP binds to `127.0.0.1` by default. Put authentication in front of it before exposing it beyond localhost.
+- Streamable HTTP binds to `127.0.0.1` by default. Shared deployments can require OIDC bearer tokens; see [docs/security.md](docs/security.md).
 - The server does not send telemetry.
 
 ## Scope

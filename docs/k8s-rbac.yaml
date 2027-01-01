@@ -1,0 +1,32 @@
+# Minimal read-only RBAC for oncall-lens change data.
+# Apply with: kubectl apply -f docs/k8s-rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: oncall-lens
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: oncall-lens-readonly
+rules:
+  - apiGroups: [""]
+    resources: ["events", "pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oncall-lens-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: oncall-lens-readonly
+subjects:
+  - kind: ServiceAccount
+    name: oncall-lens
+    namespace: default

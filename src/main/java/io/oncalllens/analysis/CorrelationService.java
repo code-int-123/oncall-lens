@@ -1,5 +1,7 @@
 package io.oncalllens.analysis;
 
+import io.oncalllens.change.ChangeRegistry;
+import io.oncalllens.change.ChangeSupport;
 import io.oncalllens.connector.Capability;
 import io.oncalllens.connector.ConnectorRegistry;
 import io.oncalllens.connector.OpsConnector;
@@ -13,6 +15,7 @@ import io.oncalllens.model.Models.Incident;
 import io.oncalllens.model.Models.LogLine;
 import io.oncalllens.model.Models.MetricSnapshot;
 import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.model.Models.TraceEvent;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -20,9 +23,15 @@ import java.util.List;
 
 public final class CorrelationService {
     private final ConnectorRegistry registry;
+    private final ChangeRegistry changeRegistry;
 
     public CorrelationService(ConnectorRegistry registry) {
+        this(registry, null);
+    }
+
+    public CorrelationService(ConnectorRegistry registry, ChangeRegistry changeRegistry) {
         this.registry = registry;
+        this.changeRegistry = changeRegistry;
     }
 
     public CorrelationReport correlate(String service, Instant since, Instant until, String incidentId, String channel) {
@@ -68,6 +77,16 @@ public final class CorrelationService {
         for (OpsConnector connector : registry.with(Capability.CHANGES)) {
             safe(errors, connector.id(), () -> changes.addAll(connector.recentChanges(changeQuery)));
         }
+        if (changeRegistry != null) {
+            changeRegistry.changes(service, changeQuery.since(), changeQuery.until(), errors)
+                    .forEach(record -> changes.add(ChangeSupport.toEvent(record)));
+        }
+
+        List<TraceEvent> traces = new ArrayList<>();
+        if (changeRegistry != null) {
+            changeRegistry.traces(service, null, windowStart, windowEnd, 20, errors)
+                    .forEach(summary -> traces.add(ChangeSupport.toEvent(summary)));
+        }
 
         List<Ticket> tickets = new ArrayList<>();
         Queries.TicketQuery ticketQuery = new Queries.TicketQuery(service, service, null, windowStart.minusSeconds(2 * 3600), 50);
@@ -91,22 +110,27 @@ public final class CorrelationService {
             }
         }
 
-        String summary = buildSummary(service, alerts, issues, logs, changes, tickets, metrics);
+        String summary = buildSummary(service, alerts, issues, logs, changes, tickets, metrics, traces);
         return new CorrelationReport(service, windowStart, windowEnd, alerts, incidents, issues, logs, metrics, changes,
-                tickets, chat, errors, summary);
+                tickets, chat, traces, errors, summary);
     }
 
     private static String buildSummary(String service, List<Alert> alerts, List<ErrorIssue> issues, List<LogLine> logs,
-                                       List<ChangeEvent> changes, List<Ticket> tickets, List<MetricSnapshot> metrics) {
+                                       List<ChangeEvent> changes, List<Ticket> tickets, List<MetricSnapshot> metrics,
+                                       List<TraceEvent> traces) {
         StringBuilder sb = new StringBuilder();
         sb.append("Correlation for ").append(service == null ? "all services" : service).append(": ");
         sb.append(alerts.size()).append(" alerts, ");
         sb.append(issues.size()).append(" error groups, ");
         sb.append(logs.size()).append(" log lines, ");
         sb.append(changes.size()).append(" changes, ");
+        sb.append(traces.size()).append(" traces, ");
         sb.append(tickets.size()).append(" tickets. ");
         if (!changes.isEmpty()) {
             sb.append("Recent change: ").append(changes.getFirst().summary()).append(". ");
+        }
+        if (!traces.isEmpty() && traces.getFirst().error()) {
+            sb.append("Error trace: ").append(traces.getFirst().name()).append(". ");
         }
         if (!issues.isEmpty()) {
             sb.append("Top error: ").append(issues.getFirst().title()).append(". ");

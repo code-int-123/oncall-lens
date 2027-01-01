@@ -30,6 +30,9 @@ public final class ConfluenceConnector implements OpsConnector {
     @Override public Set<Capability> capabilities() { return EnumSet.of(Capability.KNOWLEDGE, Capability.WRITE_COMMENT); }
 
     private Map<String, String> headers() {
+        if (AppConfig.notBlank(config.oauth.accessToken)) {
+            return Map.of("Authorization", "Bearer " + config.oauth.accessToken);
+        }
         return Map.of("Authorization", JsonHttp.basic(config.email, config.apiToken));
     }
 
@@ -45,9 +48,10 @@ public final class ConfluenceConnector implements OpsConnector {
         List<KbDocument> docs = new ArrayList<>();
         for (JsonNode node : Jsons.array(root, "results")) {
             String html = node.path("body").path("storage").path("value").asString("");
+            String space = node.path("space").path("key").asString(config.spaceKey);
             docs.add(new KbDocument(
                     Jsons.text(node, "id"),
-                    id(),
+                    space == null || space.isBlank() ? id() : space,
                     Jsons.text(node, "title"),
                     ConnectorSupport.trimSlash(config.baseUrl) + "/wiki" + node.path("_links").path("webui").asString(""),
                     stripHtml(html)

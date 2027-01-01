@@ -24,6 +24,11 @@ public final class FixtureTransport implements HttpTransport {
         return this;
     }
 
+    public FixtureTransport onBody(String method, String urlContains, String body) {
+        rules.add(new Rule(method, urlContains, body, 200));
+        return this;
+    }
+
     @Override
     public HttpResponse send(String method, String url, Map<String, String> headers, String body) {
         this.lastMethod = method;

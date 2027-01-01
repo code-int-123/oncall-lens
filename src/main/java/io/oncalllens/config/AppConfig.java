@@ -24,6 +24,14 @@ public final class AppConfig {
     public ServiceNow servicenow = new ServiceNow();
     public List<MetricsSourceConfig> metricsSources = new ArrayList<>();
     public Report report = new Report();
+    public Kubernetes kubernetes = new Kubernetes();
+    public GitHub github = new GitHub();
+    public ArgoCd argocd = new ArgoCd();
+    public CloudTrail cloudtrail = new CloudTrail();
+    public AzureActivity azureActivity = new AzureActivity();
+    public Tempo tempo = new Tempo();
+    public Jaeger jaeger = new Jaeger();
+    public Security security = new Security();
 
     public static final class Kb {
         public List<String> paths = new ArrayList<>(List.of("demo/kb"));
@@ -53,6 +61,8 @@ public final class AppConfig {
         public Ollama ollama = new Ollama();
         public boolean ingestOnStart = true;
         public boolean includeConfluence = true;
+        public java.util.Map<String, java.util.List<String>> spaceTeams = new java.util.LinkedHashMap<>();
+        public java.util.List<String> defaultAllowedTeams = new ArrayList<>();
     }
 
     public static final class AzureOpenAi {
@@ -111,7 +121,8 @@ public final class AppConfig {
     public static final class PagerDuty {
         public String apiToken = "";
         public String apiBase = "https://api.pagerduty.com";
-        public boolean enabled() { return notBlank(apiToken); }
+        public OAuthApp oauth = new OAuthApp();
+        public boolean enabled() { return notBlank(apiToken) || oauth.enabled(); }
     }
 
     public static final class Opsgenie {
@@ -147,20 +158,27 @@ public final class AppConfig {
         public String baseUrl = "";
         public String email = "";
         public String apiToken = "";
-        public boolean enabled() { return notBlank(baseUrl) && notBlank(email) && notBlank(apiToken); }
+        public OAuthApp oauth = new OAuthApp();
+        public boolean enabled() {
+            return notBlank(baseUrl) && ((notBlank(email) && notBlank(apiToken)) || oauth.enabled() || notBlank(oauth.accessToken));
+        }
     }
 
     public static final class Zendesk {
         public String subdomain = "";
         public String email = "";
         public String apiToken = "";
-        public boolean enabled() { return notBlank(subdomain) && notBlank(email) && notBlank(apiToken); }
+        public OAuthApp oauth = new OAuthApp();
+        public boolean enabled() {
+            return notBlank(subdomain) && ((notBlank(email) && notBlank(apiToken)) || oauth.enabled() || notBlank(oauth.accessToken));
+        }
         public String apiBase() { return "https://" + subdomain + ".zendesk.com"; }
     }
 
     public static final class Slack {
         public String botToken = "";
-        public boolean enabled() { return notBlank(botToken); }
+        public OAuthApp oauth = new OAuthApp();
+        public boolean enabled() { return notBlank(botToken) || oauth.enabled() || notBlank(oauth.accessToken); }
     }
 
     public static final class Confluence {
@@ -168,7 +186,10 @@ public final class AppConfig {
         public String email = "";
         public String apiToken = "";
         public String spaceKey = "";
-        public boolean enabled() { return notBlank(baseUrl) && notBlank(email) && notBlank(apiToken); }
+        public OAuthApp oauth = new OAuthApp();
+        public boolean enabled() {
+            return notBlank(baseUrl) && ((notBlank(email) && notBlank(apiToken)) || oauth.enabled() || notBlank(oauth.accessToken));
+        }
     }
 
     public static final class ServiceNow {
@@ -231,6 +252,112 @@ public final class AppConfig {
     public static final class Report {
         public String templatesDir = "";
         public String defaultFormat = "markdown";
+    }
+
+    public static final class Kubernetes {
+        public String kubeconfig = "";
+        public String server = "";
+        public String token = "";
+        public String namespace = "";
+        public boolean insecureSkipTlsVerify;
+    }
+
+    public static final class GitHub {
+        public String token = "";
+        public String owner = "";
+        public String repo = "";
+        public java.util.List<String> repos = new ArrayList<>();
+        public String apiBase = "https://api.github.com";
+    }
+
+    public static final class ArgoCd {
+        public String url = "";
+        public String token = "";
+    }
+
+    public static final class CloudTrail {
+        public String region = "us-east-1";
+        public String accessKey = "";
+        public String secretKey = "";
+        public String sessionToken = "";
+    }
+
+    public static final class AzureActivity {
+        public String subscriptionId = "";
+        public String accessToken = "";
+    }
+
+    public static final class Tempo {
+        public String url = "";
+        public String token = "";
+        public String tenant = "";
+        public String tenantHeader = "X-Scope-OrgID";
+    }
+
+    public static final class Jaeger {
+        public String url = "";
+        public String token = "";
+    }
+
+    public static final class OAuthApp {
+        public String clientId = "";
+        public String clientSecret = "";
+        public String refreshToken = "";
+        public String accessToken = "";
+        public String tokenUrl = "";
+        public boolean enabled() {
+            return notBlank(clientId) && notBlank(clientSecret) && notBlank(refreshToken);
+        }
+    }
+
+    public static final class Security {
+        public Oidc oidc = new Oidc();
+        public Pii pii = new Pii();
+        public Audit audit = new Audit();
+        public Approvals approvals = new Approvals();
+        public OAuthStore oauth = new OAuthStore();
+        public KbAcl kb = new KbAcl();
+    }
+
+    public static final class Oidc {
+        public boolean enabled;
+        public String issuer = "";
+        public String audience = "";
+        public String jwksUri = "";
+        public String groupsClaim = "groups";
+        public java.util.Map<String, String> teamMapping = new java.util.LinkedHashMap<>();
+        public java.util.List<String> adminGroups = new ArrayList<>();
+    }
+
+    public static final class Pii {
+        public Boolean enabled;
+        public boolean redactIps;
+        public java.util.List<String> extraPatterns = new ArrayList<>();
+    }
+
+    public static final class Audit {
+        public boolean enabled = true;
+        public String storage = "sqlite";
+        public String sqlitePath = "data/audit.sqlite";
+        public String postgresUrl = "";
+        public String postgresUser = "";
+        public String postgresPassword = "";
+        public String jsonlPath = "";
+    }
+
+    public static final class Approvals {
+        public boolean required = true;
+        public boolean allowSelfApprove;
+        public int expiryMinutes = 15;
+    }
+
+    public static final class OAuthStore {
+        public String tokenKey = "";
+        public String store = "data/oauth.sqlite";
+    }
+
+    public static final class KbAcl {
+        public boolean enforce = true;
     }
 
     public static boolean notBlank(String value) {

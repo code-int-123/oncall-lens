@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Added read-only change sources for Kubernetes events, rollouts, and pod restarts/OOMKills; GitHub deployments, releases, merged pull requests, and Actions runs; Argo CD sync and health history; AWS CloudTrail `LookupEvents`; and Azure Activity Log.
+- Added Grafana Tempo TraceQL search and trace-by-id, plus Jaeger query API support.
+- Added `what_changed`, `search_traces`, `get_trace`, and `list_change_sources`. Correlation, root-cause evidence, and incident reports now include change and trace records.
+- Added OIDC JWT validation for shared HTTP deployments, per-team knowledge-base filtering, PII redaction, an append-only audit log, and preview/approval for write tools.
+- Added OAuth refresh with encrypted token storage for Atlassian, Zendesk, Slack, and PagerDuty OAuth apps.
+
 ## 0.2.0
 
 - Slimmed the runnable jar: quantized MiniLM model, ONNX Runtime without macOS debug symbols, pruned SQLite natives, and no LangChain4j/DJL runtime.

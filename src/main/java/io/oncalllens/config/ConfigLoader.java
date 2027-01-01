@@ -65,6 +65,8 @@ public final class ConfigLoader {
             applyConnectorYaml(config, map);
             applyMetricsYaml(config, map);
             applyReportYaml(config, map);
+            applyChangeYaml(config, map);
+            applySecurityYaml(config, map);
         } catch (IOException e) {
             throw new IllegalStateException("Failed to read config " + path, e);
         }
@@ -89,6 +91,26 @@ public final class ConfigLoader {
         config.kb.localTokenizerUrl = str(kb.get("localTokenizerUrl"), config.kb.localTokenizerUrl);
         config.kb.ingestOnStart = bool(kb.get("ingestOnStart"), config.kb.ingestOnStart);
         config.kb.includeConfluence = bool(kb.get("includeConfluence"), config.kb.includeConfluence);
+        if (kb.get("defaultAllowedTeams") instanceof List<?> teams) {
+            config.kb.defaultAllowedTeams = new ArrayList<>();
+            for (Object team : teams) {
+                config.kb.defaultAllowedTeams.add(String.valueOf(team));
+            }
+        }
+        if (kb.get("spaceTeams") instanceof Map<?, ?> spaceTeams) {
+            config.kb.spaceTeams = new java.util.LinkedHashMap<>();
+            spaceTeams.forEach((space, value) -> {
+                List<String> allowed = new ArrayList<>();
+                if (value instanceof List<?> list) {
+                    for (Object team : list) {
+                        allowed.add(String.valueOf(team));
+                    }
+                } else if (value != null) {
+                    allowed.add(String.valueOf(value));
+                }
+                config.kb.spaceTeams.put(String.valueOf(space), allowed);
+            });
+        }
         if (kb.get("openai") instanceof Map<?, ?> openai) {
             Map<String, Object> o = (Map<String, Object>) openai;
             config.kb.openaiBaseUrl = str(o.get("baseUrl"), config.kb.openaiBaseUrl);
@@ -162,6 +184,7 @@ public final class ConfigLoader {
             Map<String, Object> c = (Map<String, Object>) m;
             config.pagerduty.apiToken = str(c.get("apiToken"), config.pagerduty.apiToken);
             config.pagerduty.apiBase = str(c.get("apiBase"), config.pagerduty.apiBase);
+            applyOauth(config.pagerduty.oauth, c.get("oauth"));
         }
         if (map.get("opsgenie") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
@@ -192,16 +215,19 @@ public final class ConfigLoader {
             config.jira.baseUrl = str(c.get("baseUrl"), config.jira.baseUrl);
             config.jira.email = str(c.get("email"), config.jira.email);
             config.jira.apiToken = str(c.get("apiToken"), config.jira.apiToken);
+            applyOauth(config.jira.oauth, c.get("oauth"));
         }
         if (map.get("zendesk") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
             config.zendesk.subdomain = str(c.get("subdomain"), config.zendesk.subdomain);
             config.zendesk.email = str(c.get("email"), config.zendesk.email);
             config.zendesk.apiToken = str(c.get("apiToken"), config.zendesk.apiToken);
+            applyOauth(config.zendesk.oauth, c.get("oauth"));
         }
         if (map.get("slack") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
             config.slack.botToken = str(c.get("botToken"), config.slack.botToken);
+            applyOauth(config.slack.oauth, c.get("oauth"));
         }
         if (map.get("confluence") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
@@ -209,6 +235,7 @@ public final class ConfigLoader {
             config.confluence.email = str(c.get("email"), config.confluence.email);
             config.confluence.apiToken = str(c.get("apiToken"), config.confluence.apiToken);
             config.confluence.spaceKey = str(c.get("spaceKey"), config.confluence.spaceKey);
+            applyOauth(config.confluence.oauth, c.get("oauth"));
         }
         if (map.get("servicenow") instanceof Map<?, ?> m) {
             Map<String, Object> c = (Map<String, Object>) m;
@@ -255,6 +282,139 @@ public final class ConfigLoader {
             source.defaultQuery = str(c.get("defaultQuery"), source.defaultQuery);
             config.metricsSources.add(source);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void applyChangeYaml(AppConfig config, Map<String, Object> map) {
+        if (map.get("kubernetes") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.kubernetes.kubeconfig = str(c.get("kubeconfig"), config.kubernetes.kubeconfig);
+            config.kubernetes.server = str(c.get("server"), config.kubernetes.server);
+            config.kubernetes.token = str(c.get("token"), config.kubernetes.token);
+            config.kubernetes.namespace = str(c.get("namespace"), config.kubernetes.namespace);
+            config.kubernetes.insecureSkipTlsVerify = bool(c.get("insecureSkipTlsVerify"), config.kubernetes.insecureSkipTlsVerify);
+        }
+        if (map.get("github") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.github.token = str(c.get("token"), config.github.token);
+            config.github.owner = str(c.get("owner"), config.github.owner);
+            config.github.repo = str(c.get("repo"), config.github.repo);
+            config.github.apiBase = str(c.get("apiBase"), config.github.apiBase);
+            if (c.get("repos") instanceof List<?> repos) {
+                config.github.repos = new ArrayList<>();
+                for (Object repo : repos) {
+                    config.github.repos.add(String.valueOf(repo));
+                }
+            }
+        }
+        if (map.get("argocd") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.argocd.url = str(c.get("url"), config.argocd.url);
+            config.argocd.token = str(c.get("token"), config.argocd.token);
+        }
+        if (map.get("cloudtrail") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.cloudtrail.region = str(c.get("region"), config.cloudtrail.region);
+            config.cloudtrail.accessKey = str(c.get("accessKey"), config.cloudtrail.accessKey);
+            config.cloudtrail.secretKey = str(c.get("secretKey"), config.cloudtrail.secretKey);
+            config.cloudtrail.sessionToken = str(c.get("sessionToken"), config.cloudtrail.sessionToken);
+        }
+        if (map.get("azureActivity") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.azureActivity.subscriptionId = str(c.get("subscriptionId"), config.azureActivity.subscriptionId);
+            config.azureActivity.accessToken = str(c.get("accessToken"), config.azureActivity.accessToken);
+        }
+        if (map.get("tempo") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.tempo.url = str(c.get("url"), config.tempo.url);
+            config.tempo.token = str(c.get("token"), config.tempo.token);
+            config.tempo.tenant = str(c.get("tenant"), config.tempo.tenant);
+            config.tempo.tenantHeader = str(c.get("tenantHeader"), config.tempo.tenantHeader);
+        }
+        if (map.get("jaeger") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.jaeger.url = str(c.get("url"), config.jaeger.url);
+            config.jaeger.token = str(c.get("token"), config.jaeger.token);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void applySecurityYaml(AppConfig config, Map<String, Object> map) {
+        if (!(map.get("security") instanceof Map<?, ?> security)) {
+            return;
+        }
+        Map<String, Object> root = (Map<String, Object>) security;
+        if (root.get("oidc") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.security.oidc.enabled = bool(c.get("enabled"), config.security.oidc.enabled);
+            config.security.oidc.issuer = str(c.get("issuer"), config.security.oidc.issuer);
+            config.security.oidc.audience = str(c.get("audience"), config.security.oidc.audience);
+            config.security.oidc.jwksUri = str(c.get("jwksUri"), config.security.oidc.jwksUri);
+            config.security.oidc.groupsClaim = str(c.get("groupsClaim"), config.security.oidc.groupsClaim);
+            if (c.get("teamMapping") instanceof Map<?, ?> mapping) {
+                mapping.forEach((k, v) -> config.security.oidc.teamMapping.put(String.valueOf(k), String.valueOf(v)));
+            }
+            if (c.get("adminGroups") instanceof List<?> groups) {
+                config.security.oidc.adminGroups = new ArrayList<>();
+                for (Object group : groups) {
+                    config.security.oidc.adminGroups.add(String.valueOf(group));
+                }
+            }
+        }
+        if (root.get("pii") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            if (c.get("enabled") != null) {
+                config.security.pii.enabled = bool(c.get("enabled"), true);
+            }
+            config.security.pii.redactIps = bool(c.get("redactIps"), config.security.pii.redactIps);
+            if (c.get("extraPatterns") instanceof List<?> patterns) {
+                config.security.pii.extraPatterns = new ArrayList<>();
+                for (Object pattern : patterns) {
+                    config.security.pii.extraPatterns.add(String.valueOf(pattern));
+                }
+            }
+        }
+        if (root.get("audit") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.security.audit.enabled = bool(c.get("enabled"), config.security.audit.enabled);
+            config.security.audit.storage = str(c.get("storage"), config.security.audit.storage);
+            config.security.audit.sqlitePath = str(c.get("sqlitePath"), config.security.audit.sqlitePath);
+            config.security.audit.jsonlPath = str(c.get("jsonlPath"), config.security.audit.jsonlPath);
+            if (c.get("postgres") instanceof Map<?, ?> postgres) {
+                Map<String, Object> p = (Map<String, Object>) postgres;
+                config.security.audit.postgresUrl = str(p.get("url"), config.security.audit.postgresUrl);
+                config.security.audit.postgresUser = str(p.get("user"), config.security.audit.postgresUser);
+                config.security.audit.postgresPassword = str(p.get("password"), config.security.audit.postgresPassword);
+            }
+        }
+        if (root.get("approvals") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.security.approvals.required = bool(c.get("required"), config.security.approvals.required);
+            config.security.approvals.allowSelfApprove = bool(c.get("allowSelfApprove"), config.security.approvals.allowSelfApprove);
+            config.security.approvals.expiryMinutes = integer(c.get("expiryMinutes"), config.security.approvals.expiryMinutes);
+        }
+        if (root.get("oauth") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.security.oauth.tokenKey = str(c.get("tokenKey"), config.security.oauth.tokenKey);
+            config.security.oauth.store = str(c.get("store"), config.security.oauth.store);
+        }
+        if (root.get("kb") instanceof Map<?, ?> m) {
+            Map<String, Object> c = (Map<String, Object>) m;
+            config.security.kb.enforce = bool(c.get("enforce"), config.security.kb.enforce);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void applyOauth(AppConfig.OAuthApp oauth, Object raw) {
+        if (!(raw instanceof Map<?, ?> m) || oauth == null) {
+            return;
+        }
+        Map<String, Object> c = (Map<String, Object>) m;
+        oauth.clientId = str(c.get("clientId"), oauth.clientId);
+        oauth.clientSecret = str(c.get("clientSecret"), oauth.clientSecret);
+        oauth.refreshToken = str(c.get("refreshToken"), oauth.refreshToken);
+        oauth.accessToken = str(c.get("accessToken"), oauth.accessToken);
+        oauth.tokenUrl = str(c.get("tokenUrl"), oauth.tokenUrl);
     }
 
     @SuppressWarnings("unchecked")
@@ -319,6 +479,8 @@ public final class ConfigLoader {
         overlay(env("AWS_ACCESS_KEY_ID"), v -> config.kb.bedrock.accessKey = v);
         overlay(env("AWS_SECRET_ACCESS_KEY"), v -> config.kb.bedrock.secretKey = v);
         overlay(env("AWS_SESSION_TOKEN"), v -> config.kb.bedrock.sessionToken = v);
+        overlay(env("CLOUDTRAIL_ACCESS_KEY"), v -> config.cloudtrail.accessKey = v);
+        overlay(env("CLOUDTRAIL_SECRET_KEY"), v -> config.cloudtrail.secretKey = v);
         overlay(env("BEDROCK_EMBEDDING_MODEL"), v -> config.kb.bedrock.model = v);
         overlay(env("GEMINI_API_KEY"), v -> config.kb.gemini.apiKey = v);
         overlay(env("GEMINI_EMBEDDING_MODEL"), v -> config.kb.gemini.model = v);
@@ -348,6 +510,58 @@ public final class ConfigLoader {
         overlay(env("SERVICENOW_USER"), v -> config.servicenow.user = v);
         overlay(env("SERVICENOW_PASSWORD"), v -> config.servicenow.password = v);
         overlay(env("ONCALL_LENS_REPORT_TEMPLATES_DIR"), v -> config.report.templatesDir = v);
+        overlay(env("KUBECONFIG"), v -> config.kubernetes.kubeconfig = v);
+        overlay(env("ONCALL_LENS_KUBECONFIG"), v -> config.kubernetes.kubeconfig = v);
+        overlay(env("KUBERNETES_SERVER"), v -> config.kubernetes.server = v);
+        overlay(env("KUBERNETES_TOKEN"), v -> config.kubernetes.token = v);
+        overlay(env("KUBERNETES_NAMESPACE"), v -> config.kubernetes.namespace = v);
+        overlay(env("GITHUB_TOKEN"), v -> config.github.token = v);
+        overlay(env("GITHUB_OWNER"), v -> config.github.owner = v);
+        overlay(env("GITHUB_REPO"), v -> config.github.repo = v);
+        overlay(env("GITHUB_API_BASE"), v -> config.github.apiBase = v);
+        overlay(env("ARGOCD_URL"), v -> config.argocd.url = v);
+        overlay(env("ARGOCD_TOKEN"), v -> config.argocd.token = v);
+        overlay(env("CLOUDTRAIL_REGION"), v -> config.cloudtrail.region = v);
+        overlay(env("AWS_ACCESS_KEY_ID"), v -> {
+            if (!AppConfig.notBlank(config.cloudtrail.accessKey)) {
+                config.cloudtrail.accessKey = v;
+            }
+            config.kb.bedrock.accessKey = v;
+        });
+        overlay(env("AWS_SECRET_ACCESS_KEY"), v -> {
+            if (!AppConfig.notBlank(config.cloudtrail.secretKey)) {
+                config.cloudtrail.secretKey = v;
+            }
+            config.kb.bedrock.secretKey = v;
+        });
+        overlay(env("AWS_SESSION_TOKEN"), v -> {
+            if (!AppConfig.notBlank(config.cloudtrail.sessionToken)) {
+                config.cloudtrail.sessionToken = v;
+            }
+            config.kb.bedrock.sessionToken = v;
+        });
+        overlay(env("AWS_REGION"), v -> {
+            config.cloudtrail.region = v;
+            config.kb.bedrock.region = v;
+        });
+        overlay(env("AZURE_SUBSCRIPTION_ID"), v -> config.azureActivity.subscriptionId = v);
+        overlay(env("AZURE_ACCESS_TOKEN"), v -> config.azureActivity.accessToken = v);
+        overlay(env("TEMPO_URL"), v -> config.tempo.url = v);
+        overlay(env("TEMPO_TOKEN"), v -> config.tempo.token = v);
+        overlay(env("TEMPO_TENANT"), v -> config.tempo.tenant = v);
+        overlay(env("JAEGER_URL"), v -> config.jaeger.url = v);
+        overlay(env("JAEGER_TOKEN"), v -> config.jaeger.token = v);
+        overlay(env("ONCALL_LENS_OIDC_ISSUER"), v -> {
+            config.security.oidc.issuer = v;
+            config.security.oidc.enabled = true;
+        });
+        overlay(env("ONCALL_LENS_OIDC_AUDIENCE"), v -> config.security.oidc.audience = v);
+        overlay(env("ONCALL_LENS_OIDC_JWKS_URI"), v -> config.security.oidc.jwksUri = v);
+        overlay(env("ONCALL_LENS_TOKEN_KEY"), v -> config.security.oauth.tokenKey = v);
+        overlay(env("ONCALL_LENS_AUDIT_JSONL"), v -> config.security.audit.jsonlPath = v);
+        if (truthy(env("ONCALL_LENS_OIDC_ENABLED"))) {
+            config.security.oidc.enabled = true;
+        }
         addEnvSource(config, "prometheus", "prometheus", env("PROMETHEUS_URL"), env("PROMETHEUS_TOKEN"),
                 env("PROMETHEUS_USER"), env("PROMETHEUS_PASSWORD"), env("PROMETHEUS_TENANT"));
         addEnvSource(config, "thanos", "thanos", env("THANOS_URL"), env("THANOS_TOKEN"),
@@ -428,6 +642,27 @@ public final class ConfigLoader {
         redactor.remember(config.confluence.apiToken);
         redactor.remember(config.servicenow.token);
         redactor.remember(config.servicenow.password);
+        redactor.remember(config.kubernetes.token);
+        redactor.remember(config.github.token);
+        redactor.remember(config.argocd.token);
+        redactor.remember(config.cloudtrail.accessKey);
+        redactor.remember(config.cloudtrail.secretKey);
+        redactor.remember(config.cloudtrail.sessionToken);
+        redactor.remember(config.azureActivity.accessToken);
+        redactor.remember(config.tempo.token);
+        redactor.remember(config.jaeger.token);
+        redactor.remember(config.security.oauth.tokenKey);
+        redactor.remember(config.pagerduty.oauth.clientSecret);
+        redactor.remember(config.pagerduty.oauth.refreshToken);
+        redactor.remember(config.jira.oauth.clientSecret);
+        redactor.remember(config.jira.oauth.refreshToken);
+        redactor.remember(config.zendesk.oauth.clientSecret);
+        redactor.remember(config.zendesk.oauth.refreshToken);
+        redactor.remember(config.slack.oauth.clientSecret);
+        redactor.remember(config.slack.oauth.refreshToken);
+        redactor.remember(config.confluence.oauth.clientSecret);
+        redactor.remember(config.confluence.oauth.refreshToken);
+        redactor.remember(config.security.audit.postgresPassword);
         redactor.remember(config.kb.openaiApiKey);
         redactor.remember(config.kb.postgresPassword);
         redactor.remember(config.kb.azureOpenai.apiKey);

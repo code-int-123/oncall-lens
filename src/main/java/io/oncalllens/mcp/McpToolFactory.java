@@ -1,10 +1,14 @@
 package io.oncalllens.mcp;
 
 import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import io.oncalllens.config.AppConfig;
 import io.oncalllens.json.Jsons;
+import io.oncalllens.security.AuthContext;
+import io.oncalllens.security.Principal;
 import io.oncalllens.security.SecretRedactor;
+import io.oncalllens.security.SecurityRuntime;
 import io.oncalllens.tools.OpsFacade;
 
 import java.util.ArrayList;
@@ -17,11 +21,20 @@ public final class McpToolFactory {
     private final OpsFacade facade;
     private final AppConfig config;
     private final SecretRedactor redactor;
+    private final SecurityRuntime security;
 
     public McpToolFactory(OpsFacade facade, AppConfig config, SecretRedactor redactor) {
+        this(facade, config, redactor, null);
+    }
+
+    public McpToolFactory(OpsFacade facade, AppConfig config, SecretRedactor redactor, SecurityRuntime security) {
         this.facade = facade;
         this.config = config;
         this.redactor = redactor;
+        this.security = security;
+        if (security != null) {
+            security.bind(facade);
+        }
     }
 
     public List<McpServerFeatures.SyncToolSpecification> tools() {
@@ -170,6 +183,36 @@ public final class McpToolFactory {
                 ), List.of()),
                 args -> facade.generateIncidentReport(str(args, "incidentId"), str(args, "service"),
                         integer(args, "windowMinutes"), str(args, "channel"), str(args, "format"))));
+        tools.add(read("list_change_sources",
+                "List configured change and trace sources such as Kubernetes, GitHub, Argo CD, CloudTrail, Azure Activity Log, Tempo, or Jaeger.",
+                ToolSchemas.empty(),
+                args -> facade.listChangeSources()));
+        tools.add(read("what_changed",
+                "Return a merged change and trace timeline for one or more services in a time window.",
+                ToolSchemas.object(Map.of(
+                        "service", ToolSchemas.string("Service name"),
+                        "services", ToolSchemas.string("Comma-separated service names"),
+                        "windowMinutes", ToolSchemas.integer("Lookback window in minutes (default 180)"),
+                        "start", ToolSchemas.string("Window start, ISO-8601"),
+                        "end", ToolSchemas.string("Window end, ISO-8601")
+                ), List.of()),
+                args -> facade.whatChanged(services(args), integer(args, "windowMinutes"), str(args, "start"), str(args, "end"))));
+        tools.add(read("search_traces",
+                "Search Grafana Tempo with TraceQL or Jaeger by service. Demo mode returns invented traces.",
+                ToolSchemas.object(Map.of(
+                        "service", ToolSchemas.string("Service name"),
+                        "query", ToolSchemas.string("TraceQL query or Jaeger service name"),
+                        "windowMinutes", ToolSchemas.integer("Lookback window in minutes (default 60)"),
+                        "limit", ToolSchemas.integer("Max traces")
+                ), List.of()),
+                args -> facade.searchTraces(str(args, "service"), str(args, "query"),
+                        integer(args, "windowMinutes"), integer(args, "limit"))));
+        tools.add(read("get_trace",
+                "Fetch a trace by id from Tempo, Jaeger, or demo data.",
+                ToolSchemas.object(Map.of(
+                        "traceId", ToolSchemas.string("Trace id")
+                ), List.of("traceId")),
+                args -> facade.getTrace(str(args, "traceId"))));
         tools.add(read("suggest_root_causes",
                 "Rank root-cause hypotheses for an incident or service. Each hypothesis includes confidence, evidence, cited runbooks or postmortems, and next checks. Never claims certainty.",
                 ToolSchemas.object(Map.of(
@@ -218,6 +261,21 @@ public final class McpToolFactory {
                     args -> facade.publishIncidentReport(str(args, "incidentId"), str(args, "service"),
                             integer(args, "windowMinutes"), str(args, "channel"), str(args, "format"),
                             str(args, "destination"), str(args, "target"))));
+            tools.add(read("list_pending_actions",
+                    "List write actions waiting for human approval.",
+                    ToolSchemas.empty(),
+                    args -> Map.of("pending", security == null ? List.of() : security.approvals.listPending())));
+            tools.add(write("approve_action",
+                    "WRITE: Approve a pending write action by id. The approver must be a different user unless self-approval is configured.",
+                    ToolSchemas.object(Map.of(
+                            "id", ToolSchemas.string("Pending action id")
+                    ), List.of("id")),
+                    args -> {
+                        if (security == null) {
+                            return facade.executeWrite("acknowledge_alert", args);
+                        }
+                        return security.approvals.approve(str(args, "id"), AuthContext.current());
+                    }));
         }
         return tools;
     }
@@ -245,20 +303,73 @@ public final class McpToolFactory {
         return McpServerFeatures.SyncToolSpecification.builder()
                 .tool(tool)
                 .callHandler((exchange, request) -> {
+                    Principal principal = principal(exchange);
+                    AuthContext.set(principal);
+                    Map<String, Object> args = request.arguments() == null ? Map.of() : request.arguments();
                     try {
-                        Map<String, Object> args = request.arguments() == null ? Map.of() : request.arguments();
-                        Object result = handler.apply(args);
+                        Object result;
+                        if (!readOnly && !"approve_action".equals(name) && security != null && security.approvals.required()) {
+                            result = security.approvals.preview(name, args, principal);
+                        } else {
+                            result = handler.apply(args);
+                        }
+                        String body = Jsons.pretty(result);
+                        if (security != null) {
+                            body = security.pii.redact(body);
+                            security.audit.record(principal, name, args, "ok", "");
+                        } else {
+                            body = redactor.redact(body);
+                        }
                         return McpSchema.CallToolResult.builder()
-                                .addTextContent(Jsons.pretty(result))
+                                .addTextContent(body)
                                 .build();
                     } catch (Exception e) {
+                        String message = e.getMessage() == null ? e.toString() : e.getMessage();
+                        if (security != null) {
+                            message = security.pii.redact(message);
+                            security.audit.record(principal, name, args, "error", message);
+                        } else {
+                            message = redactor.redact(message);
+                        }
                         return McpSchema.CallToolResult.builder()
                                 .isError(true)
-                                .addTextContent(redactor.redact(e.getMessage() == null ? e.toString() : e.getMessage()))
+                                .addTextContent(message)
                                 .build();
+                    } finally {
+                        AuthContext.clear();
                     }
                 })
                 .build();
+    }
+
+    private Principal principal(McpSyncServerExchange exchange) {
+        if (exchange != null && exchange.transportContext() != null) {
+            Object value = exchange.transportContext().get("principal");
+            if (value instanceof Principal principal) {
+                return principal;
+            }
+        }
+        if (security != null && security.httpMode) {
+            return Principal.anonymousHttp();
+        }
+        return Principal.localUser();
+    }
+
+    static List<String> services(Map<String, Object> args) {
+        List<String> out = new ArrayList<>();
+        String service = str(args, "service");
+        if (service != null && !service.isBlank()) {
+            out.add(service);
+        }
+        String services = str(args, "services");
+        if (services != null && !services.isBlank()) {
+            for (String part : services.split(",")) {
+                if (!part.isBlank()) {
+                    out.add(part.trim());
+                }
+            }
+        }
+        return out;
     }
 
     static String str(Map<String, Object> args, String key) {

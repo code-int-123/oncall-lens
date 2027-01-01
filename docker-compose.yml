@@ -1,7 +1,7 @@
 services:
   oncall-lens:
     build: .
-    image: oncall-lens:0.2.0
+    image: oncall-lens:0.3.0
     environment:
       ONCALL_LENS_DEMO: "true"
       ONCALL_LENS_TRANSPORT: http

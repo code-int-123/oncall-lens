@@ -75,7 +75,7 @@ public final class KnowledgeBase implements AutoCloseable {
                 float[] vector = vectors.get(j);
                 dimension = vector.length;
                 store.upsert(item.doc().id(), item.doc().title(), item.doc().source(), item.doc().path(),
-                        item.text(), vector);
+                        item.text(), vector, teamsOf(item.doc()));
                 chunks++;
             }
         }
@@ -91,7 +91,24 @@ public final class KnowledgeBase implements AutoCloseable {
         if (store.size() == 0 || !store.matches(embeddings)) {
             ingest();
         }
-        return store.search(embeddings.embedQuery(query == null ? "" : query), query, limit <= 0 ? 5 : limit);
+        io.oncalllens.security.Principal principal = io.oncalllens.security.AuthContext.current();
+        boolean enforce = config.security.kb.enforce && principal != null && !principal.local();
+        return store.search(embeddings.embedQuery(query == null ? "" : query), query, limit <= 0 ? 5 : limit,
+                enforce ? principal.teamSet() : null, !enforce || principal.admin());
+    }
+
+    private String teamsOf(KbDocument doc) {
+        java.util.LinkedHashSet<String> teams = new java.util.LinkedHashSet<>();
+        if (doc.allowedTeams() != null) {
+            teams.addAll(doc.allowedTeams());
+        }
+        if (teams.isEmpty() && doc.source() != null && config.kb.spaceTeams.containsKey(doc.source())) {
+            teams.addAll(config.kb.spaceTeams.get(doc.source()));
+        }
+        if (teams.isEmpty() && config.kb.defaultAllowedTeams != null) {
+            teams.addAll(config.kb.defaultAllowedTeams);
+        }
+        return String.join(",", teams);
     }
 
     @Override

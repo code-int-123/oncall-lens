@@ -1,5 +1,6 @@
 package io.oncalllens;
 
+import io.oncalllens.change.ChangeRegistry;
 import io.oncalllens.config.AppConfig;
 import io.oncalllens.config.ConfigLoader;
 import io.oncalllens.connector.ConnectorRegistry;
@@ -12,6 +13,7 @@ import io.oncalllens.metrics.MetricsRegistry;
 import io.oncalllens.mcp.McpServers;
 import io.oncalllens.mcp.McpToolFactory;
 import io.oncalllens.security.SecretRedactor;
+import io.oncalllens.security.SecurityRuntime;
 import io.oncalllens.tools.OpsFacade;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +21,9 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public final class OncallLensApplication {
     private static final Logger log = LoggerFactory.getLogger(OncallLensApplication.class);
@@ -36,38 +41,62 @@ public final class OncallLensApplication {
             config.transport = cli.transport;
         }
         Files.createDirectories(config.dataDir);
+        boolean httpMode = "http".equalsIgnoreCase(config.transport) || "streamable-http".equalsIgnoreCase(config.transport);
+        if (!httpMode && !config.security.approvals.allowSelfApprove) {
+            config.security.approvals.allowSelfApprove = true;
+        }
 
         JsonHttp http = new JsonHttp(new JdkHttpTransport(redactor), redactor);
-        ConnectorRegistry registry = new ConnectorRegistry(config, http, Clock.systemUTC());
-        EmbeddingProvider embeddings = EmbeddingProviders.create(config, http);
-        try (KnowledgeBase kb = new KnowledgeBase(config, registry, embeddings)) {
-            if (cli.ingest || (config.kb.ingestOnStart && kb.size() == 0)) {
-                kb.ingest();
+        try (SecurityRuntime security = new SecurityRuntime(config, http, redactor, httpMode)) {
+            try {
+                security.oauth.refreshAll();
+            } catch (RuntimeException e) {
+                log.warn("OAuth refresh skipped: {}", redactor.redact(e.getMessage()));
             }
-            if (cli.ingest && cli.exitAfterIngest) {
-                log.info("Knowledge base ingest complete ({} chunks)", kb.size());
-                return;
-            }
-            MetricsRegistry metrics = new MetricsRegistry(config, http, Clock.systemUTC());
-            OpsFacade facade = new OpsFacade(config, registry, kb, metrics);
-            McpToolFactory tools = new McpToolFactory(facade, config, redactor);
-            log.info("Starting oncall-lens {} transport={} demo={} writesEnabled={} embeddings={}",
-                    Version.VALUE,
-                    config.transport, config.demo, config.writesEnabled, embeddings.name());
-            if ("http".equalsIgnoreCase(config.transport) || "streamable-http".equalsIgnoreCase(config.transport)) {
-                McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools);
-                log.info("Streamable HTTP listening on http://{}:{}/mcp", config.httpHost, httpServer.port());
-                httpServer.jetty().join();
-            } else {
-                McpServers.startStdio(tools);
-                Thread.currentThread().join();
+            ConnectorRegistry registry = new ConnectorRegistry(config, http, Clock.systemUTC());
+            EmbeddingProvider embeddings = EmbeddingProviders.create(config, http);
+            try (KnowledgeBase kb = new KnowledgeBase(config, registry, embeddings)) {
+                if (cli.ingest || (config.kb.ingestOnStart && kb.size() == 0)) {
+                    kb.ingest();
+                }
+                if (cli.ingest && cli.exitAfterIngest) {
+                    log.info("Knowledge base ingest complete ({} chunks)", kb.size());
+                    return;
+                }
+                MetricsRegistry metrics = new MetricsRegistry(config, http, Clock.systemUTC());
+                ChangeRegistry changes = new ChangeRegistry(config, http, Clock.systemUTC(), redactor);
+                OpsFacade facade = new OpsFacade(config, registry, kb, metrics, changes);
+                McpToolFactory tools = new McpToolFactory(facade, config, redactor, security);
+                ScheduledExecutorService refresher = Executors.newSingleThreadScheduledExecutor(r -> {
+                    Thread thread = new Thread(r, "oauth-refresh");
+                    thread.setDaemon(true);
+                    return thread;
+                });
+                refresher.scheduleAtFixedRate(() -> {
+                    try {
+                        security.oauth.refreshAll();
+                    } catch (RuntimeException e) {
+                        log.warn("OAuth refresh failed: {}", redactor.redact(e.getMessage()));
+                    }
+                }, 30, 30, TimeUnit.MINUTES);
+                log.info("Starting oncall-lens {} transport={} demo={} writesEnabled={} embeddings={}",
+                        Version.VALUE,
+                        config.transport, config.demo, config.writesEnabled, embeddings.name());
+                if (httpMode) {
+                    McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools, security);
+                    log.info("Streamable HTTP listening on http://{}:{}/mcp", config.httpHost, httpServer.port());
+                    httpServer.jetty().join();
+                } else {
+                    McpServers.startStdio(tools);
+                    Thread.currentThread().join();
+                }
             }
         }
     }
 
     private static void printHelp() {
         System.err.println("""
-                oncall-lens 0.2.0
+                oncall-lens 0.3.0
                 Usage: java -jar oncall-lens.jar [options]
                   --demo                 Use invented sample data (no vendor accounts)
                   --transport stdio|http MCP transport (default stdio)

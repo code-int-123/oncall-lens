@@ -2,6 +2,10 @@ package io.oncalllens.tools;
 
 import io.oncalllens.analysis.CorrelationService;
 import io.oncalllens.analysis.RootCauseAnalyzer;
+import io.oncalllens.change.ChangeModels.TraceDetail;
+import io.oncalllens.change.ChangeModels.WhatChangedReport;
+import io.oncalllens.change.ChangeRegistry;
+import io.oncalllens.change.WhatChangedService;
 import io.oncalllens.config.AppConfig;
 import io.oncalllens.connector.Capability;
 import io.oncalllens.connector.ConnectorRegistry;
@@ -41,20 +45,29 @@ public final class OpsFacade {
     private final RootCauseAnalyzer analyzer;
     private final IncidentReportAssembler reports;
     private final ReportRenderer renderer;
+    private final ChangeRegistry changeRegistry;
+    private final WhatChangedService whatChanged;
 
     public OpsFacade(AppConfig config, ConnectorRegistry registry, KnowledgeBase knowledgeBase) {
         this(config, registry, knowledgeBase, new MetricsRegistry(config, null, java.time.Clock.systemUTC()));
     }
 
     public OpsFacade(AppConfig config, ConnectorRegistry registry, KnowledgeBase knowledgeBase, MetricsRegistry metrics) {
+        this(config, registry, knowledgeBase, metrics, new ChangeRegistry(config, null, java.time.Clock.systemUTC()));
+    }
+
+    public OpsFacade(AppConfig config, ConnectorRegistry registry, KnowledgeBase knowledgeBase, MetricsRegistry metrics,
+                     ChangeRegistry changeRegistry) {
         this.config = config;
         this.registry = registry;
         this.knowledgeBase = knowledgeBase;
         this.metrics = metrics;
-        this.correlation = new CorrelationService(registry);
+        this.changeRegistry = changeRegistry;
+        this.correlation = new CorrelationService(registry, changeRegistry);
         this.analyzer = new RootCauseAnalyzer(knowledgeBase);
         this.reports = new IncidentReportAssembler(registry, metrics, analyzer, correlation::correlate);
         this.renderer = new ReportRenderer(config);
+        this.whatChanged = new WhatChangedService(changeRegistry, registry);
     }
 
     public Map<String, Object> listConnectors() {
@@ -346,6 +359,59 @@ public final class OpsFacade {
         return Map.of("ok", true, "action", "comment_on_ticket", "provider", provider, "ticketId", ticketId, "write", true);
     }
 
+    public Map<String, Object> listChangeSources() {
+        return Map.of("demo", config.demo, "sources", changeRegistry.statuses());
+    }
+
+    public Map<String, Object> whatChanged(List<String> services, Integer windowMinutes, String start, String end) {
+        Instant until = parseTime(end);
+        Instant since = parseTime(start);
+        if (until == null) {
+            until = Instant.now();
+        }
+        if (since == null) {
+            since = until.minusSeconds((windowMinutes == null ? 180 : windowMinutes) * 60L);
+        }
+        WhatChangedReport report = whatChanged.query(services, since, until);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("services", report.services());
+        out.put("windowStart", report.windowStart().toString());
+        out.put("windowEnd", report.windowEnd().toString());
+        out.put("changes", report.changes());
+        out.put("traces", report.traces());
+        out.put("errors", report.errors());
+        return out;
+    }
+
+    public Map<String, Object> searchTraces(String service, String query, Integer windowMinutes, Integer limit) {
+        Instant until = Instant.now();
+        Instant since = until.minusSeconds((windowMinutes == null ? 60 : windowMinutes) * 60L);
+        List<String> errors = new ArrayList<>();
+        return result("traces", changeRegistry.traces(service, query, since, until, limit == null ? 20 : limit, errors), errors);
+    }
+
+    public Map<String, Object> getTrace(String traceId) {
+        List<String> errors = new ArrayList<>();
+        Optional<TraceDetail> found = changeRegistry.trace(traceId, errors);
+        if (found.isEmpty()) {
+            return Map.of("found", false, "traceId", traceId, "errors", errors);
+        }
+        return Map.of("found", true, "trace", found.get(), "errors", errors);
+    }
+
+    public Map<String, Object> executeWrite(String tool, Map<String, Object> params) {
+        Map<String, Object> args = params == null ? Map.of() : params;
+        return switch (tool) {
+            case "acknowledge_alert" -> acknowledgeAlert(str(args, "provider"), str(args, "alertId"));
+            case "add_incident_note" -> addIncidentNote(str(args, "provider"), str(args, "incidentId"), str(args, "note"));
+            case "comment_on_ticket" -> commentOnTicket(str(args, "provider"), str(args, "ticketId"), str(args, "comment"));
+            case "publish_incident_report" -> publishIncidentReport(str(args, "incidentId"), str(args, "service"),
+                    integer(args, "windowMinutes"), str(args, "channel"), str(args, "format"),
+                    str(args, "destination"), str(args, "target"));
+            default -> throw new IllegalArgumentException("Unknown write tool: " + tool);
+        };
+    }
+
     public List<ChangeEvent> recentChanges(String service, Integer windowMinutes) {
         Instant until = Instant.now();
         Instant since = until.minusSeconds((windowMinutes == null ? 180 : windowMinutes) * 60L);
@@ -354,7 +420,26 @@ public final class OpsFacade {
         for (OpsConnector connector : registry.with(Capability.CHANGES)) {
             changes.addAll(connector.recentChanges(query));
         }
+        changeRegistry.changes(service, since, until, new ArrayList<>())
+                .forEach(record -> changes.add(io.oncalllens.change.ChangeSupport.toEvent(record)));
         return changes;
+    }
+
+    private static String str(Map<String, Object> args, String key) {
+        Object value = args.get(key);
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private static Integer integer(Map<String, Object> args, String key) {
+        Object value = args.get(key);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number n) {
+            return n.intValue();
+        }
+        String s = String.valueOf(value);
+        return s.isBlank() ? null : Integer.parseInt(s);
     }
 
     private void requireWrites() {

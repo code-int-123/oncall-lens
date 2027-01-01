@@ -97,7 +97,22 @@ public final class Models {
 
     public record ConnectorStatus(String id, String displayName, boolean enabled, List<String> capabilities, String detail) {}
 
-    public record KbDocument(String id, String source, String title, String path, String text) {}
+    public record KbDocument(String id, String source, String title, String path, String text, List<String> allowedTeams) {
+        public KbDocument(String id, String source, String title, String path, String text) {
+            this(id, source, title, path, text, List.of());
+        }
+    }
+
+    public record TraceEvent(
+            String traceId,
+            String provider,
+            String service,
+            String name,
+            Instant startedAt,
+            long durationMs,
+            boolean error,
+            String ref
+    ) {}
 
     public record KbHit(
             String documentId,
@@ -141,7 +156,27 @@ public final class Models {
             List<ChangeEvent> changes,
             List<Ticket> tickets,
             List<ChatMessage> chat,
+            List<TraceEvent> traces,
             List<String> connectorErrors,
             String summary
-    ) {}
+    ) {
+        public CorrelationReport(
+                String service,
+                Instant windowStart,
+                Instant windowEnd,
+                List<Alert> alerts,
+                List<Incident> incidents,
+                List<ErrorIssue> errors,
+                List<LogLine> logs,
+                List<MetricSnapshot> metrics,
+                List<ChangeEvent> changes,
+                List<Ticket> tickets,
+                List<ChatMessage> chat,
+                List<String> connectorErrors,
+                String summary
+        ) {
+            this(service, windowStart, windowEnd, alerts, incidents, errors, logs, metrics, changes, tickets, chat,
+                    List.of(), connectorErrors, summary);
+        }
+    }
 }

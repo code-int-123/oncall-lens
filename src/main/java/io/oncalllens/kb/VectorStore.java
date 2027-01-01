@@ -9,9 +9,18 @@ public interface VectorStore extends AutoCloseable {
 
     void upsert(String documentId, String title, String source, String path, String excerpt, float[] embedding);
 
+    default void upsert(String documentId, String title, String source, String path, String excerpt, float[] embedding,
+                        String allowedTeams) {
+        upsert(documentId, title, source, path, excerpt, embedding);
+    }
+
     int size();
 
     List<KbHit> search(float[] query, String queryText, int limit);
+
+    default List<KbHit> search(float[] query, String queryText, int limit, java.util.Set<String> teams, boolean admin) {
+        return search(query, queryText, limit);
+    }
 
     IndexMeta meta();
 

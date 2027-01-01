@@ -34,8 +34,8 @@ The Compose file starts demo mode on Streamable HTTP at `http://127.0.0.1:8080/m
 stdio demo in Docker:
 
 ```bash
-docker build -t oncall-lens:0.2.0 .
-docker run --rm -i oncall-lens:0.2.0 --demo
+docker build -t oncall-lens:0.3.0 .
+docker run --rm -i oncall-lens:0.3.0 --demo
 ```
 
 ### Jar
@@ -69,7 +69,7 @@ npx @modelcontextprotocol/inspector --cli \
   --tool-args-json '{"incidentId":"INC-4821","service":"checkout-api","channel":"inc-4821","format":"markdown"}'
 ```
 
-The sample incident is a checkout-api latency spike after a deploy that reduced the Redis pool size. Demo runbooks and postmortems live in `demo/kb/`. A recording script is in [docs/demo-recording.md](docs/demo-recording.md). A demo-mode incident report is in [docs/sample-incident-report.md](docs/sample-incident-report.md).
+The sample incident is a checkout-api latency spike after a deploy that reduced the Redis pool size. Demo runbooks and postmortems live in `demo/kb/`. A recording script is in [docs/demo-recording.md](docs/demo-recording.md). A demo-mode incident report is in [docs/sample-incident-report.md](docs/sample-incident-report.md). Change and trace sources are documented in [docs/change-data.md](docs/change-data.md). Shared HTTP security is documented in [docs/security.md](docs/security.md).
 
 ## Build and run
 
@@ -237,6 +237,14 @@ Configure any number of sources under `metrics.sources`. MCP tools take the sour
 
 Template variables are documented in [docs/report-templates.md](docs/report-templates.md).
 
+### Change and trace data
+
+Kubernetes, GitHub, Argo CD, CloudTrail, Azure Activity Log, Tempo, and Jaeger are documented in [docs/change-data.md](docs/change-data.md). A read-only Kubernetes RBAC manifest is in [docs/k8s-rbac.yaml](docs/k8s-rbac.yaml).
+
+### Shared HTTP security
+
+OIDC, knowledge-base team permissions, PII redaction, audit logging, write approvals, and OAuth refresh are documented in [docs/security.md](docs/security.md).
+
 ## Connector setup
 
 ### PagerDuty
@@ -294,6 +302,10 @@ Read-only by default:
 | `kb_ingest` | Rebuild the vector store |
 | `suggest_root_causes` | Ranked hypotheses with confidence, evidence, citations, next checks |
 | `generate_incident_report` | Read-only Markdown or JSON incident report; missing fields are `unknown` |
+| `list_change_sources` | Configured Kubernetes, GitHub, Argo CD, CloudTrail, Azure, Tempo, and Jaeger sources |
+| `what_changed` | Merged change and trace timeline for one or more services |
+| `search_traces` | Tempo TraceQL or Jaeger trace search |
+| `get_trace` | Fetch a trace by id |
 
 Write tools are **not registered** unless `writesEnabled: true` or `ONCALL_LENS_WRITES_ENABLED=true`. They are marked `WRITE` in the tool description:
 
@@ -301,6 +313,9 @@ Write tools are **not registered** unless `writesEnabled: true` or `ONCALL_LENS_
 - `add_incident_note`
 - `comment_on_ticket`
 - `publish_incident_report`
+- `approve_action`
+
+When approvals are required, the first four write tools return a dry-run preview and a pending action id. A second user (or the same user if configured) calls `approve_action` or `POST /approvals/{id}`.
 
 ## Knowledge base
 
@@ -320,7 +335,7 @@ If the local ONNX model cannot load, the server falls back to hash embeddings an
 Tagged builds publish `ghcr.io/code-int-123/oncall-lens` from GitHub Actions using `GITHUB_TOKEN`.
 
 ```bash
-docker pull ghcr.io/code-int-123/oncall-lens:0.2.0
+docker pull ghcr.io/code-int-123/oncall-lens:0.3.0
 ```
 
 ## Security
@@ -328,8 +343,8 @@ docker pull ghcr.io/code-int-123/oncall-lens:0.2.0
 - Secrets are read from the environment or a local config file. Do not commit tokens.
 - Log lines and error messages are passed through a secret redactor.
 - The process does not send telemetry.
-- HTTP binds to `127.0.0.1` by default. Put authentication in front of Streamable HTTP if you expose it beyond localhost.
-- Write tools stay off until you opt in.
+- HTTP binds to `127.0.0.1` by default. Shared HTTP deployments can require OIDC bearer tokens. See [docs/security.md](docs/security.md).
+- Write tools stay off until you opt in. When enabled, they return a preview until an approver confirms the action.
 - See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Architecture
@@ -340,19 +355,18 @@ docker pull ghcr.io/code-int-123/oncall-lens:0.2.0
 - `OpsConnector` interface so new providers can be added without changing the tools
 - Pluggable SQLite or Postgres vector store and pluggable embeddings
 
-## Limitations (v0.2)
+## Limitations (v0.3)
 
 - Grafana metrics and Loki logs need datasource UIDs; alert listing works with the Grafana token alone.
 - Correlation is best-effort: a failing connector is reported in `connectorErrors` and the rest of the summary is still returned.
 - Root-cause ranking is heuristic plus retrieval. It is an assistant for on-call engineers, not an automated incident commander.
-- OAuth browser login is not included; configure long-lived API tokens or pre-issued OAuth access tokens in the environment.
+- OIDC covers bearer-token validation for HTTP. Interactive browser login is left to the identity provider and MCP client.
+- Kubernetes, CloudTrail, Azure Activity Log, Tempo, and Jaeger access is read-only.
 - The portable jar stays larger than 50MB because it ships the quantized MiniLM model and ONNX Runtime natives for Linux, macOS, and Windows.
 
 ## Roadmap
 
-- Richer OAuth token refresh
 - Optional pgvector indexes on the Postgres store
-- SSO and audit log for shared HTTP deployments
 - A paid hosted version may come later; this repository remains the free self-hosted core
 
 ## Licence

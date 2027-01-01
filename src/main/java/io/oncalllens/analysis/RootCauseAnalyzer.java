@@ -10,6 +10,7 @@ import io.oncalllens.model.Models.Hypothesis;
 import io.oncalllens.model.Models.KbHit;
 import io.oncalllens.model.Models.LogLine;
 import io.oncalllens.model.Models.RootCauseReport;
+import io.oncalllens.model.Models.TraceEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -74,6 +75,15 @@ public final class RootCauseAnalyzer {
                 Alert alert = c.alerts().getFirst();
                 evidence.add(new Evidence("alert", alert.provider(), alert.title(), alert.id()));
                 confidence += 0.08;
+            }
+        }
+        if (c.traces() != null) {
+            for (TraceEvent trace : c.traces()) {
+                if (trace.error()) {
+                    evidence.add(new Evidence("trace", trace.provider(), trace.name(), trace.traceId()));
+                    confidence += 0.06;
+                    break;
+                }
             }
         }
         List<KbHit> citations = matching(hits, "deploy", "change", "pool", "config", "release");
@@ -166,6 +176,9 @@ public final class RootCauseAnalyzer {
         c.alerts().forEach(a -> sb.append(a.title()).append(' '));
         c.errors().forEach(e -> sb.append(e.title()).append(' ').append(e.sample()).append(' '));
         c.changes().forEach(ch -> sb.append(ch.summary()).append(' '));
+        if (c.traces() != null) {
+            c.traces().forEach(tr -> sb.append(tr.name()).append(' '));
+        }
         return sb.toString();
     }
 

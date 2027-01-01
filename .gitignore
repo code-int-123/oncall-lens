@@ -11,5 +11,6 @@ data/
 .vscode/
 oncall-lens.yaml
 .env
+token.key
 *.log
 .DS_Store

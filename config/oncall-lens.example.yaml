@@ -28,6 +28,8 @@ kb:
   embeddingCacheDir: data/embeddings
   ingestOnStart: true
   includeConfluence: true
+  defaultAllowedTeams: []
+  spaceTeams: {}
   openai:
     baseUrl: https://api.openai.com/v1
     model: text-embedding-3-small
@@ -60,6 +62,10 @@ kb:
 
 pagerduty:
   apiToken: ""
+  oauth:
+    clientId: ""
+    clientSecret: ""
+    refreshToken: ""
 opsgenie:
   apiKey: ""
 sentry:
@@ -78,17 +84,33 @@ jira:
   baseUrl: ""
   email: ""
   apiToken: ""
+  oauth:
+    clientId: ""
+    clientSecret: ""
+    refreshToken: ""
 zendesk:
   subdomain: ""
   email: ""
   apiToken: ""
+  oauth:
+    clientId: ""
+    clientSecret: ""
+    refreshToken: ""
 slack:
   botToken: ""
+  oauth:
+    clientId: ""
+    clientSecret: ""
+    refreshToken: ""
 confluence:
   baseUrl: ""
   email: ""
   apiToken: ""
   spaceKey: ""
+  oauth:
+    clientId: ""
+    clientSecret: ""
+    refreshToken: ""
 servicenow:
   url: ""                  # https://example.service-now.com
   instance: ""             # or instance name, e.g. example
@@ -129,3 +151,54 @@ metrics:
 report:
   templatesDir: ""         # or ONCALL_LENS_REPORT_TEMPLATES_DIR
   defaultFormat: markdown  # markdown | json | custom template file name
+
+# Read-only change and trace sources. See docs/change-data.md.
+kubernetes:
+  kubeconfig: ""
+  namespace: default
+github:
+  owner: ""
+  repo: ""
+  repos: []
+argocd:
+  url: ""
+  token: ""
+cloudtrail:
+  region: us-east-1
+azureActivity:
+  subscriptionId: ""
+  accessToken: ""
+tempo:
+  url: ""
+  token: ""
+jaeger:
+  url: ""
+  token: ""
+
+# Shared HTTP deployment. stdio stays local and unauthenticated. See docs/security.md.
+security:
+  oidc:
+    enabled: false
+    issuer: ""
+    audience: ""
+    jwksUri: ""
+    groupsClaim: groups
+    teamMapping: {}
+    adminGroups: []
+  pii:
+    redactIps: false
+    extraPatterns: []
+  audit:
+    enabled: true
+    storage: sqlite
+    sqlitePath: data/audit.sqlite
+    jsonlPath: ""
+  approvals:
+    required: true
+    allowSelfApprove: false
+    expiryMinutes: 15
+  oauth:
+    tokenKey: ""
+    store: data/oauth.sqlite
+  kb:
+    enforce: true

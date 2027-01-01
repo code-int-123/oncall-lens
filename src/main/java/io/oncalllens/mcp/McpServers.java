@@ -1,5 +1,6 @@
 package io.oncalllens.mcp;
 
+import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.server.McpServer;
 import io.modelcontextprotocol.server.McpSyncServer;
@@ -8,10 +9,17 @@ import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
 import io.modelcontextprotocol.spec.McpSchema;
 import io.oncalllens.Version;
 import io.oncalllens.config.AppConfig;
+import io.oncalllens.security.Principal;
+import io.oncalllens.security.SecurityRuntime;
+import jakarta.servlet.DispatcherType;
+import org.eclipse.jetty.ee10.servlet.FilterHolder;
 import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee10.servlet.ServletHolder;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
+
+import java.util.EnumSet;
+import java.util.Map;
 
 public final class McpServers {
     private McpServers() {}
@@ -22,9 +30,19 @@ public final class McpServers {
     }
 
     public static RunningHttp startHttp(AppConfig config, McpToolFactory factory) throws Exception {
+        return startHttp(config, factory, null);
+    }
+
+    public static RunningHttp startHttp(AppConfig config, McpToolFactory factory, SecurityRuntime security) throws Exception {
         HttpServletStreamableServerTransportProvider transport = HttpServletStreamableServerTransportProvider.builder()
                 .jsonMapper(McpJsonDefaults.getMapper())
                 .mcpEndpoint("/mcp")
+                .contextExtractor(request -> {
+                    Object attr = request.getAttribute("oncall.principal");
+                    Principal principal = attr instanceof Principal p ? p
+                            : (security == null ? Principal.anonymousHttp() : security.authenticate(request.getHeader("Authorization")));
+                    return McpTransportContext.create(Map.of("principal", principal));
+                })
                 .build();
         McpSyncServer mcp = build(McpServer.sync(transport), factory);
 
@@ -35,9 +53,18 @@ public final class McpServers {
         jetty.addConnector(connector);
 
         ServletContextHandler context = new ServletContextHandler("/");
+        if (security != null) {
+            FilterHolder filter = new FilterHolder(new OidcFilter(security));
+            context.addFilter(filter, "/mcp", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addFilter(filter, "/mcp/*", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addFilter(filter, "/approvals", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addFilter(filter, "/approvals/*", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addServlet(new ServletHolder(new ApprovalServlet(security)), "/approvals/*");
+        }
         ServletHolder holder = new ServletHolder(transport);
         holder.setAsyncSupported(true);
         context.addServlet(holder, "/mcp");
+        context.addServlet(holder, "/mcp/*");
         jetty.setHandler(context);
         jetty.start();
         return new RunningHttp(jetty, mcp, connector.getLocalPort());
@@ -46,7 +73,7 @@ public final class McpServers {
     private static <S extends McpServer.SyncSpecification<S>> McpSyncServer build(S spec, McpToolFactory factory) {
         return spec.serverInfo("oncall-lens", Version.VALUE)
                 .instructions("Self-hosted incident-response MCP. Read-only by default. "
-                        + "Use list_active_alerts, correlate_incident, kb_search, and suggest_root_causes. "
+                        + "Use list_active_alerts, correlate_incident, what_changed, kb_search, and suggest_root_causes. "
                         + "Root-cause output is hypothetical and cites sources. Write tools appear only when enabled.")
                 .capabilities(McpSchema.ServerCapabilities.builder().tools(true).build())
                 .tools(factory.tools())

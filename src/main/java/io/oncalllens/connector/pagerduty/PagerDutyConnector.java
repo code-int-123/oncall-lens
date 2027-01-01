@@ -36,11 +36,21 @@ public final class PagerDutyConnector implements OpsConnector {
         return EnumSet.of(Capability.ALERTS, Capability.INCIDENTS, Capability.WRITE_ACK, Capability.WRITE_NOTE);
     }
 
+    private Map<String, String> headers() {
+        if (config.oauth != null && config.oauth.accessToken != null && !config.oauth.accessToken.isBlank()) {
+            return Map.of(
+                    "Authorization", "Bearer " + config.oauth.accessToken,
+                    "Accept", "application/vnd.pagerduty+json;version=2"
+            );
+        }
+        return ConnectorSupport.pagerDutyHeaders(config.apiToken);
+    }
+
     @Override
     public List<Alert> listAlerts(Queries.AlertQuery query) {
         String url = ConnectorSupport.trimSlash(config.apiBase)
                 + "/incidents?statuses[]=triggered&statuses[]=acknowledged&limit=100";
-        JsonNode root = http.get(url, ConnectorSupport.pagerDutyHeaders(config.apiToken));
+        JsonNode root = http.get(url, headers());
         List<Alert> alerts = new ArrayList<>();
         for (JsonNode node : Jsons.array(root, "incidents")) {
             Alert alert = toAlert(node);
@@ -54,7 +64,7 @@ public final class PagerDutyConnector implements OpsConnector {
     @Override
     public Optional<Incident> getIncident(String id) {
         String base = ConnectorSupport.trimSlash(config.apiBase);
-        JsonNode incident = http.get(base + "/incidents/" + JsonHttp.enc(id), ConnectorSupport.pagerDutyHeaders(config.apiToken))
+        JsonNode incident = http.get(base + "/incidents/" + JsonHttp.enc(id), headers())
                 .path("incident");
         if (incident.isMissingNode() || incident.isEmpty()) {
             return Optional.empty();
@@ -62,7 +72,7 @@ public final class PagerDutyConnector implements OpsConnector {
         List<String> notes = new ArrayList<>();
         try {
             JsonNode notesRoot = http.get(base + "/incidents/" + JsonHttp.enc(id) + "/notes",
-                    ConnectorSupport.pagerDutyHeaders(config.apiToken));
+                    headers());
             for (JsonNode note : Jsons.array(notesRoot, "notes")) {
                 notes.add(Jsons.text(note, "content"));
             }
@@ -72,7 +82,7 @@ public final class PagerDutyConnector implements OpsConnector {
         List<TimelineEvent> timeline = new ArrayList<>();
         try {
             JsonNode logs = http.get(base + "/incidents/" + JsonHttp.enc(id) + "/log_entries",
-                    ConnectorSupport.pagerDutyHeaders(config.apiToken));
+                    headers());
             for (JsonNode entry : Jsons.array(logs, "log_entries")) {
                 timeline.add(new TimelineEvent(
                         ConnectorSupport.parseInstant(Jsons.text(entry, "created_at")),
@@ -106,14 +116,14 @@ public final class PagerDutyConnector implements OpsConnector {
     @Override
     public void acknowledgeAlert(String alertId) {
         String url = ConnectorSupport.trimSlash(config.apiBase) + "/incidents/" + JsonHttp.enc(alertId);
-        http.put(url, ConnectorSupport.pagerDutyHeaders(config.apiToken),
+        http.put(url, headers(),
                 Map.of("incident", Map.of("type", "incident_reference", "status", "acknowledged")));
     }
 
     @Override
     public void addIncidentNote(String incidentId, String note) {
         String url = ConnectorSupport.trimSlash(config.apiBase) + "/incidents/" + JsonHttp.enc(incidentId) + "/notes";
-        http.post(url, ConnectorSupport.pagerDutyHeaders(config.apiToken), Map.of("note", Map.of("content", note)));
+        http.post(url, headers(), Map.of("note", Map.of("content", note)));
     }
 
     private Alert toAlert(JsonNode node) {

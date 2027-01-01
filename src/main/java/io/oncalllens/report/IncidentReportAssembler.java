@@ -20,6 +20,7 @@ import io.oncalllens.model.Models.LogLine;
 import io.oncalllens.model.Models.RootCauseReport;
 import io.oncalllens.model.Models.Ticket;
 import io.oncalllens.model.Models.TimelineEvent;
+import io.oncalllens.model.Models.TraceEvent;
 import io.oncalllens.report.IncidentReport.EvidenceLink;
 import io.oncalllens.report.IncidentReport.KbMatch;
 import io.oncalllens.report.IncidentReport.SuspectedCause;
@@ -163,6 +164,13 @@ public final class IncidentReportAssembler {
         for (ChangeEvent change : correlation.changes()) {
             items.add(item(change.at(), "change", change.summary(), change.provider(), change.id()));
         }
+        if (correlation.traces() != null) {
+            for (TraceEvent trace : correlation.traces()) {
+                items.add(item(trace.startedAt(), "trace",
+                        trace.name() + " " + trace.durationMs() + "ms" + (trace.error() ? " error" : ""),
+                        trace.provider(), trace.traceId()));
+            }
+        }
         for (Ticket ticket : correlation.tickets()) {
             items.add(item(ticket.updatedAt(), "ticket", ticket.title(), ticket.provider(), ticket.id()));
         }
@@ -305,6 +313,9 @@ public final class IncidentReportAssembler {
         correlation.incidents().forEach(item -> sources.add(item.provider()));
         correlation.errors().forEach(item -> sources.add(item.provider()));
         correlation.changes().forEach(item -> sources.add(item.provider()));
+        if (correlation.traces() != null) {
+            correlation.traces().forEach(item -> sources.add(item.provider()));
+        }
         correlation.tickets().forEach(item -> sources.add(item.provider()));
         anomalies.forEach(item -> sources.add(item.source()));
         if (!correlation.chat().isEmpty()) {

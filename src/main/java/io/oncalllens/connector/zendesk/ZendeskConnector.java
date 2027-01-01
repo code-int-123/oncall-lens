@@ -34,6 +34,9 @@ public final class ZendeskConnector implements OpsConnector {
     }
 
     private Map<String, String> headers() {
+        if (AppConfig.notBlank(config.oauth.accessToken)) {
+            return Map.of("Authorization", "Bearer " + config.oauth.accessToken);
+        }
         return Map.of("Authorization", JsonHttp.basic(config.email + "/token", config.apiToken));
     }
 

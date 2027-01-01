@@ -35,6 +35,33 @@ public final class JsonHttp {
         return exchange("POST", url, headers, body == null ? null : Jsons.stringify(body));
     }
 
+    public JsonNode postForm(String url, Map<String, String> headers, Map<String, String> form) {
+        StringBuilder body = new StringBuilder();
+        if (form != null) {
+            form.forEach((key, value) -> {
+                if (!body.isEmpty()) {
+                    body.append('&');
+                }
+                body.append(enc(key)).append('=').append(enc(value == null ? "" : value));
+            });
+        }
+        Map<String, String> merged = new LinkedHashMap<>();
+        merged.put("Content-Type", "application/x-www-form-urlencoded");
+        merged.put("Accept", "application/json");
+        if (headers != null) {
+            merged.putAll(headers);
+        }
+        HttpTransport.HttpResponse response = transport.send("POST", url, merged, body.toString());
+        if (!response.ok()) {
+            throw new ConnectorException(redactor.redact(
+                    "POST " + url + " failed with HTTP " + response.status() + ": " + truncate(response.body())));
+        }
+        if (response.body() == null || response.body().isBlank()) {
+            return Jsons.parse("{}");
+        }
+        return Jsons.parse(response.body());
+    }
+
     public JsonNode put(String url, Map<String, String> headers, Object body) {
         return exchange("PUT", url, headers, body == null ? null : Jsons.stringify(body));
     }

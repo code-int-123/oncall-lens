@@ -58,7 +58,8 @@ public final class JdbcVectorStore implements VectorStore {
                     source TEXT NOT NULL,
                     path TEXT NOT NULL,
                     excerpt TEXT NOT NULL,
-                    embedding BYTEA NOT NULL
+                    embedding BYTEA NOT NULL,
+                    allowed_teams TEXT NOT NULL DEFAULT ''
                   )
                   """
                 : """
@@ -69,11 +70,17 @@ public final class JdbcVectorStore implements VectorStore {
                     source TEXT NOT NULL,
                     path TEXT NOT NULL,
                     excerpt TEXT NOT NULL,
-                    embedding BLOB NOT NULL
+                    embedding BLOB NOT NULL,
+                    allowed_teams TEXT NOT NULL DEFAULT ''
                   )
                   """;
         try (Statement st = connection.createStatement()) {
             st.execute(ddl);
+            try {
+                st.execute("ALTER TABLE chunks ADD COLUMN allowed_teams TEXT NOT NULL DEFAULT ''");
+            } catch (Exception ignored) {
+                // column already exists on upgraded stores
+            }
             st.execute("CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(document_id)");
             st.execute("""
                     CREATE TABLE IF NOT EXISTS index_meta (
@@ -98,14 +105,21 @@ public final class JdbcVectorStore implements VectorStore {
 
     @Override
     public synchronized void upsert(String documentId, String title, String source, String path, String excerpt, float[] embedding) {
+        upsert(documentId, title, source, path, excerpt, embedding, "");
+    }
+
+    @Override
+    public synchronized void upsert(String documentId, String title, String source, String path, String excerpt, float[] embedding,
+                                    String allowedTeams) {
         try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO chunks(document_id, title, source, path, excerpt, embedding) VALUES (?,?,?,?,?,?)")) {
+                "INSERT INTO chunks(document_id, title, source, path, excerpt, embedding, allowed_teams) VALUES (?,?,?,?,?,?,?)")) {
             ps.setString(1, documentId);
             ps.setString(2, title);
             ps.setString(3, source);
             ps.setString(4, path);
             ps.setString(5, excerpt);
             ps.setBytes(6, toBytes(embedding));
+            ps.setString(7, allowedTeams == null ? "" : allowedTeams);
             ps.executeUpdate();
         } catch (Exception e) {
             throw new IllegalStateException("Failed to insert chunk", e);
@@ -123,10 +137,18 @@ public final class JdbcVectorStore implements VectorStore {
 
     @Override
     public synchronized List<KbHit> search(float[] query, String queryText, int limit) {
+        return search(query, queryText, limit, null, true);
+    }
+
+    @Override
+    public synchronized List<KbHit> search(float[] query, String queryText, int limit, java.util.Set<String> teams, boolean admin) {
         List<Scored> scored = new ArrayList<>();
         try (Statement st = connection.createStatement();
-             ResultSet rs = st.executeQuery("SELECT document_id, title, source, path, excerpt, embedding FROM chunks")) {
+             ResultSet rs = st.executeQuery("SELECT document_id, title, source, path, excerpt, embedding, allowed_teams FROM chunks")) {
             while (rs.next()) {
+                if (!visible(rs.getString("allowed_teams"), teams, admin)) {
+                    continue;
+                }
                 float[] embedding = fromBytes(rs.getBytes("embedding"));
                 double cosine = cosine(query, embedding);
                 double keyword = keywordScore(queryText, rs.getString("title") + " " + rs.getString("excerpt"));
@@ -269,6 +291,21 @@ public final class JdbcVectorStore implements VectorStore {
             vector[i] = buf.getFloat();
         }
         return vector;
+    }
+
+    static boolean visible(String allowedTeams, java.util.Set<String> teams, boolean admin) {
+        if (admin || teams == null || teams.contains("*")) {
+            return true;
+        }
+        if (allowedTeams == null || allowedTeams.isBlank()) {
+            return true;
+        }
+        for (String team : allowedTeams.split(",")) {
+            if (teams.contains(team.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private record Scored(KbHit hit, double score) {}
