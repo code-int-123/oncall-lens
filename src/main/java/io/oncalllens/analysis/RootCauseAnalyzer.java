@@ -1,16 +1,16 @@
 package io.oncalllens.analysis;
 
 import io.oncalllens.kb.KnowledgeBase;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
 import io.oncalllens.model.Models.CorrelationReport;
-import io.oncalllens.model.Models.ErrorIssue;
+import io.oncalllens.connector.api.model.ErrorIssue;
 import io.oncalllens.model.Models.Evidence;
 import io.oncalllens.model.Models.Hypothesis;
 import io.oncalllens.model.Models.KbHit;
-import io.oncalllens.model.Models.LogLine;
+import io.oncalllens.connector.api.model.LogLine;
 import io.oncalllens.model.Models.RootCauseReport;
-import io.oncalllens.model.Models.TraceEvent;
+import io.oncalllens.connector.api.model.TraceEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -37,14 +37,24 @@ public final class RootCauseAnalyzer {
         List<KbHit> hits = knowledgeBase.search(query, 6);
         List<Hypothesis> hypotheses = new ArrayList<>();
 
+        if (!hasOperationalSignal(correlation)) {
+            return new RootCauseReport(DISCLAIMER, correlation.service(), correlation.windowStart(), correlation.windowEnd(),
+                    List.of(new Hypothesis(1, "unknown", 0.0,
+                            "No alert, error, log, change, trace, or metric signal was available, so the cause is unknown.",
+                            List.of(), List.of(),
+                            List.of("Widen the time window", "Confirm the service name", "Restore the missing sources"))),
+                    List.of());
+        }
+
+        hypotheses.add(signalHypothesis(correlation, hits));
         hypotheses.add(changeHypothesis(correlation, hits));
         hypotheses.add(errorPatternHypothesis(correlation, hits));
         hypotheses.add(dependencyHypothesis(correlation, hits));
-        if (!hits.isEmpty()) {
+        if (!hits.isEmpty() && hasOperationalSignal(correlation)) {
             hypotheses.add(kbHypothesis(correlation, hits));
         }
 
-        hypotheses.removeIf(h -> h.confidence() < 0.18);
+        hypotheses.removeIf(h -> h == null || h.confidence() < 0.35 || h.evidence().isEmpty());
         hypotheses.sort(Comparator.comparingDouble(Hypothesis::confidence).reversed());
         List<Hypothesis> ranked = new ArrayList<>();
         int rank = 1;
@@ -52,12 +62,55 @@ public final class RootCauseAnalyzer {
             ranked.add(new Hypothesis(rank++, h.title(), cap(h.confidence()), h.rationale(), h.evidence(), h.citations(), h.nextChecks()));
         }
         if (ranked.isEmpty()) {
-            ranked.add(new Hypothesis(1, "Insufficient overlapping signals", 0.2,
-                    "The available alerts, errors and knowledge-base hits do not yet support a stronger hypothesis.",
-                    List.of(), hits, List.of("Widen the time window", "Confirm the service name", "Ingest more runbooks")));
+            ranked.add(new Hypothesis(1, "unknown", 0.0,
+                    "The available signals do not support a root-cause hypothesis.",
+                    List.of(), List.of(), List.of("Widen the time window", "Confirm the service name", "Ingest more runbooks")));
         }
         return new RootCauseReport(DISCLAIMER, correlation.service(), correlation.windowStart(), correlation.windowEnd(),
                 ranked, hits);
+    }
+
+    private static boolean hasOperationalSignal(CorrelationReport c) {
+        return !c.alerts().isEmpty() || !c.errors().isEmpty() || !c.logs().isEmpty() || !c.changes().isEmpty()
+                || (c.traces() != null && !c.traces().isEmpty()) || !c.metrics().isEmpty();
+    }
+
+    private Hypothesis signalHypothesis(CorrelationReport c, List<KbHit> hits) {
+        String blob = signalBlob(c);
+        String title = null;
+        String rationale = null;
+        if (containsAny(blob, "oom", "outofmemory", "memory leak", "oomkill")) {
+            title = "Memory leak or OOM kill";
+            rationale = "Logs or alerts mention an out-of-memory kill or a leak.";
+        } else if (containsAny(blob, "certificate", "cert expired", "x509", "tls handshake")) {
+            title = "Certificate expiry";
+            rationale = "Signals mention an expired certificate or TLS handshake failure.";
+        } else if (containsAny(blob, "throttl", "noisy neighbour", "noisy neighbor", "cpu limit")) {
+            title = "CPU throttling or noisy neighbour";
+            rationale = "Signals mention CPU throttling or contention from a neighbour.";
+        } else if (containsAny(blob, "upstream", "502", "503", "504", "5xx")) {
+            title = "Dependency outage";
+            rationale = "Signals mention upstream 5xx responses or a dependency outage.";
+        } else if (containsAny(blob, "pool", "exhausted", "too many connections")) {
+            title = "Connection pool exhaustion";
+            rationale = "Signals mention pool exhaustion or refused connections.";
+        }
+        if (title == null) {
+            return null;
+        }
+        List<Evidence> evidence = new ArrayList<>();
+        if (!c.alerts().isEmpty()) {
+            Alert alert = c.alerts().getFirst();
+            evidence.add(new Evidence("alert", alert.provider(), alert.title(), alert.id()));
+        }
+        if (!c.logs().isEmpty()) {
+            evidence.add(new Evidence("log", c.logs().getFirst().provider(), c.logs().getFirst().message(), c.logs().getFirst().service()));
+        }
+        if (!c.errors().isEmpty()) {
+            evidence.add(new Evidence("error", c.errors().getFirst().provider(), c.errors().getFirst().title(), c.errors().getFirst().id()));
+        }
+        return new Hypothesis(0, title, 0.62, rationale, evidence, matching(hits, title.toLowerCase(Locale.ROOT).split(" ")),
+                List.of("Confirm the cited signal on the live system", "Check whether the symptom stops after mitigation"));
     }
 
     private Hypothesis changeHypothesis(CorrelationReport c, List<KbHit> hits) {

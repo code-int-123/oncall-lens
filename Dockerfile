@@ -1,8 +1,9 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /src
 COPY pom.xml .
+COPY connector-api ./connector-api
 COPY src ./src
-RUN mvn -q -DskipTests -Pdocker package
+RUN mvn -q -f connector-api/pom.xml install -DskipTests && mvn -q -DskipTests -Pdocker package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

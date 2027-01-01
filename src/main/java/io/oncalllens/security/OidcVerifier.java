@@ -46,16 +46,17 @@ public final class OidcVerifier {
         if (parts.length != 3) {
             throw new SecurityException("JWT must have three parts");
         }
-        JsonNode header = Jsons.parse(new String(b64(parts[0]), StandardCharsets.UTF_8));
-        JsonNode payload = Jsons.parse(new String(b64(parts[1]), StandardCharsets.UTF_8));
+        JsonNode header;
+        JsonNode payload;
+        try {
+            header = Jsons.parse(new String(b64(parts[0]), StandardCharsets.UTF_8));
+            payload = Jsons.parse(new String(b64(parts[1]), StandardCharsets.UTF_8));
+        } catch (RuntimeException e) {
+            throw new SecurityException("JWT is malformed");
+        }
         String alg = Jsons.text(header, "alg");
         if (!"RS256".equals(alg)) {
             throw new SecurityException("Only RS256 JWTs are supported");
-        }
-        String kid = Jsons.text(header, "kid");
-        PublicKey key = key(kid);
-        if (!verifySignature(parts[0] + "." + parts[1], parts[2], key)) {
-            throw new SecurityException("JWT signature is invalid");
         }
         String issuer = Jsons.text(payload, "iss");
         if (AppConfig.notBlank(config.issuer) && !trimSlash(config.issuer).equals(trimSlash(issuer))) {
@@ -70,6 +71,11 @@ public final class OidcVerifier {
         }
         if (payload.has("nbf") && payload.get("nbf").asLong() > now + 30) {
             throw new SecurityException("JWT is not yet valid");
+        }
+        String kid = Jsons.text(header, "kid");
+        PublicKey key = key(kid);
+        if (!verifySignature(parts[0] + "." + parts[1], parts[2], key)) {
+            throw new SecurityException("JWT signature is invalid");
         }
         String subject = Jsons.text(payload, "sub");
         String username = ChangeSafe.first(Jsons.text(payload, "preferred_username"), Jsons.text(payload, "email"), subject);
@@ -104,15 +110,26 @@ public final class OidcVerifier {
             return;
         }
         String uri = jwksUri;
-        if (!AppConfig.notBlank(uri)) {
-            JsonNode discovery = http.get(trimSlash(config.issuer) + "/.well-known/openid-configuration", Map.of());
-            uri = Jsons.text(discovery, "jwks_uri");
-            jwksUri = uri;
+        try {
+            if (!AppConfig.notBlank(uri)) {
+                JsonNode discovery = http.get(trimSlash(config.issuer) + "/.well-known/openid-configuration", Map.of());
+                uri = Jsons.text(discovery, "jwks_uri");
+                jwksUri = uri;
+            }
+            if (!AppConfig.notBlank(uri)) {
+                throw new SecurityException("OIDC JWKS URI is not configured");
+            }
+            JsonNode jwks = http.get(uri, Map.of());
+            loadKeys(jwks);
+        } catch (SecurityException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new SecurityException("OIDC key lookup failed");
         }
-        if (!AppConfig.notBlank(uri)) {
-            throw new SecurityException("OIDC JWKS URI is not configured");
-        }
-        JsonNode jwks = http.get(uri, Map.of());
+        keysFetchedAt = Instant.now();
+    }
+
+    private void loadKeys(JsonNode jwks) {
         keys.clear();
         for (JsonNode jwk : Jsons.array(jwks, "keys")) {
             if (!"RSA".equals(Jsons.text(jwk, "kty"))) {

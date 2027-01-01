@@ -25,6 +25,9 @@ public final class AnomalyDetector {
             List<Double> baseline = new ArrayList<>();
             List<Sample> incident = new ArrayList<>();
             for (Sample sample : samples) {
+                if (sample == null || !Double.isFinite(sample.value())) {
+                    continue;
+                }
                 if (sample.at() != null && sample.at().isBefore(split)) {
                     baseline.add(sample.value());
                 } else {
@@ -38,7 +41,9 @@ public final class AnomalyDetector {
             double std = stddev(baseline, mean);
             Sample peak = incident.getFirst();
             for (Sample sample : incident) {
-                if (Math.abs(sample.value() - mean) > Math.abs(peak.value() - mean)) {
+                double deviation = Math.abs(sample.value() - mean);
+                double peakDeviation = Math.abs(peak.value() - mean);
+                if (deviation > peakDeviation || (deviation == peakDeviation && earlier(sample, peak))) {
                     peak = sample;
                 }
             }
@@ -57,6 +62,13 @@ public final class AnomalyDetector {
             }
         }
         return anomalies;
+    }
+
+    private static boolean earlier(Sample sample, Sample peak) {
+        if (sample.at() == null) {
+            return false;
+        }
+        return peak.at() == null || sample.at().isBefore(peak.at());
     }
 
     private static double mean(List<Double> values) {

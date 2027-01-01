@@ -11,7 +11,9 @@ import java.util.regex.Pattern;
  * No extra template dependency is added to the jar.
  */
 public final class MustacheRenderer {
-    private static final Pattern TAG = Pattern.compile("\\{\\{\\s*([#^/]?[^}]+?)\\s*\\}\\}|\\{\\{\\{\\s*([^}]+?)\\s*\\}\\}\\}");
+    // Triple-brace tags must be tried first. The double-brace alternative also matches {{{name}}}
+    // and would otherwise treat the leading brace as part of the variable name.
+    private static final Pattern TAG = Pattern.compile("\\{\\{\\{\\s*([^}]+?)\\s*\\}\\}\\}|\\{\\{\\s*([#^/]?[^}]+?)\\s*\\}\\}");
 
     public String render(String template, Object context) {
         return renderSection(template == null ? "" : template, context, context);
@@ -23,12 +25,12 @@ public final class MustacheRenderer {
         int cursor = 0;
         while (matcher.find()) {
             out.append(template, cursor, matcher.start());
-            if (matcher.group(2) != null) {
-                out.append(stringify(resolve(matcher.group(2).trim(), context, root)));
+            if (matcher.group(1) != null) {
+                out.append(stringify(resolve(matcher.group(1).trim(), context, root)));
                 cursor = matcher.end();
                 continue;
             }
-            String tag = matcher.group(1).trim();
+            String tag = matcher.group(2).trim();
             if (tag.startsWith("#") || tag.startsWith("^")) {
                 boolean inverted = tag.startsWith("^");
                 String name = tag.substring(1).trim();

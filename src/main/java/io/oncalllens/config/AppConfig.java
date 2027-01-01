@@ -2,7 +2,9 @@ package io.oncalllens.config;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class AppConfig {
     public boolean demo;
@@ -32,6 +34,10 @@ public final class AppConfig {
     public Tempo tempo = new Tempo();
     public Jaeger jaeger = new Jaeger();
     public Security security = new Security();
+    public Plugins plugins = new Plugins();
+    public List<HttpConnectorConfig> httpConnectors = new ArrayList<>();
+    public List<McpProxyConfig> mcpProxies = new ArrayList<>();
+    public List<String> connectors = new ArrayList<>();
 
     public static final class Kb {
         public List<String> paths = new ArrayList<>(List.of("demo/kb"));
@@ -79,11 +85,13 @@ public final class AppConfig {
         public String accessKey = "";
         public String secretKey = "";
         public String sessionToken = "";
+        public String endpoint = "";
     }
 
     public static final class Gemini {
         public String apiKey = "";
         public String model = "text-embedding-004";
+        public String baseUrl = "";
     }
 
     public static final class Vertex {
@@ -91,26 +99,31 @@ public final class AppConfig {
         public String location = "us-central1";
         public String model = "text-embedding-005";
         public String accessToken = "";
+        public String baseUrl = "";
     }
 
     public static final class Cohere {
         public String apiKey = "";
         public String model = "embed-multilingual-v3.0";
+        public String baseUrl = "";
     }
 
     public static final class Voyage {
         public String apiKey = "";
         public String model = "voyage-3";
+        public String baseUrl = "";
     }
 
     public static final class Mistral {
         public String apiKey = "";
         public String model = "mistral-embed";
+        public String baseUrl = "";
     }
 
     public static final class Jina {
         public String apiKey = "";
         public String model = "jina-embeddings-v3";
+        public String baseUrl = "";
     }
 
     public static final class Ollama {
@@ -364,6 +377,59 @@ public final class AppConfig {
 
     public static final class KbAcl {
         public boolean enforce = true;
+    }
+
+    public static final class Plugins {
+        public String directory = "plugins";
+        public boolean requirePins;
+        public Map<String, String> pins = new LinkedHashMap<>();
+        public Map<String, Map<String, String>> config = new LinkedHashMap<>();
+    }
+
+    public static final class HttpConnectorConfig {
+        public String id = "";
+        public String displayName = "";
+        public boolean enabled = true;
+        public String baseUrl = "";
+        public String authType = "none";
+        public String token = "";
+        public String username = "";
+        public String password = "";
+        public String headerName = "Authorization";
+        public double rateLimitPerSecond;
+        public int rateLimitBurst = 5;
+        public Pagination pagination = new Pagination();
+        public Map<String, Endpoint> endpoints = new LinkedHashMap<>();
+    }
+
+    public static final class Pagination {
+        public String style = "none";
+        public String pageParam = "page";
+        public String sizeParam = "per_page";
+        public int pageSize = 50;
+        public int startPage = 1;
+        public String cursorParam = "cursor";
+        public String nextCursorPath = "";
+        public String offsetParam = "offset";
+        public int maxPages = 5;
+    }
+
+    public static final class Endpoint {
+        public String path = "";
+        public String method = "GET";
+        public String items = "$";
+        public String query = "";
+        public Map<String, String> fields = new LinkedHashMap<>();
+    }
+
+    public static final class McpProxyConfig {
+        public String id = "";
+        public String displayName = "";
+        public boolean enabled = true;
+        public String url = "";
+        public String command = "";
+        public List<String> args = new ArrayList<>();
+        public String token = "";
     }
 
     public static boolean notBlank(String value) {

@@ -4,10 +4,11 @@ import io.oncalllens.config.AppConfig;
 import io.oncalllens.connector.servicenow.ServiceNowConnector;
 import io.oncalllens.http.FixtureTransport;
 import io.oncalllens.http.JsonHttp;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.CmdbCi;
-import io.oncalllens.model.Models.Incident;
+import io.oncalllens.connector.api.Queries;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.CmdbCi;
+import io.oncalllens.connector.api.model.Incident;
 import io.oncalllens.security.SecretRedactor;
 import org.junit.jupiter.api.Test;
 

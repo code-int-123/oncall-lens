@@ -10,27 +10,25 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LOKI = os.environ.get("LOKI_URL", "http://loki:3100").rstrip("/")
-TEMPO = os.environ.get("TEMPO_OTLP", "http://tempo:4318").rstrip("/")
-TRACE_ID = os.environ.get("TRACE_ID", "4bf92f3577b34da6a3ce929d0e0e4736")
-SPAN_ID = "00f067aa0ba902b7"
 PORT = int(os.environ.get("PORT", "8080"))
 
 ok_count = 120
 err_count = 48
 
 
-def post(url: str, payload: dict, content_type: str = "application/json") -> None:
+def post(url: str, payload: dict, content_type: str = "application/json") -> bool:
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": content_type})
     try:
         urllib.request.urlopen(req, timeout=5).read()
+        return True
     except Exception:
-        pass
+        return False
 
 
-def push_loki() -> None:
+def push_loki() -> bool:
     now_ns = str(time.time_ns())
-    post(
+    return post(
         LOKI + "/loki/api/v1/push",
         {
             "streams": [
@@ -46,50 +44,14 @@ def push_loki() -> None:
     )
 
 
-def push_trace() -> None:
-    start = time.time_ns() - 2_400_000_000
-    end = time.time_ns()
-    post(
-        TEMPO + "/v1/traces",
-        {
-            "resourceSpans": [
-                {
-                    "resource": {
-                        "attributes": [
-                            {"key": "service.name", "value": {"stringValue": "checkout-api"}}
-                        ]
-                    },
-                    "scopeSpans": [
-                        {
-                            "scope": {"name": "lumencart.checkout"},
-                            "spans": [
-                                {
-                                    "traceId": TRACE_ID,
-                                    "spanId": SPAN_ID,
-                                    "name": "POST /checkout",
-                                    "kind": 2,
-                                    "startTimeUnixNano": str(start),
-                                    "endTimeUnixNano": str(end),
-                                    "status": {"code": 2, "message": "RedisTimeoutException"},
-                                    "attributes": [
-                                        {"key": "http.status_code", "value": {"intValue": "500"}},
-                                        {"key": "error", "value": {"boolValue": True}},
-                                    ],
-                                }
-                            ],
-                        }
-                    ],
-                }
-            ]
-        },
-    )
-
-
 def loop() -> None:
-    while True:
-        push_loki()
-        push_trace()
-        time.sleep(5)
+    # Push one fixed pair of log lines. The checkout trace is seeded once by
+    # ScenarioSeeder at the incident error time. Posting the same trace id here
+    # made Tempo merge both spans and report a duration of tens of minutes.
+    for _ in range(40):
+        if push_loki():
+            return
+        time.sleep(1)
 
 
 class Handler(BaseHTTPRequestHandler):

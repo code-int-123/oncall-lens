@@ -1,6 +1,6 @@
 package io.oncalllens.kb;
 
-import io.oncalllens.model.Models.KbDocument;
+import io.oncalllens.connector.api.model.KbDocument;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;

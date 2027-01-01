@@ -1,18 +1,18 @@
 package io.oncalllens.connector.demo;
 
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.CmdbCi;
-import io.oncalllens.model.Models.ChatMessage;
-import io.oncalllens.model.Models.ErrorIssue;
-import io.oncalllens.model.Models.Incident;
-import io.oncalllens.model.Models.LogLine;
-import io.oncalllens.model.Models.MetricSnapshot;
-import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.connector.api.Queries;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.CmdbCi;
+import io.oncalllens.connector.api.model.ChatMessage;
+import io.oncalllens.connector.api.model.ErrorIssue;
+import io.oncalllens.connector.api.model.Incident;
+import io.oncalllens.connector.api.model.LogLine;
+import io.oncalllens.connector.api.model.MetricSnapshot;
+import io.oncalllens.connector.api.model.Ticket;
 
 import java.time.Clock;
 import java.time.Instant;

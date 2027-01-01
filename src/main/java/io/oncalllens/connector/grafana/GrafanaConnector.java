@@ -1,17 +1,17 @@
 package io.oncalllens.connector.grafana;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.LogLine;
-import io.oncalllens.model.Models.MetricPoint;
-import io.oncalllens.model.Models.MetricSnapshot;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.LogLine;
+import io.oncalllens.connector.api.model.MetricPoint;
+import io.oncalllens.connector.api.model.MetricSnapshot;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
@@ -48,27 +48,36 @@ public final class GrafanaConnector implements OpsConnector {
 
     @Override
     public List<Alert> listAlerts(Queries.AlertQuery query) {
-        JsonNode root = http.get(base() + "/api/alertmanager/grafana/api/v2/alerts", headers());
         List<Alert> alerts = new ArrayList<>();
-        Iterable<JsonNode> nodes = root.isArray() ? root : Jsons.array(root, "alerts");
-        for (JsonNode node : nodes) {
-            JsonNode labels = node.path("labels");
-            String service = firstNonBlank(labels.path("service").asString(""), labels.path("job").asString(""),
-                    labels.path("app").asString(""));
-            Alert alert = new Alert(
-                    firstNonBlank(Jsons.text(node, "fingerprint"), labels.path("alertname").asString("grafana-alert")),
-                    id(),
-                    firstNonBlank(labels.path("alertname").asString(""), node.path("annotations").path("summary").asString("Grafana alert")),
-                    service,
-                    ConnectorSupport.severityFromUrgency(labels.path("severity").asString("warning")),
-                    node.path("status").path("state").asString("firing"),
-                    ConnectorSupport.parseInstant(Jsons.text(node, "startsAt")),
-                    Jsons.text(node, "generatorURL"),
-                    Map.of("alertname", labels.path("alertname").asString(""))
-            );
-            if (Filters.alertMatches(alert, query)) {
-                alerts.add(alert);
+        String url = base() + "/api/alertmanager/grafana/api/v2/alerts";
+        for (int page = 0; page < 5 && url != null && !url.isBlank(); page++) {
+            var response = http.getResponse(url, headers());
+            JsonNode root = io.oncalllens.json.Jsons.parse(response.body() == null || response.body().isBlank() ? "[]" : response.body());
+            Iterable<JsonNode> nodes = root.isArray() ? root : Jsons.array(root, "alerts");
+            for (JsonNode node : nodes) {
+                JsonNode labels = node.path("labels");
+                String service = firstNonBlank(labels.path("service").asString(""), labels.path("job").asString(""),
+                        labels.path("app").asString(""));
+                Alert alert = new Alert(
+                        firstNonBlank(Jsons.text(node, "fingerprint"), labels.path("alertname").asString("grafana-alert")),
+                        id(),
+                        firstNonBlank(labels.path("alertname").asString(""), node.path("annotations").path("summary").asString("Grafana alert")),
+                        service,
+                        ConnectorSupport.severityFromUrgency(labels.path("severity").asString("warning")),
+                        node.path("status").path("state").asString("firing"),
+                        ConnectorSupport.parseInstant(Jsons.text(node, "startsAt")),
+                        Jsons.text(node, "generatorURL"),
+                        Map.of("alertname", labels.path("alertname").asString(""))
+                );
+                if (Filters.alertMatches(alert, query)) {
+                    alerts.add(alert);
+                }
             }
+            String next = ConnectorSupport.nextFromLinkHeader(response.header("Link"));
+            if (next.isBlank()) {
+                next = ConnectorSupport.absoluteUrl(config.url, ConnectorSupport.nextLink(root));
+            }
+            url = next;
         }
         return alerts;
     }
@@ -89,7 +98,14 @@ public final class GrafanaConnector implements OpsConnector {
             Instant at = Instant.now();
             if (value.isArray() && value.size() >= 2) {
                 at = Instant.ofEpochSecond(value.get(0).asLong());
-                v = Double.parseDouble(value.get(1).asString("0"));
+                try {
+                    v = Double.parseDouble(value.get(1).asString("0"));
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+            }
+            if (!Double.isFinite(v)) {
+                continue;
             }
             points.add(new MetricPoint(result.path("metric").path("__name__").asString("query"), v, "", at));
         }

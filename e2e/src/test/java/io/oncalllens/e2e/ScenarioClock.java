@@ -3,6 +3,7 @@ package io.oncalllens.e2e;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 
 final class ScenarioClock {
     static final String TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
@@ -19,13 +20,15 @@ final class ScenarioClock {
     final Instant slackAt;
 
     ScenarioClock(Instant now) {
-        this.now = now;
-        this.deployAt = now.minusSeconds(50 * 60);
-        this.spikeAt = now.minusSeconds(40 * 60);
-        this.alertAt = now.minusSeconds(38 * 60);
-        this.errorAt = now.minusSeconds(35 * 60);
-        this.ticketAt = now.minusSeconds(30 * 60);
-        this.slackAt = now.minusSeconds(28 * 60);
+        // OpenSearch date_histogram buckets start on the minute. Truncating keeps
+        // those bucket timestamps on the same side of the Opsgenie alert every run.
+        this.now = now.truncatedTo(ChronoUnit.MINUTES);
+        this.deployAt = this.now.minusSeconds(50 * 60);
+        this.spikeAt = this.now.minusSeconds(40 * 60);
+        this.alertAt = this.now.minusSeconds(38 * 60);
+        this.errorAt = this.now.minusSeconds(35 * 60);
+        this.ticketAt = this.now.minusSeconds(30 * 60);
+        this.slackAt = this.now.minusSeconds(28 * 60);
     }
 
     String iso(Instant instant) {

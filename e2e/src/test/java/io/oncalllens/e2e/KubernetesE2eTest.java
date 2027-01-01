@@ -28,7 +28,6 @@ class KubernetesE2eTest {
 
     @BeforeAll
     void start() throws Exception {
-        E2eStack.get();
         k3s = new K3sContainer(DockerImageName.parse("rancher/k3s:v1.30.6-k3s1"));
         // VXLAN flannel needs kernel features that some Docker hosts lack. host-gw keeps
         // the node Ready so the sample deploy, broken rollout, and OOMKill can schedule.
@@ -60,6 +59,7 @@ class KubernetesE2eTest {
                 String events = exec("kubectl", "get", "events", "-o", "json");
                 return pods.contains("checkout-api")
                         && (pods.contains("OOMKilled") || events.contains("OOMKilled") || events.contains("OOMKilling"))
+                        && (pods.contains("CrashLoopBackOff") || pods.contains("Error") || events.contains("BackOff"))
                         && (pods.contains("ErrImagePull") || pods.contains("ImagePullBackOff") || events.contains("Failed"));
             } catch (RuntimeException e) {
                 return false;
@@ -68,12 +68,18 @@ class KubernetesE2eTest {
         String token = exec("kubectl", "create", "token", "oncall-lens", "-n", "default").trim();
         String server = k3s.getKubeConfigYaml().lines()
                 .filter(line -> line.trim().startsWith("server:"))
-                .map(line -> line.substring(line.indexOf("https")).trim())
+                .map(line -> line.substring(line.indexOf("https")).replace("\"", "").trim())
                 .findFirst()
                 .orElseThrow();
         Path data = E2ePaths.workDir().resolve("k8s-data");
         Files.createDirectories(data);
-        config = new ConfigWriter(E2eStack.get()).writeK8s(data, server, token);
+        config = E2eSupport.write(data, "k8s.yaml", E2eSupport.baseYaml(data, """
+                kubernetes:
+                  server: %s
+                  token: %s
+                  namespace: default
+                  insecureSkipTlsVerify: true
+                """.formatted(server, token)));
         client = McpSupport.stdio(config, false);
     }
 
@@ -92,7 +98,7 @@ class KubernetesE2eTest {
         assertTrue(lower.contains("checkout-api"), body);
         assertTrue(lower.contains("deploy") || lower.contains("rollout") || lower.contains("k8s"), body);
         assertTrue(lower.contains("oom") || lower.contains("backoff") || lower.contains("failed")
-                || lower.contains("errimage"), body);
+                || lower.contains("errimage") || lower.contains("crash"), body);
     }
 
     private String exec(String... command) {

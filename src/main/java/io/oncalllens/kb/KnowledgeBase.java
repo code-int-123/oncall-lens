@@ -1,10 +1,10 @@
 package io.oncalllens.kb;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorRegistry;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.model.Models.KbDocument;
+import io.oncalllens.connector.api.model.KbDocument;
 import io.oncalllens.model.Models.KbHit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +21,7 @@ public final class KnowledgeBase implements AutoCloseable {
     private final VectorStore store;
     private final DocumentLoader loader = new DocumentLoader();
     private final DocumentChunker chunker = new DocumentChunker();
+    private final List<String> lastFetchErrors = new ArrayList<>();
 
     public KnowledgeBase(AppConfig config, ConnectorRegistry registry, EmbeddingProvider embeddings) {
         this.config = config;
@@ -41,15 +42,23 @@ public final class KnowledgeBase implements AutoCloseable {
         return store.size();
     }
 
+    public List<String> lastFetchErrors() {
+        return List.copyOf(lastFetchErrors);
+    }
+
     public synchronized int ingest() {
+        lastFetchErrors.clear();
         List<KbDocument> docs = new ArrayList<>(loader.loadPaths(config.kb.paths));
-        if (config.kb.includeConfluence) {
-            for (OpsConnector connector : registry.with(Capability.KNOWLEDGE)) {
-                try {
-                    docs.addAll(connector.fetchKnowledge());
-                } catch (RuntimeException e) {
-                    log.warn("Knowledge fetch from {} failed: {}", connector.id(), e.getMessage());
-                }
+        List<OpsConnector> knowledge = registry == null ? List.of() : registry.with(Capability.KNOWLEDGE);
+        for (OpsConnector connector : knowledge) {
+            if ("confluence".equals(connector.id()) && !config.kb.includeConfluence) {
+                continue;
+            }
+            try {
+                docs.addAll(connector.fetchKnowledge());
+            } catch (RuntimeException e) {
+                lastFetchErrors.add(connector.id() + ": " + e.getMessage());
+                log.warn("Knowledge fetch from {} failed: {}", connector.id(), e.getMessage());
             }
         }
         store.clear();

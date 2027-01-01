@@ -16,3 +16,4 @@ token.key
 .DS_Store
 e2e/target/
 e2e/data/
+.jqwik-database

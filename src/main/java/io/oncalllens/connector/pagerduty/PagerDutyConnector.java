@@ -1,16 +1,16 @@
 package io.oncalllens.connector.pagerduty;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.Incident;
-import io.oncalllens.model.Models.TimelineEvent;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.Incident;
+import io.oncalllens.connector.api.model.TimelineEvent;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -48,15 +48,24 @@ public final class PagerDutyConnector implements OpsConnector {
 
     @Override
     public List<Alert> listAlerts(Queries.AlertQuery query) {
-        String url = ConnectorSupport.trimSlash(config.apiBase)
-                + "/incidents?statuses[]=triggered&statuses[]=acknowledged&limit=100";
-        JsonNode root = http.get(url, headers());
         List<Alert> alerts = new ArrayList<>();
-        for (JsonNode node : Jsons.array(root, "incidents")) {
-            Alert alert = toAlert(node);
-            if (Filters.alertMatches(alert, query)) {
-                alerts.add(alert);
+        int offset = 0;
+        for (int page = 0; page < 120; page++) {
+            String url = ConnectorSupport.trimSlash(config.apiBase)
+                    + "/incidents?statuses[]=triggered&statuses[]=acknowledged&limit=100&offset=" + offset;
+            JsonNode root = http.get(url, headers());
+            int count = 0;
+            for (JsonNode node : Jsons.array(root, "incidents")) {
+                count++;
+                Alert alert = toAlert(node);
+                if (Filters.alertMatches(alert, query)) {
+                    alerts.add(alert);
+                }
             }
+            if (!root.path("more").asBoolean(false) || count == 0) {
+                break;
+            }
+            offset += count;
         }
         return alerts;
     }
@@ -64,8 +73,15 @@ public final class PagerDutyConnector implements OpsConnector {
     @Override
     public Optional<Incident> getIncident(String id) {
         String base = ConnectorSupport.trimSlash(config.apiBase);
-        JsonNode incident = http.get(base + "/incidents/" + JsonHttp.enc(id), headers())
-                .path("incident");
+        JsonNode incident;
+        try {
+            incident = http.get(base + "/incidents/" + JsonHttp.enc(id), headers()).path("incident");
+        } catch (io.oncalllens.http.ConnectorException e) {
+            if (e.notFound()) {
+                return Optional.empty();
+            }
+            throw e;
+        }
         if (incident.isMissingNode() || incident.isEmpty()) {
             return Optional.empty();
         }

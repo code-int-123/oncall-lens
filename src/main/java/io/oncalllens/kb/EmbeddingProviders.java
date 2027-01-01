@@ -31,11 +31,11 @@ public final class EmbeddingProviders {
             case "gemini" -> new GeminiEmbeddingProvider(embeddingHttp, config.kb, false);
             case "vertex", "vertex-ai" -> new GeminiEmbeddingProvider(embeddingHttp, config.kb, true);
             case "cohere" -> new CohereEmbeddingProvider(embeddingHttp, config.kb);
-            case "voyage", "voyageai" -> compatible(embeddingHttp, "https://api.voyageai.com/v1/embeddings",
+            case "voyage", "voyageai" -> compatible(embeddingHttp, embeddingsUrl(config.kb.voyage.baseUrl, "https://api.voyageai.com/v1"),
                     config.kb.voyage.apiKey, first(config.kb.voyage.model, "voyage-3"), "voyage", config.kb.embeddingBatchSize, 1024);
-            case "mistral" -> compatible(embeddingHttp, "https://api.mistral.ai/v1/embeddings",
+            case "mistral" -> compatible(embeddingHttp, embeddingsUrl(config.kb.mistral.baseUrl, "https://api.mistral.ai/v1"),
                     config.kb.mistral.apiKey, first(config.kb.mistral.model, "mistral-embed"), "mistral", config.kb.embeddingBatchSize, 1024);
-            case "jina" -> compatible(embeddingHttp, "https://api.jina.ai/v1/embeddings",
+            case "jina" -> compatible(embeddingHttp, embeddingsUrl(config.kb.jina.baseUrl, "https://api.jina.ai/v1"),
                     config.kb.jina.apiKey, first(config.kb.jina.model, "jina-embeddings-v3"), "jina", config.kb.embeddingBatchSize, 1024);
             case "bge-m3", "multilingual-e5", "multilingual-e5-small", "multilingual-e5-base", "local-bge-m3", "local-multilingual-e5" ->
                     localOnnx(config, provider);
@@ -88,6 +88,12 @@ public final class EmbeddingProviders {
             return Path.of(config.kb.embeddingCacheDir);
         }
         return config.dataDir.resolve("embeddings");
+    }
+
+    private static String embeddingsUrl(String configured, String fallback) {
+        String base = AppConfig.notBlank(configured) ? configured : fallback;
+        String trimmed = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+        return trimmed.endsWith("/embeddings") ? trimmed : trimmed + "/embeddings";
     }
 
     private static String first(String value, String fallback) {

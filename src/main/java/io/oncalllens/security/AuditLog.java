@@ -16,12 +16,14 @@ import java.util.Map;
 
 public final class AuditLog implements AutoCloseable {
     private final boolean enabled;
-    private final Connection connection;
+    private final AppConfig config;
+    private Connection connection;
     private final Path jsonl;
     private final PiiRedactor redactor;
 
     public AuditLog(AppConfig config, PiiRedactor redactor) {
         this.enabled = config.security.audit.enabled;
+        this.config = config;
         this.redactor = redactor;
         this.jsonl = AppConfig.notBlank(config.security.audit.jsonlPath)
                 ? Path.of(config.security.audit.jsonlPath)
@@ -30,6 +32,29 @@ public final class AuditLog implements AutoCloseable {
         if (connection != null) {
             init();
         }
+    }
+
+    private Connection live() {
+        try {
+            if (connection != null && !connection.isClosed() && connection.isValid(2)) {
+                return connection;
+            }
+        } catch (Exception ignored) {
+            // reconnect below
+        }
+        reconnect();
+        return connection;
+    }
+
+    private void reconnect() {
+        try {
+            if (connection != null) {
+                connection.close();
+            }
+        } catch (Exception ignored) {
+        }
+        connection = open(config);
+        init();
     }
 
     public synchronized void record(Principal principal, String tool, Map<String, Object> params, String status, String detail) {
@@ -42,18 +67,15 @@ public final class AuditLog implements AutoCloseable {
         String safeDetail = redactor == null ? detail : redactor.redact(detail == null ? "" : detail);
         Instant at = Instant.now();
         if (connection != null) {
-            try (PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO audit_log(at, subject, username, tool, params, status, detail) VALUES (?,?,?,?,?,?,?)")) {
-                ps.setString(1, at.toString());
-                ps.setString(2, subject);
-                ps.setString(3, user);
-                ps.setString(4, tool);
-                ps.setString(5, paramJson);
-                ps.setString(6, status);
-                ps.setString(7, safeDetail);
-                ps.executeUpdate();
-            } catch (Exception e) {
-                throw new IllegalStateException("Failed to append audit log", e);
+            try {
+                insert(at, subject, user, tool, paramJson, status, safeDetail);
+            } catch (Exception first) {
+                try {
+                    reconnect();
+                    insert(at, subject, user, tool, paramJson, status, safeDetail);
+                } catch (Exception e) {
+                    throw new IllegalStateException("Failed to append audit log", e);
+                }
             }
         }
         if (jsonl != null) {
@@ -74,6 +96,21 @@ public final class AuditLog implements AutoCloseable {
             } catch (Exception e) {
                 throw new IllegalStateException("Failed to append audit JSONL", e);
             }
+        }
+    }
+
+    private void insert(Instant at, String subject, String user, String tool, String paramJson, String status, String detail)
+            throws Exception {
+        try (PreparedStatement ps = live().prepareStatement(
+                "INSERT INTO audit_log(at, subject, username, tool, params, status, detail) VALUES (?,?,?,?,?,?,?)")) {
+            ps.setString(1, at.toString());
+            ps.setString(2, subject);
+            ps.setString(3, user);
+            ps.setString(4, tool);
+            ps.setString(5, paramJson);
+            ps.setString(6, status);
+            ps.setString(7, detail);
+            ps.executeUpdate();
         }
     }
 
@@ -101,7 +138,7 @@ public final class AuditLog implements AutoCloseable {
     }
 
     private void init() {
-        try (Statement st = connection.createStatement()) {
+        try (Statement st = live().createStatement()) {
             st.execute("""
                     CREATE TABLE IF NOT EXISTS audit_log (
                       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,7 +152,7 @@ public final class AuditLog implements AutoCloseable {
                     )
                     """);
         } catch (Exception e) {
-            try (Statement st = connection.createStatement()) {
+            try (Statement st = live().createStatement()) {
                 st.execute("""
                         CREATE TABLE IF NOT EXISTS audit_log (
                           id BIGSERIAL PRIMARY KEY,
@@ -131,6 +168,27 @@ public final class AuditLog implements AutoCloseable {
             } catch (Exception inner) {
                 throw new IllegalStateException("Failed to initialise audit schema", inner);
             }
+            enforceAppendOnly();
+        }
+    }
+
+    private void enforceAppendOnly() {
+        try (Statement st = live().createStatement()) {
+            st.execute("""
+                    CREATE OR REPLACE FUNCTION audit_log_append_only() RETURNS trigger AS $$
+                    BEGIN
+                      RAISE EXCEPTION 'audit_log is append-only';
+                    END;
+                    $$ LANGUAGE plpgsql
+                    """);
+            st.execute("DROP TRIGGER IF EXISTS audit_log_no_update ON audit_log");
+            st.execute("""
+                    CREATE TRIGGER audit_log_no_update
+                    BEFORE UPDATE OR DELETE ON audit_log
+                    FOR EACH ROW EXECUTE PROCEDURE audit_log_append_only()
+                    """);
+        } catch (Exception ignored) {
+            // SQLite and older Postgres setups keep application-level append-only inserts.
         }
     }
 

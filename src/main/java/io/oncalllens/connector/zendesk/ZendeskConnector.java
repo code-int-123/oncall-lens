@@ -1,14 +1,14 @@
 package io.oncalllens.connector.zendesk;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.connector.api.model.Ticket;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -49,23 +49,26 @@ public final class ZendeskConnector implements OpsConnector {
             q += " " + query.service();
         }
         String url = config.apiBase() + "/api/v2/search.json?query=" + JsonHttp.enc(q);
-        JsonNode root = http.get(url, headers());
         List<Ticket> tickets = new ArrayList<>();
-        for (JsonNode node : Jsons.array(root, "results")) {
-            Ticket ticket = new Ticket(
-                    String.valueOf(node.path("id").asLong()),
-                    id(),
-                    Jsons.text(node, "subject", Jsons.text(node, "raw_subject")),
-                    Jsons.text(node, "status"),
-                    "",
-                    Jsons.text(node, "priority"),
-                    ConnectorSupport.parseInstant(Jsons.text(node, "updated_at")),
-                    Jsons.text(node, "url").replace("/api/v2/tickets/", "/agent/tickets/").replace(".json", ""),
-                    Jsons.text(node, "description")
-            );
-            if (Filters.ticketMatches(ticket, query)) {
-                tickets.add(ticket);
+        for (int page = 0; page < 5 && url != null && !url.isBlank(); page++) {
+            JsonNode root = http.get(url, headers());
+            for (JsonNode node : Jsons.array(root, "results")) {
+                Ticket ticket = new Ticket(
+                        String.valueOf(node.path("id").asLong()),
+                        id(),
+                        Jsons.text(node, "subject", Jsons.text(node, "raw_subject")),
+                        Jsons.text(node, "status"),
+                        "",
+                        Jsons.text(node, "priority"),
+                        ConnectorSupport.parseInstant(Jsons.text(node, "updated_at")),
+                        Jsons.text(node, "url").replace("/api/v2/tickets/", "/agent/tickets/").replace(".json", ""),
+                        Jsons.text(node, "description")
+                );
+                if (Filters.ticketMatches(ticket, query)) {
+                    tickets.add(ticket);
+                }
             }
+            url = ConnectorSupport.absoluteUrl(config.apiBase(), ConnectorSupport.nextLink(root));
         }
         return tickets;
     }

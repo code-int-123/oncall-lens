@@ -1,9 +1,12 @@
-.PHONY: test package e2e e2e-stdio e2e-http e2e-k8s e2e-compose e2e-report
+.PHONY: api test package e2e e2e-stdio e2e-http e2e-k8s e2e-compose e2e-report
 
-test:
+api:
+	mvn -B -f connector-api/pom.xml install -DskipTests
+
+test: api
 	mvn -B test
 
-package:
+package: api
 	mvn -B -DskipTests package
 
 e2e:

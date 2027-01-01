@@ -12,7 +12,8 @@ import io.oncalllens.connector.slack.SlackConnector;
 import io.oncalllens.connector.zendesk.ZendeskConnector;
 import io.oncalllens.http.FixtureTransport;
 import io.oncalllens.http.JsonHttp;
-import io.oncalllens.model.Models.Alert;
+import io.oncalllens.connector.api.Queries;
+import io.oncalllens.connector.api.model.Alert;
 import io.oncalllens.security.SecretRedactor;
 import org.junit.jupiter.api.Test;
 

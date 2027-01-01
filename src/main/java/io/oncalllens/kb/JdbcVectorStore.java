@@ -18,12 +18,20 @@ import java.util.Locale;
 public final class JdbcVectorStore implements VectorStore {
     enum Dialect { SQLITE, POSTGRES }
 
-    private final Connection connection;
+    private Connection connection;
     private final Dialect dialect;
+    private final Path sqlitePath;
+    private final String postgresUrl;
+    private final String postgresUser;
+    private final String postgresPassword;
 
-    private JdbcVectorStore(Connection connection, Dialect dialect) {
-        this.connection = connection;
+    private JdbcVectorStore(Dialect dialect, Path sqlitePath, String postgresUrl, String postgresUser, String postgresPassword) {
         this.dialect = dialect;
+        this.sqlitePath = sqlitePath;
+        this.postgresUrl = postgresUrl;
+        this.postgresUser = postgresUser;
+        this.postgresPassword = postgresPassword;
+        this.connection = open();
         initSchema();
     }
 
@@ -32,8 +40,7 @@ public final class JdbcVectorStore implements VectorStore {
             if (dbPath.getParent() != null) {
                 Files.createDirectories(dbPath.getParent());
             }
-            Connection connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath.toAbsolutePath());
-            return new JdbcVectorStore(connection, Dialect.SQLITE);
+            return new JdbcVectorStore(Dialect.SQLITE, dbPath, null, null, null);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to open SQLite vector store " + dbPath, e);
         }
@@ -41,11 +48,44 @@ public final class JdbcVectorStore implements VectorStore {
 
     public static JdbcVectorStore postgres(String url, String user, String password) {
         try {
-            Connection connection = DriverManager.getConnection(url, user == null ? "" : user, password == null ? "" : password);
-            return new JdbcVectorStore(connection, Dialect.POSTGRES);
+            return new JdbcVectorStore(Dialect.POSTGRES, null, url, user == null ? "" : user, password == null ? "" : password);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to open Postgres vector store", e);
         }
+    }
+
+    private Connection open() {
+        try {
+            if (dialect == Dialect.POSTGRES) {
+                return DriverManager.getConnection(postgresUrl, postgresUser, postgresPassword);
+            }
+            return DriverManager.getConnection("jdbc:sqlite:" + sqlitePath.toAbsolutePath());
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to open vector store", e);
+        }
+    }
+
+    private Connection live() {
+        try {
+            if (connection != null && !connection.isClosed() && connection.isValid(2)) {
+                return connection;
+            }
+        } catch (Exception ignored) {
+            // reconnect below
+        }
+        reconnect();
+        return connection;
+    }
+
+    private void reconnect() {
+        try {
+            if (connection != null) {
+                connection.close();
+            }
+        } catch (Exception ignored) {
+        }
+        connection = open();
+        initSchema();
     }
 
     private void initSchema() {
@@ -74,7 +114,7 @@ public final class JdbcVectorStore implements VectorStore {
                     allowed_teams TEXT NOT NULL DEFAULT ''
                   )
                   """;
-        try (Statement st = connection.createStatement()) {
+        try (Statement st = live().createStatement()) {
             st.execute(ddl);
             try {
                 st.execute("ALTER TABLE chunks ADD COLUMN allowed_teams TEXT NOT NULL DEFAULT ''");
@@ -95,11 +135,22 @@ public final class JdbcVectorStore implements VectorStore {
 
     @Override
     public synchronized void clear() {
-        try (Statement st = connection.createStatement()) {
+        try {
+            clearOnce();
+        } catch (Exception first) {
+            reconnect();
+            try {
+                clearOnce();
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to clear vector store", e);
+            }
+        }
+    }
+
+    private void clearOnce() throws Exception {
+        try (Statement st = live().createStatement()) {
             st.execute("DELETE FROM chunks");
             st.execute("DELETE FROM index_meta");
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to clear vector store", e);
         }
     }
 
@@ -111,7 +162,21 @@ public final class JdbcVectorStore implements VectorStore {
     @Override
     public synchronized void upsert(String documentId, String title, String source, String path, String excerpt, float[] embedding,
                                     String allowedTeams) {
-        try (PreparedStatement ps = connection.prepareStatement(
+        try {
+            upsertOnce(documentId, title, source, path, excerpt, embedding, allowedTeams);
+        } catch (Exception first) {
+            reconnect();
+            try {
+                upsertOnce(documentId, title, source, path, excerpt, embedding, allowedTeams);
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to insert chunk", e);
+            }
+        }
+    }
+
+    private void upsertOnce(String documentId, String title, String source, String path, String excerpt, float[] embedding,
+                            String allowedTeams) throws Exception {
+        try (PreparedStatement ps = live().prepareStatement(
                 "INSERT INTO chunks(document_id, title, source, path, excerpt, embedding, allowed_teams) VALUES (?,?,?,?,?,?,?)")) {
             ps.setString(1, documentId);
             ps.setString(2, title);
@@ -121,17 +186,26 @@ public final class JdbcVectorStore implements VectorStore {
             ps.setBytes(6, toBytes(embedding));
             ps.setString(7, allowedTeams == null ? "" : allowedTeams);
             ps.executeUpdate();
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to insert chunk", e);
         }
     }
 
     @Override
     public synchronized int size() {
-        try (Statement st = connection.createStatement(); ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM chunks")) {
+        try {
+            return sizeOnce();
+        } catch (Exception first) {
+            reconnect();
+            try {
+                return sizeOnce();
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to count chunks", e);
+            }
+        }
+    }
+
+    private int sizeOnce() throws Exception {
+        try (Statement st = live().createStatement(); ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM chunks")) {
             return rs.next() ? rs.getInt(1) : 0;
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to count chunks", e);
         }
     }
 
@@ -142,8 +216,22 @@ public final class JdbcVectorStore implements VectorStore {
 
     @Override
     public synchronized List<KbHit> search(float[] query, String queryText, int limit, java.util.Set<String> teams, boolean admin) {
+        try {
+            return searchOnce(query, queryText, limit, teams, admin);
+        } catch (Exception first) {
+            reconnect();
+            try {
+                return searchOnce(query, queryText, limit, teams, admin);
+            } catch (Exception e) {
+                throw new IllegalStateException("Vector search failed", e);
+            }
+        }
+    }
+
+    private List<KbHit> searchOnce(float[] query, String queryText, int limit, java.util.Set<String> teams, boolean admin)
+            throws Exception {
         List<Scored> scored = new ArrayList<>();
-        try (Statement st = connection.createStatement();
+        try (Statement st = live().createStatement();
              ResultSet rs = st.executeQuery("SELECT document_id, title, source, path, excerpt, embedding, allowed_teams FROM chunks")) {
             while (rs.next()) {
                 if (!visible(rs.getString("allowed_teams"), teams, admin)) {
@@ -162,8 +250,6 @@ public final class JdbcVectorStore implements VectorStore {
                         round(score)
                 ), score));
             }
-        } catch (Exception e) {
-            throw new IllegalStateException("Vector search failed", e);
         }
         scored.sort(Comparator.comparingDouble(Scored::score).reversed());
         return scored.stream().limit(Math.max(1, limit)).map(Scored::hit).toList();
@@ -171,7 +257,20 @@ public final class JdbcVectorStore implements VectorStore {
 
     @Override
     public synchronized IndexMeta meta() {
-        try (Statement st = connection.createStatement();
+        try {
+            return metaOnce();
+        } catch (Exception first) {
+            reconnect();
+            try {
+                return metaOnce();
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to read index metadata", e);
+            }
+        }
+    }
+
+    private IndexMeta metaOnce() throws Exception {
+        try (Statement st = live().createStatement();
              ResultSet rs = st.executeQuery("SELECT key, value FROM index_meta")) {
             String provider = null;
             String model = null;
@@ -189,8 +288,6 @@ public final class JdbcVectorStore implements VectorStore {
                 return null;
             }
             return new IndexMeta(provider, model, dimension);
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to read index metadata", e);
         }
     }
 
@@ -199,10 +296,15 @@ public final class JdbcVectorStore implements VectorStore {
         if (meta == null) {
             return;
         }
-        try (Statement st = connection.createStatement()) {
+        try (Statement st = live().createStatement()) {
             st.execute("DELETE FROM index_meta");
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to reset index metadata", e);
+        } catch (Exception first) {
+            reconnect();
+            try (Statement st = live().createStatement()) {
+                st.execute("DELETE FROM index_meta");
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to reset index metadata", e);
+            }
         }
         putMeta("provider", meta.provider());
         putMeta("model", meta.model());
@@ -210,7 +312,7 @@ public final class JdbcVectorStore implements VectorStore {
     }
 
     private void putMeta(String key, String value) {
-        try (PreparedStatement ps = connection.prepareStatement("INSERT INTO index_meta(key, value) VALUES (?,?)")) {
+        try (PreparedStatement ps = live().prepareStatement("INSERT INTO index_meta(key, value) VALUES (?,?)")) {
             ps.setString(1, key);
             ps.setString(2, value == null ? "" : value);
             ps.executeUpdate();

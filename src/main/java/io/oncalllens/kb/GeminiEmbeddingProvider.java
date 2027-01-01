@@ -46,7 +46,10 @@ public final class GeminiEmbeddingProvider implements EmbeddingProvider {
 
     private List<float[]> embedGemini(List<String> texts) {
         List<float[]> vectors = new ArrayList<>();
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model
+        String geminiRoot = AppConfig.notBlank(kb.gemini.baseUrl)
+                ? kb.gemini.baseUrl.replaceAll("/$", "")
+                : "https://generativelanguage.googleapis.com";
+        String url = geminiRoot + "/v1beta/models/" + model
                 + ":batchEmbedContents?key=" + (kb.gemini.apiKey == null ? "" : kb.gemini.apiKey);
         for (List<String> batch : EmbeddingVectors.batches(EmbeddingVectors.clean(texts), batchSize)) {
             List<Map<String, Object>> requests = new ArrayList<>();
@@ -69,7 +72,10 @@ public final class GeminiEmbeddingProvider implements EmbeddingProvider {
     private List<float[]> embedVertex(List<String> texts) {
         List<float[]> vectors = new ArrayList<>();
         String location = AppConfig.notBlank(kb.vertex.location) ? kb.vertex.location : "us-central1";
-        String url = "https://" + location + "-aiplatform.googleapis.com/v1/projects/" + kb.vertex.project
+        String vertexRoot = AppConfig.notBlank(kb.vertex.baseUrl)
+                ? kb.vertex.baseUrl.replaceAll("/$", "")
+                : "https://" + location + "-aiplatform.googleapis.com";
+        String url = vertexRoot + "/v1/projects/" + kb.vertex.project
                 + "/locations/" + location + "/publishers/google/models/" + model + ":predict";
         Map<String, String> headers = Map.of("Authorization", "Bearer " + (kb.vertex.accessToken == null ? "" : kb.vertex.accessToken));
         for (List<String> batch : EmbeddingVectors.batches(EmbeddingVectors.clean(texts), batchSize)) {

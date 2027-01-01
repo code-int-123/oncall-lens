@@ -1,14 +1,14 @@
 package io.oncalllens.connector.jira;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.connector.api.model.Ticket;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -48,31 +48,49 @@ public final class JiraConnector implements OpsConnector {
         } else if (query != null && query.service() != null && !query.service().isBlank()) {
             jql = "text ~ \"" + query.service().replace("\"", " ") + "\" order by updated DESC";
         }
-        String url = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/3/search/jql?maxResults=50&fields=summary,status,priority,updated,description,labels&jql="
-                + JsonHttp.enc(jql);
-        JsonNode root;
-        try {
-            root = http.get(url, headers());
-        } catch (RuntimeException e) {
-            url = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/search?maxResults=50&jql=" + JsonHttp.enc(jql);
-            root = http.get(url, headers());
-        }
+        boolean v3 = true;
         List<Ticket> tickets = new ArrayList<>();
-        for (JsonNode issue : Jsons.array(root, "issues")) {
-            JsonNode fields = issue.path("fields");
-            Ticket ticket = new Ticket(
-                    Jsons.text(issue, "key"),
-                    id(),
-                    fields.path("summary").asString(""),
-                    fields.path("status").path("name").asString(""),
-                    firstLabel(fields),
-                    fields.path("priority").path("name").asString(""),
-                    ConnectorSupport.parseInstant(fields.path("updated").asString("")),
-                    ConnectorSupport.trimSlash(config.baseUrl) + "/browse/" + Jsons.text(issue, "key"),
-                    flattenDescription(fields.path("description"))
-            );
-            if (Filters.ticketMatches(ticket, query)) {
-                tickets.add(ticket);
+        int startAt = 0;
+        for (int page = 0; page < 5; page++) {
+            String url = v3
+                    ? ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/3/search/jql?maxResults=50&startAt=" + startAt
+                    + "&fields=summary,status,priority,updated,description,labels&jql=" + JsonHttp.enc(jql)
+                    : ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/search?maxResults=50&startAt=" + startAt
+                    + "&jql=" + JsonHttp.enc(jql);
+            JsonNode root;
+            try {
+                root = http.get(url, headers());
+            } catch (RuntimeException e) {
+                if (!v3 || page > 0) {
+                    throw e;
+                }
+                v3 = false;
+                page--;
+                continue;
+            }
+            int count = 0;
+            for (JsonNode issue : Jsons.array(root, "issues")) {
+                count++;
+                JsonNode fields = issue.path("fields");
+                Ticket ticket = new Ticket(
+                        Jsons.text(issue, "key"),
+                        id(),
+                        fields.path("summary").asString(""),
+                        fields.path("status").path("name").asString(""),
+                        firstLabel(fields),
+                        fields.path("priority").path("name").asString(""),
+                        ConnectorSupport.parseInstant(fields.path("updated").asString("")),
+                        ConnectorSupport.trimSlash(config.baseUrl) + "/browse/" + Jsons.text(issue, "key"),
+                        flattenDescription(fields.path("description"))
+                );
+                if (Filters.ticketMatches(ticket, query)) {
+                    tickets.add(ticket);
+                }
+            }
+            int total = root.path("total").asInt(startAt + count);
+            startAt += count;
+            if (count == 0 || startAt >= total) {
+                break;
             }
         }
         return tickets;

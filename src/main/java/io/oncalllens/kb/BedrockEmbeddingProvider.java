@@ -81,7 +81,9 @@ public final class BedrockEmbeddingProvider implements EmbeddingProvider {
 
     private JsonNode invoke(Map<String, Object> body) {
         String region = AppConfig.notBlank(kb.bedrock.region) ? kb.bedrock.region : "us-east-1";
-        String url = "https://bedrock-runtime." + region + ".amazonaws.com/model/" + model + "/invoke";
+        String url = AppConfig.notBlank(kb.bedrock.endpoint)
+                ? kb.bedrock.endpoint.replaceAll("/$", "") + "/model/" + model + "/invoke"
+                : "https://bedrock-runtime." + region + ".amazonaws.com/model/" + model + "/invoke";
         String payload = Jsons.stringify(body);
         Map<String, String> headers = AwsSigV4.sign("POST", URI.create(url),
                 Map.of("content-type", "application/json", "accept", "application/json"),

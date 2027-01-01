@@ -56,6 +56,32 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: checkout-api-crash
+  labels:
+    app: checkout-api
+    service: checkout-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: checkout-api-crash
+  template:
+    metadata:
+      labels:
+        app: checkout-api-crash
+        service: checkout-api
+    spec:
+      containers:
+        - name: checkout-api
+          image: python:3.12-alpine
+          command: ["python", "-c", "raise SystemExit(1)"]
+          resources:
+            limits:
+              memory: 32Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
   name: checkout-api-oom
   labels:
     app: checkout-api

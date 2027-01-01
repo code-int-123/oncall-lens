@@ -3,11 +3,11 @@ package io.oncalllens.change;
 import io.oncalllens.change.ChangeModels.ChangeRecord;
 import io.oncalllens.change.ChangeModels.TraceSummary;
 import io.oncalllens.change.ChangeModels.WhatChangedReport;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorRegistry;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
-import io.oncalllens.model.Models.ChangeEvent;
+import io.oncalllens.connector.api.Queries;
+import io.oncalllens.connector.api.model.ChangeEvent;
 
 import java.time.Instant;
 import java.util.ArrayList;

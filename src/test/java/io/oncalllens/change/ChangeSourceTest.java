@@ -158,9 +158,29 @@ class ChangeSourceTest {
         List<TraceSummary> traces = source.search("checkout-api", null, since, until, 10);
         assertEquals(1, traces.size());
         assertEquals("trc-1", traces.getFirst().traceId());
-        assertTrue(transport.lastUrl().contains("resource.service.name"));
+        assertTrue(transport.lastUrl().contains("/api/search"));
         TraceDetail detail = source.get("trc-1").orElseThrow();
         assertFalse(detail.spans().isEmpty());
+    }
+
+    @Test
+    void tempoWindowedSearchKeepsTraceMissingFromBackendPoll() {
+        FixtureTransport transport = new FixtureTransport()
+                .onBody("GET", "start=", "{\"traces\":[]}")
+                .onBody("GET", "/api/search", """
+                        {"traces":[{"traceID":"trc-old","rootServiceName":"checkout-api","rootTraceName":"POST /checkout",
+                          "startTimeUnixNano":"1767265020000000000","durationMs":2400}]}
+                        """)
+                .onBody("GET", "/api/traces/trc-old", """
+                        {"batches":[{"scopeSpans":[{"spans":[{"spanId":"s1","name":"POST /checkout"}]}]}]}
+                        """);
+        AppConfig.Tempo config = new AppConfig.Tempo();
+        config.url = "https://tempo.examplecorp.com";
+        TempoTraceSource source = new TempoTraceSource(config, http(transport));
+        List<TraceSummary> traces = source.search("checkout-api", null, since, until, 10);
+        assertEquals(1, traces.size());
+        assertEquals("trc-old", traces.getFirst().traceId());
+        assertEquals(2400, traces.getFirst().durationMs());
     }
 
     @Test

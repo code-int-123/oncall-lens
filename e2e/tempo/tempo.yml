@@ -24,6 +24,9 @@ storage:
       path: /var/tempo/wal
     local:
       path: /var/tempo/blocks
+    # Default blocklist poll is 5m. Time-bounded search skips ingesters after 30m,
+    # so a freshly flushed trace older than 30m stays invisible until the poll.
+    blocklist_poll: 1s
 
 metrics_generator:
   storage:

@@ -39,8 +39,22 @@ public final class TempoTraceSource implements TraceSource {
         if (until != null) {
             url += "&end=" + until.getEpochSecond();
         }
-        JsonNode root = http.get(url, headers());
-        List<TraceSummary> out = new ArrayList<>();
+        Map<String, TraceSummary> merged = new LinkedHashMap<>();
+        collect(http.get(url, headers()), service, since, until, merged);
+        if (since != null || until != null) {
+            // Tempo time-bounded search skips ingesters after query_ingesters_until
+            // (default 30m) and only sees backend blocks after blocklist_poll
+            // (default 5m). An unbounded search still returns those traces; the
+            // window filter below drops anything outside the caller's range.
+            String recent = base() + "/api/search?q=" + JsonHttp.enc(traceql) + "&limit=" + (limit <= 0 ? 20 : limit);
+            collect(http.get(recent, headers()), service, since, until, merged);
+        }
+        List<TraceSummary> out = new ArrayList<>(merged.values());
+        int cap = limit <= 0 ? 20 : limit;
+        return out.size() <= cap ? out : out.subList(0, cap);
+    }
+
+    private void collect(JsonNode root, String service, Instant since, Instant until, Map<String, TraceSummary> out) {
         for (JsonNode trace : Jsons.array(root, "traces")) {
             Instant started = ChangeSupport.parseTime(trace.get("startTimeUnixNano") == null
                     ? Jsons.text(trace, "startTimeUnixNano")
@@ -51,7 +65,10 @@ public final class TempoTraceSource implements TraceSource {
                 continue;
             }
             String id = Jsons.text(trace, "traceID", Jsons.text(trace, "traceId"));
-            out.add(new TraceSummary(id, name(),
+            if (id.isBlank() || out.containsKey(id)) {
+                continue;
+            }
+            out.put(id, new TraceSummary(id, name(),
                     Jsons.text(trace, "rootServiceName", service == null ? "" : service),
                     Jsons.text(trace, "rootTraceName"),
                     started,
@@ -59,7 +76,6 @@ public final class TempoTraceSource implements TraceSource {
                     trace.path("error").asBoolean(false) || Jsons.text(trace, "rootTraceName").toLowerCase().contains("error"),
                     id));
         }
-        return out;
     }
 
     @Override

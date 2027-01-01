@@ -26,7 +26,9 @@ fi
 # Docker Engine 29 requires API >= 1.44. Older docker-java clients default to 1.32.
 export DOCKER_API_VERSION="${DOCKER_API_VERSION:-1.44}"
 
-echo "Building oncall-lens jar"
+echo "Installing connector API and building oncall-lens jar"
+mvn -B -f connector-api/pom.xml install -DskipTests
+mvn -B -f examples/sample-connector/pom.xml -DskipTests package
 mvn -B -DskipTests package
 
 MVN_ARGS=(-B -f e2e/pom.xml test)
@@ -51,13 +53,16 @@ case "$MODE" in
   stack)
     MVN_ARGS+=(-De2e.groups=stack)
     ;;
+  scenario|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama)
+    MVN_ARGS+=(-De2e.groups="$MODE")
+    ;;
   compose)
     docker compose -f e2e/docker-compose.yml up -d
     echo "Compose stack is up for manual exploration. Tests still start their own Testcontainers."
     exit 0
     ;;
   *)
-    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|compose]" >&2
+    echo "Usage: scripts/e2e.sh [all|stdio|http|oauth|k8s|stack|scenario|wiremock|tools|plugins|backends|embeddings|config|concurrency|postgres|resilience|golden|security|ollama|compose]" >&2
     exit 1
     ;;
 esac

@@ -1,16 +1,16 @@
 package io.oncalllens.connector.opsgenie;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.Incident;
-import io.oncalllens.model.Models.TimelineEvent;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.Incident;
+import io.oncalllens.connector.api.model.TimelineEvent;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -43,13 +43,16 @@ public final class OpsgenieConnector implements OpsConnector {
     @Override
     public List<Alert> listAlerts(Queries.AlertQuery query) {
         String url = ConnectorSupport.trimSlash(config.apiBase) + "/v2/alerts?query=" + JsonHttp.enc("status:open") + "&limit=100";
-        JsonNode root = http.get(url, headers());
         List<Alert> alerts = new ArrayList<>();
-        for (JsonNode node : Jsons.array(root, "data")) {
-            Alert alert = toAlert(node);
-            if (Filters.alertMatches(alert, query)) {
-                alerts.add(alert);
+        for (int page = 0; page < 120 && url != null && !url.isBlank(); page++) {
+            JsonNode root = http.get(url, headers());
+            for (JsonNode node : Jsons.array(root, "data")) {
+                Alert alert = toAlert(node);
+                if (Filters.alertMatches(alert, query)) {
+                    alerts.add(alert);
+                }
             }
+            url = ConnectorSupport.absoluteUrl(config.apiBase, ConnectorSupport.nextLink(root));
         }
         return alerts;
     }
@@ -57,7 +60,15 @@ public final class OpsgenieConnector implements OpsConnector {
     @Override
     public Optional<Incident> getIncident(String id) {
         String base = ConnectorSupport.trimSlash(config.apiBase);
-        JsonNode data = http.get(base + "/v2/alerts/" + JsonHttp.enc(id), headers()).path("data");
+        JsonNode data;
+        try {
+            data = http.get(base + "/v2/alerts/" + JsonHttp.enc(id), headers()).path("data");
+        } catch (io.oncalllens.http.ConnectorException e) {
+            if (e.notFound()) {
+                return Optional.empty();
+            }
+            throw e;
+        }
         if (data.isMissingNode() || data.isEmpty()) {
             return Optional.empty();
         }

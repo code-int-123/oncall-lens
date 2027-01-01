@@ -265,7 +265,8 @@ public final class InfluxMetricsSource implements MetricsSource {
             return 0;
         }
         try {
-            return Double.parseDouble(value);
+            double parsed = Double.parseDouble(value);
+            return Double.isFinite(parsed) ? parsed : Double.NaN;
         } catch (NumberFormatException e) {
             return 0;
         }

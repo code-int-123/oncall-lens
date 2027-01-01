@@ -6,7 +6,7 @@
 
   <groupId>io.oncalllens</groupId>
   <artifactId>oncall-lens-e2e</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <name>oncall-lens-e2e</name>
   <description>End-to-end Testcontainers suite for oncall-lens. Not packaged into the main jar.</description>
 
@@ -47,6 +47,17 @@
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-params</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>toxiproxy</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

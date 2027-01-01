@@ -1,6 +1,11 @@
 package io.oncalllens.connector;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Map;
@@ -12,14 +17,36 @@ public final class ConnectorSupport {
         if (value == null || value.isBlank()) {
             return null;
         }
+        String trimmed = value.trim();
         try {
-            return Instant.parse(value);
+            return Instant.parse(trimmed);
         } catch (DateTimeParseException ignored) {
-            try {
-                return Instant.parse(value.replace(" ", "T") + (value.endsWith("Z") ? "" : "Z"));
-            } catch (Exception e) {
-                return null;
+            // try offset, zone, local, and epoch forms below
+        }
+        try {
+            return OffsetDateTime.parse(trimmed).toInstant();
+        } catch (DateTimeParseException ignored) {
+            // continue
+        }
+        try {
+            return ZonedDateTime.parse(trimmed).toInstant();
+        } catch (DateTimeParseException ignored) {
+            // continue
+        }
+        try {
+            String local = trimmed.replace(" ", "T");
+            if (local.endsWith("Z") || local.contains("+") || local.lastIndexOf('-') > 10) {
+                return Instant.parse(local.endsWith("Z") ? local : local);
             }
+            return LocalDateTime.parse(local, DateTimeFormatter.ISO_LOCAL_DATE_TIME).toInstant(ZoneOffset.UTC);
+        } catch (RuntimeException ignored) {
+            // continue
+        }
+        try {
+            long epoch = Long.parseLong(trimmed);
+            return epoch > 10_000_000_000L ? Instant.ofEpochMilli(epoch) : Instant.ofEpochSecond(epoch);
+        } catch (NumberFormatException ignored) {
+            return null;
         }
     }
 
@@ -51,5 +78,50 @@ public final class ConnectorSupport {
             return "";
         }
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    public static String nextLink(tools.jackson.databind.JsonNode root) {
+        if (root == null) {
+            return "";
+        }
+        String next = root.path("paging").path("next").asString("");
+        if (next.isBlank()) {
+            next = root.path("next_page").asString("");
+        }
+        if (next.isBlank()) {
+            next = root.path("_links").path("next").asString("");
+        }
+        if (next.isBlank()) {
+            next = root.path("links").path("next").asString("");
+        }
+        return next;
+    }
+
+    public static String nextFromLinkHeader(String link) {
+        if (link == null || link.isBlank()) {
+            return "";
+        }
+        for (String part : link.split(",")) {
+            String item = part.trim();
+            if (item.contains("rel=\"next\"") || item.contains("rel=next")) {
+                int start = item.indexOf('<');
+                int end = item.indexOf('>');
+                if (start >= 0 && end > start) {
+                    return item.substring(start + 1, end);
+                }
+            }
+        }
+        return "";
+    }
+
+    public static String absoluteUrl(String base, String next) {
+        if (next == null || next.isBlank()) {
+            return "";
+        }
+        if (next.startsWith("http://") || next.startsWith("https://")) {
+            return next;
+        }
+        String root = trimSlash(base);
+        return next.startsWith("/") ? root + next : root + "/" + next;
     }
 }

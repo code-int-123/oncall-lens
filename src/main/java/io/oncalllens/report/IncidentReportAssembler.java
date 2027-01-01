@@ -7,20 +7,20 @@ import io.oncalllens.metrics.MetricsModels.Anomaly;
 import io.oncalllens.metrics.MetricsModels.AnomalyReport;
 import io.oncalllens.metrics.MetricsRegistry;
 import io.oncalllens.metrics.MetricsSource;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.ChatMessage;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.ChatMessage;
 import io.oncalllens.model.Models.CorrelationReport;
-import io.oncalllens.model.Models.ErrorIssue;
+import io.oncalllens.connector.api.model.ErrorIssue;
 import io.oncalllens.model.Models.Evidence;
 import io.oncalllens.model.Models.Hypothesis;
-import io.oncalllens.model.Models.Incident;
+import io.oncalllens.connector.api.model.Incident;
 import io.oncalllens.model.Models.KbHit;
-import io.oncalllens.model.Models.LogLine;
+import io.oncalllens.connector.api.model.LogLine;
 import io.oncalllens.model.Models.RootCauseReport;
-import io.oncalllens.model.Models.Ticket;
-import io.oncalllens.model.Models.TimelineEvent;
-import io.oncalllens.model.Models.TraceEvent;
+import io.oncalllens.connector.api.model.Ticket;
+import io.oncalllens.connector.api.model.TimelineEvent;
+import io.oncalllens.connector.api.model.TraceEvent;
 import io.oncalllens.report.IncidentReport.EvidenceLink;
 import io.oncalllens.report.IncidentReport.KbMatch;
 import io.oncalllens.report.IncidentReport.SuspectedCause;
@@ -65,7 +65,8 @@ public final class IncidentReportAssembler {
         String correlateService = UNKNOWN.equals(resolvedService) ? null : resolvedService;
         CorrelationReport correlation = correlate.correlate(correlateService, since, until, incidentId, channel);
         RootCauseReport causes = analyzer.suggest(correlation, incident == null ? null : incident.title());
-        List<AnomalyReport> anomalies = detectAnomalies(correlateService, incident, window);
+        List<String> missing = new ArrayList<>(correlation.connectorErrors() == null ? List.of() : correlation.connectorErrors());
+        List<AnomalyReport> anomalies = detectAnomalies(correlateService, incident, window, missing);
         List<TimelineItem> timeline = mergeTimeline(incident, correlation, anomalies);
         Hypothesis top = causes.hypotheses().isEmpty() ? null : causes.hypotheses().getFirst();
 
@@ -103,7 +104,7 @@ public final class IncidentReportAssembler {
                 actions,
                 followUps,
                 questions,
-                sources(correlation, anomalies),
+                sources(correlation, anomalies, missing),
                 "This report is assembled from connected sources. Missing fields are marked unknown. "
                         + "Suspected causes are hypotheses, not confirmed findings."
         );
@@ -126,76 +127,90 @@ public final class IncidentReportAssembler {
         return null;
     }
 
-    private List<AnomalyReport> detectAnomalies(String service, Incident incident, int window) {
+    private List<AnomalyReport> detectAnomalies(String service, Incident incident, int window, List<String> missing) {
         List<AnomalyReport> reports = new ArrayList<>();
         Instant at = incident != null && incident.startedAt() != null ? incident.startedAt() : Instant.now();
         for (MetricsSource source : metrics.all()) {
             try {
                 reports.add(source.detectAnomalies(service, null, at, window));
-            } catch (RuntimeException ignored) {
-                // metric backends are optional for report generation
+            } catch (RuntimeException e) {
+                missing.add(source.name() + ": " + e.getMessage());
             }
         }
         return reports;
     }
 
     private List<TimelineItem> mergeTimeline(Incident incident, CorrelationReport correlation, List<AnomalyReport> anomalies) {
-        List<TimelineItem> items = new ArrayList<>();
+        List<TimedItem> items = new ArrayList<>();
         if (incident != null) {
             for (TimelineEvent event : incident.timeline()) {
-                items.add(item(event.at(), event.kind(), event.summary(), incident.provider(), incident.id()));
+                items.add(timed(event.at(), event.kind(), event.summary(), incident.provider(), incident.id()));
             }
             for (String note : incident.notes()) {
-                items.add(item(null, "note", note, incident.provider(), incident.id()));
+                items.add(timed(null, "note", note, incident.provider(), incident.id()));
             }
         }
         for (Alert alert : correlation.alerts()) {
-            items.add(item(alert.startedAt(), "alert", alert.title(), alert.provider(), alert.id()));
+            items.add(timed(alert.startedAt(), "alert", alert.title(), alert.provider(), alert.id()));
             if (alert.status() != null && alert.status().toLowerCase(Locale.ROOT).contains("ack")) {
-                items.add(item(null, "ack", "Alert acknowledged: " + alert.title(), alert.provider(), alert.id()));
+                items.add(timed(null, "ack", "Alert acknowledged: " + alert.title(), alert.provider(), alert.id()));
             }
         }
         for (ErrorIssue error : correlation.errors()) {
-            items.add(item(error.lastSeen(), "error", error.title(), error.provider(), error.id()));
+            items.add(timed(error.lastSeen(), "error", error.title(), error.provider(), error.id()));
         }
         for (LogLine log : correlation.logs()) {
-            items.add(item(log.at(), "log", log.message(), log.provider(), log.service()));
+            items.add(timed(log.at(), "log", log.message(), log.provider(), log.service()));
         }
         for (ChangeEvent change : correlation.changes()) {
-            items.add(item(change.at(), "change", change.summary(), change.provider(), change.id()));
+            items.add(timed(change.at(), "change", change.summary(), change.provider(), change.id()));
         }
         if (correlation.traces() != null) {
             for (TraceEvent trace : correlation.traces()) {
-                items.add(item(trace.startedAt(), "trace",
+                items.add(timed(trace.startedAt(), "trace",
                         trace.name() + " " + trace.durationMs() + "ms" + (trace.error() ? " error" : ""),
                         trace.provider(), trace.traceId()));
             }
         }
         for (Ticket ticket : correlation.tickets()) {
-            items.add(item(ticket.updatedAt(), "ticket", ticket.title(), ticket.provider(), ticket.id()));
+            items.add(timed(ticket.updatedAt(), "ticket", ticket.title(), ticket.provider(), ticket.id()));
         }
         for (ChatMessage chat : correlation.chat()) {
-            items.add(item(chat.at(), "chat", chat.user() + ": " + chat.text(), "chat", chat.channel()));
+            items.add(timed(chat.at(), "chat", chat.user() + ": " + chat.text(), "chat", chat.channel()));
         }
         for (AnomalyReport report : anomalies) {
             for (Anomaly anomaly : report.anomalies()) {
-                items.add(item(anomaly.at(), "metric_anomaly",
+                items.add(timed(anomaly.at(), "metric_anomaly",
                         anomaly.series() + " value " + anomaly.value() + " vs baseline " + anomaly.baseline(),
                         report.source(), anomaly.series()));
             }
         }
-        items.sort(Comparator.comparing(TimelineItem::at, Comparator.nullsLast(String::compareTo)));
-        return items;
+        // Instant.toString() drops trailing zeros, so "....00Z" sorts after "....00.5Z".
+        // Sort the instants, then render a fixed-width timestamp.
+        items.sort(Comparator.comparing(TimedItem::at, Comparator.nullsLast(Instant::compareTo))
+                .thenComparing(item -> item.item().kind(), Comparator.nullsLast(String::compareTo))
+                .thenComparing(item -> item.item().source(), Comparator.nullsLast(String::compareTo))
+                .thenComparing(item -> item.item().ref(), Comparator.nullsLast(String::compareTo)));
+        List<TimelineItem> ordered = new ArrayList<>(items.size());
+        for (TimedItem item : items) {
+            ordered.add(item.item());
+        }
+        return ordered;
     }
 
-    private static TimelineItem item(Instant at, String kind, String summary, String source, String ref) {
-        return new TimelineItem(instant(at), blankToUnknown(kind), blankToUnknown(summary),
-                blankToUnknown(source), blankToUnknown(ref));
+    private static TimedItem timed(Instant at, String kind, String summary, String source, String ref) {
+        return new TimedItem(at, new TimelineItem(instant(at), blankToUnknown(kind), blankToUnknown(summary),
+                blankToUnknown(source), blankToUnknown(ref)));
     }
+
+    private record TimedItem(Instant at, TimelineItem item) {}
 
     private static SuspectedCause suspected(Hypothesis top, String disclaimer) {
-        if (top == null) {
-            return new SuspectedCause(UNKNOWN, UNKNOWN, UNKNOWN, List.of(), disclaimer);
+        if (top == null || top.title() == null || top.title().isBlank() || UNKNOWN.equalsIgnoreCase(top.title())
+                || top.confidence() <= 0.0) {
+            return new SuspectedCause(UNKNOWN, "0.0",
+                    top == null || top.rationale() == null ? "The cause is unknown from the connected sources." : top.rationale(),
+                    List.of(), disclaimer);
         }
         List<EvidenceLink> evidence = new ArrayList<>();
         for (Evidence item : top.evidence()) {
@@ -273,6 +288,11 @@ public final class IncidentReportAssembler {
         if (UNKNOWN.equals(severity)) {
             questions.add("Severity is unknown.");
         }
+        if (correlation.connectorErrors() != null) {
+            for (String error : correlation.connectorErrors()) {
+                questions.add("Missing source: " + error);
+            }
+        }
         return questions.isEmpty() ? List.of(UNKNOWN) : questions;
     }
 
@@ -307,7 +327,7 @@ public final class IncidentReportAssembler {
         return alerts.stream().map(Alert::startedAt).filter(at -> at != null).min(Instant::compareTo).orElse(null);
     }
 
-    private static List<String> sources(CorrelationReport correlation, List<AnomalyReport> anomalies) {
+    private static List<String> sources(CorrelationReport correlation, List<AnomalyReport> anomalies, List<String> missing) {
         Set<String> sources = new LinkedHashSet<>();
         correlation.alerts().forEach(item -> sources.add(item.provider()));
         correlation.incidents().forEach(item -> sources.add(item.provider()));
@@ -320,6 +340,13 @@ public final class IncidentReportAssembler {
         anomalies.forEach(item -> sources.add(item.source()));
         if (!correlation.chat().isEmpty()) {
             sources.add("chat");
+        }
+        if (missing != null) {
+            for (String error : missing) {
+                if (error != null && !error.isBlank()) {
+                    sources.add("missing:" + error);
+                }
+            }
         }
         return sources.isEmpty() ? List.of(UNKNOWN) : List.copyOf(sources);
     }
@@ -335,7 +362,12 @@ public final class IncidentReportAssembler {
     }
 
     private static String instant(Instant at) {
-        return at == null ? UNKNOWN : at.toString();
+        if (at == null) {
+            return UNKNOWN;
+        }
+        return java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")
+                .withZone(java.time.ZoneOffset.UTC)
+                .format(at) + String.format(".%09dZ", at.getNano());
     }
 
     private static String firstKnown(String... values) {

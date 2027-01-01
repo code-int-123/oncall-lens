@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class ConfigLoader {
+    static java.util.function.Function<String, String> environment = System::getenv;
+
     private ConfigLoader() {}
 
     public static AppConfig load(Path configPath, boolean demoFlag, SecretRedactor redactor) {
@@ -36,6 +38,7 @@ public final class ConfigLoader {
         if (demoFlag || truthy(env("ONCALL_LENS_DEMO"))) {
             config.demo = true;
         }
+        validate(config);
         rememberSecrets(config, redactor);
         return config;
     }
@@ -45,8 +48,11 @@ public final class ConfigLoader {
         try (InputStream in = Files.newInputStream(path)) {
             Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
             Object loaded = yaml.load(in);
-            if (!(loaded instanceof Map<?, ?> root)) {
+            if (loaded == null) {
                 return;
+            }
+            if (!(loaded instanceof Map<?, ?> root)) {
+                throw new IllegalStateException("Invalid YAML config " + path + ": root must be a mapping");
             }
             Map<String, Object> map = (Map<String, Object>) root;
             config.demo = bool(map.get("demo"), config.demo);
@@ -67,8 +73,20 @@ public final class ConfigLoader {
             applyReportYaml(config, map);
             applyChangeYaml(config, map);
             applySecurityYaml(config, map);
+            applyPluginYaml(config, map);
+            if (map.get("connectors") instanceof List<?> names) {
+                config.connectors = new ArrayList<>();
+                for (Object name : names) {
+                    config.connectors.add(String.valueOf(name));
+                }
+            }
         } catch (IOException e) {
             throw new IllegalStateException("Failed to read config " + path, e);
+        } catch (RuntimeException e) {
+            if (e instanceof IllegalStateException) {
+                throw e;
+            }
+            throw new IllegalStateException("Invalid YAML config " + path + ": " + e.getMessage(), e);
         }
     }
 
@@ -132,11 +150,13 @@ public final class ConfigLoader {
             config.kb.bedrock.accessKey = str(b.get("accessKey"), config.kb.bedrock.accessKey);
             config.kb.bedrock.secretKey = str(b.get("secretKey"), config.kb.bedrock.secretKey);
             config.kb.bedrock.sessionToken = str(b.get("sessionToken"), config.kb.bedrock.sessionToken);
+            config.kb.bedrock.endpoint = str(b.get("endpoint"), config.kb.bedrock.endpoint);
         }
         if (kb.get("gemini") instanceof Map<?, ?> gemini) {
             Map<String, Object> g = (Map<String, Object>) gemini;
             config.kb.gemini.apiKey = str(g.get("apiKey"), config.kb.gemini.apiKey);
             config.kb.gemini.model = str(g.get("model"), config.kb.gemini.model);
+            config.kb.gemini.baseUrl = str(g.get("baseUrl"), config.kb.gemini.baseUrl);
         }
         if (kb.get("vertex") instanceof Map<?, ?> vertex) {
             Map<String, Object> v = (Map<String, Object>) vertex;
@@ -144,30 +164,35 @@ public final class ConfigLoader {
             config.kb.vertex.location = str(v.get("location"), config.kb.vertex.location);
             config.kb.vertex.model = str(v.get("model"), config.kb.vertex.model);
             config.kb.vertex.accessToken = str(v.get("accessToken"), config.kb.vertex.accessToken);
+            config.kb.vertex.baseUrl = str(v.get("baseUrl"), config.kb.vertex.baseUrl);
         }
         if (kb.get("cohere") instanceof Map<?, ?> cohere) {
             Map<String, Object> c = (Map<String, Object>) cohere;
             config.kb.cohere.apiKey = str(c.get("apiKey"), config.kb.cohere.apiKey);
             config.kb.cohere.model = str(c.get("model"), config.kb.cohere.model);
+            config.kb.cohere.baseUrl = str(c.get("baseUrl"), config.kb.cohere.baseUrl);
         }
         if (kb.get("voyage") instanceof Map<?, ?> voyage) {
             Map<String, Object> v = (Map<String, Object>) voyage;
             config.kb.voyage.apiKey = str(v.get("apiKey"), config.kb.voyage.apiKey);
             config.kb.voyage.model = str(v.get("model"), config.kb.voyage.model);
+            config.kb.voyage.baseUrl = str(v.get("baseUrl"), config.kb.voyage.baseUrl);
         }
         if (kb.get("mistral") instanceof Map<?, ?> mistral) {
             Map<String, Object> m = (Map<String, Object>) mistral;
             config.kb.mistral.apiKey = str(m.get("apiKey"), config.kb.mistral.apiKey);
             config.kb.mistral.model = str(m.get("model"), config.kb.mistral.model);
+            config.kb.mistral.baseUrl = str(m.get("baseUrl"), config.kb.mistral.baseUrl);
         }
         if (kb.get("jina") instanceof Map<?, ?> jina) {
             Map<String, Object> j = (Map<String, Object>) jina;
             config.kb.jina.apiKey = str(j.get("apiKey"), config.kb.jina.apiKey);
             config.kb.jina.model = str(j.get("model"), config.kb.jina.model);
+            config.kb.jina.baseUrl = str(j.get("baseUrl"), config.kb.jina.baseUrl);
         }
         if (kb.get("ollama") instanceof Map<?, ?> ollama) {
             Map<String, Object> o = (Map<String, Object>) ollama;
-            config.kb.ollama.url = str(o.get("url"), config.kb.ollama.url);
+            config.kb.ollama.url = str(o.get("url"), str(o.get("baseUrl"), config.kb.ollama.url));
             config.kb.ollama.model = str(o.get("model"), config.kb.ollama.model);
         }
         if (kb.get("postgres") instanceof Map<?, ?> postgres) {
@@ -446,6 +471,7 @@ public final class ConfigLoader {
         if (AppConfig.notBlank(env("ONCALL_LENS_DATA_DIR"))) {
             config.dataDir = Path.of(env("ONCALL_LENS_DATA_DIR"));
         }
+        overlay(env("ONCALL_LENS_PLUGINS_DIR"), v -> config.plugins.directory = v);
         overlay(env("PAGERDUTY_API_TOKEN"), v -> config.pagerduty.apiToken = v);
         overlay(env("OPSGENIE_API_KEY"), v -> config.opsgenie.apiKey = v);
         overlay(env("SENTRY_AUTH_TOKEN"), v -> config.sentry.authToken = v);
@@ -687,6 +713,131 @@ public final class ConfigLoader {
             redactor.remember(source.token);
             redactor.remember(source.apiKey);
         }
+        for (AppConfig.HttpConnectorConfig connector : config.httpConnectors) {
+            redactor.remember(connector.token);
+            redactor.remember(connector.password);
+        }
+        for (AppConfig.McpProxyConfig proxy : config.mcpProxies) {
+            redactor.remember(proxy.token);
+        }
+        for (Map<String, String> values : config.plugins.config.values()) {
+            if (values == null) {
+                continue;
+            }
+            for (Map.Entry<String, String> entry : values.entrySet()) {
+                String key = entry.getKey() == null ? "" : entry.getKey().toLowerCase();
+                if (key.contains("token") || key.contains("secret") || key.contains("password") || key.contains("key")) {
+                    redactor.remember(entry.getValue());
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void applyPluginYaml(AppConfig config, Map<String, Object> map) {
+        if (map.get("plugins") instanceof Map<?, ?> plugins) {
+            Map<String, Object> p = (Map<String, Object>) plugins;
+            config.plugins.directory = str(p.get("directory"), config.plugins.directory);
+            config.plugins.requirePins = bool(p.get("requirePins"), config.plugins.requirePins);
+            if (p.get("pins") instanceof Map<?, ?> pins) {
+                pins.forEach((key, value) -> config.plugins.pins.put(String.valueOf(key), String.valueOf(value)));
+            }
+            if (p.get("config") instanceof Map<?, ?> pluginConfig) {
+                pluginConfig.forEach((id, value) -> {
+                    Map<String, String> values = new java.util.LinkedHashMap<>();
+                    if (value instanceof Map<?, ?> nested) {
+                        nested.forEach((k, v) -> values.put(String.valueOf(k), v == null ? "" : String.valueOf(v)));
+                    }
+                    config.plugins.config.put(String.valueOf(id), values);
+                });
+            }
+        }
+        if (map.get("httpConnectors") instanceof List<?> connectors) {
+            for (Object item : connectors) {
+                if (item instanceof Map<?, ?> raw) {
+                    config.httpConnectors.add(httpConnector((Map<String, Object>) raw));
+                }
+            }
+        }
+        if (map.get("mcpProxies") instanceof List<?> proxies) {
+            for (Object item : proxies) {
+                if (item instanceof Map<?, ?> raw) {
+                    config.mcpProxies.add(mcpProxy((Map<String, Object>) raw));
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static AppConfig.HttpConnectorConfig httpConnector(Map<String, Object> raw) {
+        AppConfig.HttpConnectorConfig connector = new AppConfig.HttpConnectorConfig();
+        connector.id = str(raw.get("id"), "");
+        connector.displayName = str(raw.get("displayName"), connector.id);
+        connector.enabled = bool(raw.get("enabled"), true);
+        connector.baseUrl = str(raw.get("baseUrl"), "");
+        if (raw.get("auth") instanceof Map<?, ?> auth) {
+            Map<String, Object> a = (Map<String, Object>) auth;
+            connector.authType = str(a.get("type"), "none");
+            connector.token = str(a.get("token"), "");
+            connector.username = str(a.get("username"), "");
+            connector.password = str(a.get("password"), "");
+            connector.headerName = str(a.get("header"), connector.headerName);
+        }
+        if (raw.get("rateLimit") instanceof Map<?, ?> rate) {
+            Map<String, Object> r = (Map<String, Object>) rate;
+            connector.rateLimitPerSecond = r.get("permitsPerSecond") instanceof Number n ? n.doubleValue() : connector.rateLimitPerSecond;
+            connector.rateLimitBurst = integer(r.get("burst"), connector.rateLimitBurst);
+        }
+        if (raw.get("pagination") instanceof Map<?, ?> pagination) {
+            Map<String, Object> p = (Map<String, Object>) pagination;
+            connector.pagination.style = str(p.get("style"), connector.pagination.style);
+            connector.pagination.pageParam = str(p.get("pageParam"), connector.pagination.pageParam);
+            connector.pagination.sizeParam = str(p.get("sizeParam"), connector.pagination.sizeParam);
+            connector.pagination.pageSize = integer(p.get("pageSize"), connector.pagination.pageSize);
+            connector.pagination.startPage = integer(p.get("startPage"), connector.pagination.startPage);
+            connector.pagination.cursorParam = str(p.get("cursorParam"), connector.pagination.cursorParam);
+            connector.pagination.nextCursorPath = str(p.get("nextCursorPath"), connector.pagination.nextCursorPath);
+            connector.pagination.offsetParam = str(p.get("offsetParam"), connector.pagination.offsetParam);
+            connector.pagination.maxPages = integer(p.get("maxPages"), connector.pagination.maxPages);
+        }
+        if (raw.get("endpoints") instanceof Map<?, ?> endpoints) {
+            endpoints.forEach((name, value) -> {
+                if (value instanceof Map<?, ?> endpointRaw) {
+                    connector.endpoints.put(String.valueOf(name), endpoint((Map<String, Object>) endpointRaw));
+                }
+            });
+        }
+        return connector;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static AppConfig.Endpoint endpoint(Map<String, Object> raw) {
+        AppConfig.Endpoint endpoint = new AppConfig.Endpoint();
+        endpoint.path = str(raw.get("path"), "");
+        endpoint.method = str(raw.get("method"), "GET");
+        endpoint.items = str(raw.get("items"), "$");
+        endpoint.query = str(raw.get("query"), "");
+        if (raw.get("fields") instanceof Map<?, ?> fields) {
+            fields.forEach((key, value) -> endpoint.fields.put(String.valueOf(key), String.valueOf(value)));
+        }
+        return endpoint;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static AppConfig.McpProxyConfig mcpProxy(Map<String, Object> raw) {
+        AppConfig.McpProxyConfig proxy = new AppConfig.McpProxyConfig();
+        proxy.id = str(raw.get("id"), "");
+        proxy.displayName = str(raw.get("displayName"), proxy.id);
+        proxy.enabled = bool(raw.get("enabled"), true);
+        proxy.url = str(raw.get("url"), "");
+        proxy.command = str(raw.get("command"), "");
+        proxy.token = str(raw.get("token"), "");
+        if (raw.get("args") instanceof List<?> args) {
+            for (Object arg : args) {
+                proxy.args.add(String.valueOf(arg));
+            }
+        }
+        return proxy;
     }
 
     private static void overlay(String value, java.util.function.Consumer<String> setter) {
@@ -696,7 +847,123 @@ public final class ConfigLoader {
     }
 
     private static String env(String key) {
-        return System.getenv(key);
+        return environment.apply(key);
+    }
+
+    static void validate(AppConfig config) {
+        java.util.Set<String> known = java.util.Set.of(
+                "pagerduty", "opsgenie", "sentry", "grafana", "datadog", "jira", "zendesk",
+                "slack", "confluence", "servicenow", "demo");
+        for (String name : config.connectors) {
+            String id = name == null ? "" : name.trim().toLowerCase();
+            boolean yaml = config.httpConnectors.stream().anyMatch(c -> id.equalsIgnoreCase(c.id));
+            boolean proxy = config.mcpProxies.stream().anyMatch(c -> id.equalsIgnoreCase(c.id));
+            if (id.isBlank() || (!known.contains(id) && !yaml && !proxy)) {
+                throw new IllegalStateException("Unknown connector: " + name);
+            }
+        }
+        for (AppConfig.HttpConnectorConfig yaml : config.httpConnectors) {
+            if (!AppConfig.notBlank(yaml.id) || !AppConfig.notBlank(yaml.baseUrl)) {
+                throw new IllegalStateException("YAML connector is missing id or baseUrl");
+            }
+        }
+        for (AppConfig.McpProxyConfig proxy : config.mcpProxies) {
+            if (!AppConfig.notBlank(proxy.id) || (!AppConfig.notBlank(proxy.url) && !AppConfig.notBlank(proxy.command))) {
+                throw new IllegalStateException("MCP proxy connector is missing id and url or command");
+            }
+        }
+        requireSecret("grafana", AppConfig.notBlank(config.grafana.url), config.grafana.enabled(), "token");
+        requireSecret("jira", AppConfig.notBlank(config.jira.baseUrl), config.jira.enabled(), "email/apiToken");
+        requireSecret("confluence", AppConfig.notBlank(config.confluence.baseUrl), config.confluence.enabled(), "email/apiToken");
+        requireSecret("zendesk", AppConfig.notBlank(config.zendesk.subdomain) || AppConfig.notBlank(config.zendesk.apiBase),
+                config.zendesk.enabled(), "email/apiToken");
+        requireSecret("servicenow", AppConfig.notBlank(config.servicenow.url) || AppConfig.notBlank(config.servicenow.instance),
+                config.servicenow.enabled(), "token or user/password");
+        requireSecret("sentry", AppConfig.notBlank(config.sentry.organization)
+                        || (AppConfig.notBlank(config.sentry.apiBase) && !"https://sentry.io".equals(config.sentry.apiBase)),
+                config.sentry.enabled(), "authToken and organization");
+        requireSecret("datadog", AppConfig.notBlank(config.datadog.apiKey) || AppConfig.notBlank(config.datadog.appKey)
+                        || AppConfig.notBlank(config.datadog.apiBase),
+                config.datadog.enabled(), "apiKey and appKey");
+        requireSecret("pagerduty", AppConfig.notBlank(config.pagerduty.apiBase)
+                        && !"https://api.pagerduty.com".equals(config.pagerduty.apiBase),
+                config.pagerduty.enabled(), "apiToken");
+        requireSecret("opsgenie", AppConfig.notBlank(config.opsgenie.apiBase)
+                        && !"https://api.opsgenie.com".equals(config.opsgenie.apiBase),
+                config.opsgenie.enabled(), "apiKey");
+        requireSecret("slack", AppConfig.notBlank(config.slack.apiBase) && !"https://slack.com".equals(config.slack.apiBase),
+                config.slack.enabled(), "botToken");
+        String provider = config.kb.embeddingProvider == null ? "" : config.kb.embeddingProvider.trim().toLowerCase();
+        java.util.Set<String> embeddings = java.util.Set.of(
+                "hash", "local", "openai", "openai-compatible", "azure", "azure-openai", "ollama", "bedrock",
+                "gemini", "vertex", "vertex-ai", "cohere", "voyage", "voyageai", "mistral", "jina",
+                "bge-m3", "multilingual-e5", "multilingual-e5-small", "multilingual-e5-base",
+                "local-bge-m3", "local-multilingual-e5");
+        if (!provider.isBlank() && !embeddings.contains(provider)) {
+            throw new IllegalStateException("Unknown embedding provider: " + config.kb.embeddingProvider);
+        }
+        requireEmbeddingSecret(config);
+    }
+
+    private static void requireSecret(String name, boolean configured, boolean enabled, String missing) {
+        if (configured && !enabled) {
+            throw new IllegalStateException(name + " is missing " + missing);
+        }
+    }
+
+    private static void requireEmbeddingSecret(AppConfig config) {
+        String provider = config.kb.embeddingProvider == null ? "" : config.kb.embeddingProvider.trim().toLowerCase();
+        switch (provider) {
+            case "openai", "openai-compatible" -> {
+                if (!AppConfig.notBlank(config.kb.openaiApiKey) && AppConfig.notBlank(config.kb.openaiBaseUrl)
+                        && !config.kb.openaiBaseUrl.contains("api.openai.com")) {
+                    throw new IllegalStateException("openai embeddings are missing apiKey");
+                }
+            }
+            case "azure", "azure-openai" -> {
+                if (!AppConfig.notBlank(config.kb.azureOpenai.endpoint) || !AppConfig.notBlank(config.kb.azureOpenai.deployment)
+                        || (!AppConfig.notBlank(config.kb.azureOpenai.apiKey) && !AppConfig.notBlank(config.kb.azureOpenai.entraToken))) {
+                    throw new IllegalStateException("azure-openai embeddings are missing endpoint, deployment, or apiKey");
+                }
+            }
+            case "gemini" -> {
+                if (!AppConfig.notBlank(config.kb.gemini.apiKey)) {
+                    throw new IllegalStateException("gemini embeddings are missing apiKey");
+                }
+            }
+            case "vertex", "vertex-ai" -> {
+                if (!AppConfig.notBlank(config.kb.vertex.project) || !AppConfig.notBlank(config.kb.vertex.accessToken)) {
+                    throw new IllegalStateException("vertex embeddings are missing project or accessToken");
+                }
+            }
+            case "cohere" -> {
+                if (!AppConfig.notBlank(config.kb.cohere.apiKey)) {
+                    throw new IllegalStateException("cohere embeddings are missing apiKey");
+                }
+            }
+            case "voyage", "voyageai" -> {
+                if (!AppConfig.notBlank(config.kb.voyage.apiKey)) {
+                    throw new IllegalStateException("voyage embeddings are missing apiKey");
+                }
+            }
+            case "mistral" -> {
+                if (!AppConfig.notBlank(config.kb.mistral.apiKey)) {
+                    throw new IllegalStateException("mistral embeddings are missing apiKey");
+                }
+            }
+            case "jina" -> {
+                if (!AppConfig.notBlank(config.kb.jina.apiKey)) {
+                    throw new IllegalStateException("jina embeddings are missing apiKey");
+                }
+            }
+            case "bedrock" -> {
+                if (!AppConfig.notBlank(config.kb.bedrock.accessKey) || !AppConfig.notBlank(config.kb.bedrock.secretKey)) {
+                    throw new IllegalStateException("bedrock embeddings are missing accessKey or secretKey");
+                }
+            }
+            default -> {
+            }
+        }
     }
 
     private static boolean truthy(String value) {

@@ -30,10 +30,16 @@ public final class OidcFilter implements Filter {
             req.setAttribute("oncall.principal", principal);
             chain.doFilter(request, response);
         } catch (SecurityException e) {
-            resp.setStatus(401);
-            resp.setContentType("application/json");
-            resp.getOutputStream().write(("{\"error\":\"" + e.getMessage().replace("\"", "'") + "\"}")
-                    .getBytes(StandardCharsets.UTF_8));
+            unauthorized(resp, e.getMessage());
+        } catch (RuntimeException e) {
+            unauthorized(resp, "Authentication failed");
         }
+    }
+
+    private static void unauthorized(HttpServletResponse resp, String message) throws IOException {
+        resp.setStatus(401);
+        resp.setContentType("application/json");
+        String safe = message == null ? "Authentication failed" : message.replace("\"", "'");
+        resp.getOutputStream().write(("{\"error\":\"" + safe + "\"}").getBytes(StandardCharsets.UTF_8));
     }
 }

@@ -1,19 +1,19 @@
 package io.oncalllens.connector.servicenow;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.CmdbCi;
-import io.oncalllens.model.Models.Incident;
-import io.oncalllens.model.Models.Ticket;
-import io.oncalllens.model.Models.TimelineEvent;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.CmdbCi;
+import io.oncalllens.connector.api.model.Incident;
+import io.oncalllens.connector.api.model.Ticket;
+import io.oncalllens.connector.api.model.TimelineEvent;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
@@ -227,12 +227,23 @@ public final class ServiceNowConnector implements OpsConnector {
     }
 
     private List<JsonNode> table(String table, String query, int limit, String fields) {
-        String url = apiBase() + "/api/now/table/" + table
-                + "?sysparm_display_value=all&sysparm_limit=" + limit
-                + "&sysparm_fields=" + JsonHttp.enc(fields)
-                + "&sysparm_query=" + JsonHttp.enc(query);
-        JsonNode root = http.get(url, headers());
-        return Jsons.array(root, "result");
+        List<JsonNode> rows = new ArrayList<>();
+        int offset = 0;
+        for (int page = 0; page < 5; page++) {
+            String url = apiBase() + "/api/now/table/" + table
+                    + "?sysparm_display_value=all&sysparm_limit=" + limit
+                    + "&sysparm_offset=" + offset
+                    + "&sysparm_fields=" + JsonHttp.enc(fields)
+                    + "&sysparm_query=" + JsonHttp.enc(query);
+            JsonNode root = http.get(url, headers());
+            List<JsonNode> batch = Jsons.array(root, "result");
+            rows.addAll(batch);
+            if (batch.size() < limit) {
+                break;
+            }
+            offset += batch.size();
+        }
+        return rows;
     }
 
     private Alert toAlert(JsonNode row) {

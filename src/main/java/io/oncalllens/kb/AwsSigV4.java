@@ -70,7 +70,12 @@ public final class AwsSigV4 {
         String signature = hex(hmac(signingKey, stringToSign));
 
         Map<String, String> out = new LinkedHashMap<>();
-        signed.forEach(out::put);
+        signed.forEach((key, value) -> {
+            // Java's HttpClient forbids setting Host; the signature still covers it.
+            if (!"host".equalsIgnoreCase(key)) {
+                out.put(key, value);
+            }
+        });
         out.put("Authorization", "AWS4-HMAC-SHA256 Credential=" + accessKey + '/' + credentialScope
                 + ", SignedHeaders=" + signedHeaders + ", Signature=" + signature);
         return out;

@@ -2,20 +2,20 @@ package io.oncalllens.analysis;
 
 import io.oncalllens.change.ChangeRegistry;
 import io.oncalllens.change.ChangeSupport;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorRegistry;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.ChatMessage;
+import io.oncalllens.connector.api.Queries;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.ChatMessage;
 import io.oncalllens.model.Models.CorrelationReport;
-import io.oncalllens.model.Models.ErrorIssue;
-import io.oncalllens.model.Models.Incident;
-import io.oncalllens.model.Models.LogLine;
-import io.oncalllens.model.Models.MetricSnapshot;
-import io.oncalllens.model.Models.Ticket;
-import io.oncalllens.model.Models.TraceEvent;
+import io.oncalllens.connector.api.model.ErrorIssue;
+import io.oncalllens.connector.api.model.Incident;
+import io.oncalllens.connector.api.model.LogLine;
+import io.oncalllens.connector.api.model.MetricSnapshot;
+import io.oncalllens.connector.api.model.Ticket;
+import io.oncalllens.connector.api.model.TraceEvent;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -44,6 +44,9 @@ public final class CorrelationService {
         for (OpsConnector connector : registry.with(Capability.ALERTS)) {
             safe(errors, connector.id(), () -> alerts.addAll(connector.listAlerts(alertQuery)));
         }
+        List<Alert> dedupedAlerts = io.oncalllens.connector.AlertDeduper.dedupe(alerts);
+        alerts.clear();
+        alerts.addAll(dedupedAlerts);
 
         List<Incident> incidents = new ArrayList<>();
         if (incidentId != null && !incidentId.isBlank()) {
@@ -95,18 +98,9 @@ public final class CorrelationService {
         }
 
         List<ChatMessage> chat = new ArrayList<>();
-        String chatChannel = channel;
-        if ((chatChannel == null || chatChannel.isBlank()) && incidentId != null) {
-            chatChannel = incidentId.toLowerCase().replace("inc-", "inc-");
-        }
-        if (chatChannel != null && !chatChannel.isBlank()) {
-            String resolved = chatChannel;
+        if (channel != null && !channel.isBlank()) {
             for (OpsConnector connector : registry.with(Capability.CHAT)) {
-                safe(errors, connector.id(), () -> chat.addAll(connector.channelHistory(resolved, windowStart.minusSeconds(30 * 60), 50)));
-            }
-        } else {
-            for (OpsConnector connector : registry.with(Capability.CHAT)) {
-                safe(errors, connector.id(), () -> chat.addAll(connector.channelHistory("inc-4821", windowStart.minusSeconds(30 * 60), 50)));
+                safe(errors, connector.id(), () -> chat.addAll(connector.channelHistory(channel, windowStart.minusSeconds(30 * 60), 50)));
             }
         }
 

@@ -1,19 +1,19 @@
 package io.oncalllens.connector.datadog;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.ErrorIssue;
-import io.oncalllens.model.Models.LogLine;
-import io.oncalllens.model.Models.MetricPoint;
-import io.oncalllens.model.Models.MetricSnapshot;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.ErrorIssue;
+import io.oncalllens.connector.api.model.LogLine;
+import io.oncalllens.connector.api.model.MetricPoint;
+import io.oncalllens.connector.api.model.MetricSnapshot;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
@@ -46,31 +46,39 @@ public final class DatadogConnector implements OpsConnector {
 
     @Override
     public List<Alert> listAlerts(Queries.AlertQuery query) {
-        JsonNode root = http.get(config.apiBase() + "/api/v1/monitor?monitor_tags=*&group_states=alert,warn", headers());
         List<Alert> alerts = new ArrayList<>();
-        Iterable<JsonNode> nodes = root.isArray() ? root : Jsons.array(root, "monitors");
-        for (JsonNode node : nodes) {
-            String service = "";
-            for (JsonNode tag : Jsons.array(node, "tags")) {
-                String t = tag.asString("");
-                if (t.startsWith("service:")) {
-                    service = t.substring("service:".length());
+        for (int page = 0; page < 5; page++) {
+            JsonNode root = http.get(config.apiBase() + "/api/v1/monitor?monitor_tags=*&group_states=alert,warn&page="
+                    + page + "&page_size=100", headers());
+            Iterable<JsonNode> nodes = root.isArray() ? root : Jsons.array(root, "monitors");
+            int count = 0;
+            for (JsonNode node : nodes) {
+                count++;
+                String service = "";
+                for (JsonNode tag : Jsons.array(node, "tags")) {
+                    String t = tag.asString("");
+                    if (t.startsWith("service:")) {
+                        service = t.substring("service:".length());
+                    }
+                }
+                String state = node.path("overall_state").asString("Alert");
+                Alert alert = new Alert(
+                        String.valueOf(node.path("id").asLong()),
+                        id(),
+                        Jsons.text(node, "name"),
+                        service,
+                        "Alert".equalsIgnoreCase(state) ? "critical" : "warning",
+                        state.toLowerCase(),
+                        ConnectorSupport.parseInstant(Jsons.text(node, "overall_state_modified")),
+                        "https://app." + config.site + "/monitors/" + node.path("id").asLong(),
+                        Map.of("type", Jsons.text(node, "type"))
+                );
+                if (Filters.alertMatches(alert, query)) {
+                    alerts.add(alert);
                 }
             }
-            String state = node.path("overall_state").asString("Alert");
-            Alert alert = new Alert(
-                    String.valueOf(node.path("id").asLong()),
-                    id(),
-                    Jsons.text(node, "name"),
-                    service,
-                    "Alert".equalsIgnoreCase(state) ? "critical" : "warning",
-                    state.toLowerCase(),
-                    ConnectorSupport.parseInstant(Jsons.text(node, "overall_state_modified")),
-                    "https://app." + config.site + "/monitors/" + node.path("id").asLong(),
-                    Map.of("type", Jsons.text(node, "type"))
-            );
-            if (Filters.alertMatches(alert, query)) {
-                alerts.add(alert);
+            if (count < 100) {
+                break;
             }
         }
         return alerts;

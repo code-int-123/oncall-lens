@@ -1,14 +1,14 @@
 package io.oncalllens.connector.sentry;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.ErrorIssue;
+import io.oncalllens.connector.api.model.ErrorIssue;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -38,26 +38,30 @@ public final class SentryConnector implements OpsConnector {
         }
         String url = ConnectorSupport.trimSlash(config.apiBase) + "/api/0/organizations/" + JsonHttp.enc(config.organization)
                 + "/issues/?query=" + JsonHttp.enc(q) + "&limit=50";
-        JsonNode root = http.get(url, ConnectorSupport.bearer(config.authToken));
         List<ErrorIssue> issues = new ArrayList<>();
-        Iterable<JsonNode> nodes = root.isArray() ? root : Jsons.array(root, "issues");
-        for (JsonNode node : nodes) {
-            ErrorIssue issue = new ErrorIssue(
-                    Jsons.text(node, "id", Jsons.text(node, "shortId")),
-                    id(),
-                    Jsons.text(node, "title"),
-                    node.path("project").path("slug").asString(""),
-                    Jsons.text(node, "culprit"),
-                    node.path("count").asInt(0),
-                    ConnectorSupport.parseInstant(Jsons.text(node, "lastSeen")),
-                    Jsons.text(node, "permalink"),
-                    Jsons.text(node, "metadata")
-            );
-            if (query == null || Filters.serviceMatches(issue.service() + " " + issue.title() + " " + issue.culprit(), query.service())) {
-                if (query == null || Filters.inWindow(issue.lastSeen(), query.since(), query.until())) {
-                    issues.add(issue);
+        for (int page = 0; page < 5 && url != null && !url.isBlank(); page++) {
+            var response = http.getResponse(url, ConnectorSupport.bearer(config.authToken));
+            JsonNode root = io.oncalllens.json.Jsons.parse(response.body() == null || response.body().isBlank() ? "[]" : response.body());
+            Iterable<JsonNode> nodes = root.isArray() ? root : Jsons.array(root, "issues");
+            for (JsonNode node : nodes) {
+                ErrorIssue issue = new ErrorIssue(
+                        Jsons.text(node, "id", Jsons.text(node, "shortId")),
+                        id(),
+                        Jsons.text(node, "title"),
+                        node.path("project").path("slug").asString(""),
+                        Jsons.text(node, "culprit"),
+                        node.path("count").asInt(0),
+                        ConnectorSupport.parseInstant(Jsons.text(node, "lastSeen")),
+                        Jsons.text(node, "permalink"),
+                        Jsons.text(node, "metadata")
+                );
+                if (query == null || Filters.serviceMatches(issue.service() + " " + issue.title() + " " + issue.culprit(), query.service())) {
+                    if (query == null || Filters.inWindow(issue.lastSeen(), query.since(), query.until())) {
+                        issues.add(issue);
+                    }
                 }
             }
+            url = ConnectorSupport.nextFromLinkHeader(response.header("Link"));
         }
         return issues;
     }

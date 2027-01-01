@@ -21,6 +21,7 @@ final class ScenarioSeeder {
         seedWireMock();
         waitForPrometheus();
         waitForTempo();
+        waitForLoki();
     }
 
     String createGrafanaToken() {
@@ -156,24 +157,35 @@ final class ScenarioSeeder {
 
     private void waitForPrometheus() {
         HttpJson.waitUntil("Prometheus scrape of checkout-api", Duration.ofSeconds(45), () -> {
-            String body = HttpJson.get(stack.prometheusUrl()
+            String latency = HttpJson.get(stack.prometheusUrl()
                     + "/api/v1/query?query=" + java.net.URLEncoder.encode("checkout_latency_ms{service=\"checkout-api\"}", java.nio.charset.StandardCharsets.UTF_8));
-            return body.contains("checkout_latency_ms") && body.contains("2400");
+            String rate = HttpJson.get(stack.prometheusUrl()
+                    + "/api/v1/query?query=" + java.net.URLEncoder.encode(
+                    "avg(rate(http_requests_total{service=\"checkout-api\"}[5m]))", java.nio.charset.StandardCharsets.UTF_8));
+            return latency.contains("checkout_latency_ms") && latency.contains("2400")
+                    && rate.contains("\"result\":[{") && !rate.contains("\"result\":[]");
+        });
+    }
+
+    private void waitForLoki() {
+        HttpJson.waitUntil("Loki checkout-api logs", Duration.ofSeconds(45), () -> {
+            String body = HttpJson.get(stack.lokiUrl()
+                    + "/loki/api/v1/query_range?query="
+                    + java.net.URLEncoder.encode("{service=\"checkout-api\"}", java.nio.charset.StandardCharsets.UTF_8)
+                    + "&limit=50");
+            return body.contains("RedisTimeoutException");
         });
     }
 
     private void waitForTempo() {
-        HttpJson.waitUntil("Tempo trace " + ScenarioClock.TRACE_ID, Duration.ofSeconds(45), () -> {
-            try {
-                String body = HttpJson.get(stack.tempoUrl() + "/api/traces/" + ScenarioClock.TRACE_ID,
-                        Map.of("Accept", "application/json"));
-                return body.contains(ScenarioClock.TRACE_ID) || body.contains("checkout") || body.length() > 20;
-            } catch (RuntimeException e) {
-                String search = HttpJson.get(stack.tempoUrl() + "/api/search?q="
-                        + java.net.URLEncoder.encode("{ resource.service.name=\"checkout-api\" }", java.nio.charset.StandardCharsets.UTF_8)
-                        + "&limit=5");
-                return search.contains("checkout-api") || search.contains(ScenarioClock.TRACE_ID);
-            }
+        // Tempo's time-bounded search can miss a trace whose span is older than
+        // query_ingesters_until while the blocklist has not exposed the flushed
+        // block. The unbounded search is what the product merges in that case.
+        HttpJson.waitUntil("Tempo search " + ScenarioClock.TRACE_ID, Duration.ofSeconds(45), () -> {
+            String search = HttpJson.get(stack.tempoUrl() + "/api/search?q="
+                    + java.net.URLEncoder.encode("{ resource.service.name=\"checkout-api\" }", java.nio.charset.StandardCharsets.UTF_8)
+                    + "&limit=5");
+            return search.contains(ScenarioClock.TRACE_ID) && search.contains("\"durationMs\":2400");
         });
     }
 

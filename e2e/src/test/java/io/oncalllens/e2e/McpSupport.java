@@ -19,8 +19,15 @@ final class McpSupport {
     private McpSupport() {}
 
     static McpSyncClient stdio(Path config, boolean ingest) {
+        return stdio(config, ingest, Map.of());
+    }
+
+    static McpSyncClient stdio(Path config, boolean ingest, Map<String, String> env) {
         ServerParameters.Builder builder = ServerParameters.builder("java")
                 .args(args(config, ingest, null));
+        if (env != null && !env.isEmpty()) {
+            builder.env(env);
+        }
         StdioClientTransport transport = new StdioClientTransport(builder.build(), McpJsonDefaults.getMapper());
         transport.setStdErrorHandler(line -> System.err.println("[oncall-lens] " + line));
         McpSyncClient client = McpClient.sync(transport)
@@ -31,11 +38,25 @@ final class McpSupport {
     }
 
     static Process startHttp(Path config, int port) throws Exception {
-        ProcessBuilder pb = new ProcessBuilder(
-                "java", "-jar", E2ePaths.jar().toString(),
-                "--transport", "http",
-                "--config", config.toString(),
-                "--ingest");
+        return startHttp(config, port, Map.of(), true);
+    }
+
+    static Process startHttp(Path config, int port, Map<String, String> env, boolean ingest) throws Exception {
+        java.util.List<String> cmd = new java.util.ArrayList<>();
+        cmd.add("java");
+        cmd.add("-jar");
+        cmd.add(E2ePaths.jar().toString());
+        cmd.add("--transport");
+        cmd.add("http");
+        cmd.add("--config");
+        cmd.add(config.toString());
+        if (ingest) {
+            cmd.add("--ingest");
+        }
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        if (env != null) {
+            pb.environment().putAll(env);
+        }
         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
         pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
         Process process = pb.start();

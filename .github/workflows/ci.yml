@@ -28,6 +28,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Install connector API
+        run: mvn -B -f connector-api/pom.xml install -DskipTests
       - name: Build and test
         env:
           ONCALL_LENS_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/oncalllens
@@ -36,6 +38,47 @@ jobs:
         run: mvn -B test
       - name: Package
         run: mvn -B -DskipTests package
+      - name: Coverage summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import csv
+          from collections import defaultdict
+          from pathlib import Path
+          rows = list(csv.DictReader(Path("target/site/jacoco/jacoco.csv").open()))
+          packages = defaultdict(lambda: [0, 0, 0, 0])
+          total = [0, 0, 0, 0]
+          for row in rows:
+              values = [int(row[key]) for key in ("INSTRUCTION_MISSED", "INSTRUCTION_COVERED", "BRANCH_MISSED", "BRANCH_COVERED")]
+              for i, value in enumerate(values):
+                  packages[row["PACKAGE"]][i] += value
+                  total[i] += value
+          def pct(covered, missed):
+              whole = covered + missed
+              return 100.0 * covered / whole if whole else 100.0
+          print("## Coverage")
+          print()
+          print(f"Instructions {pct(total[1], total[0]):.1f}%, branches {pct(total[3], total[2]):.1f}%")
+          print()
+          print("| Package | Instructions | Branches |")
+          print("| --- | ---: | ---: |")
+          for name, values in sorted(packages.items()):
+              print(f"| `{name}` | {pct(values[1], values[0]):.1f}% | {pct(values[3], values[2]):.1f}% |")
+          PY
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          rows = list(csv.DictReader(Path("target/site/jacoco/jacoco.csv").open()))
+          missed_i = sum(int(r["INSTRUCTION_MISSED"]) for r in rows)
+          covered_i = sum(int(r["INSTRUCTION_COVERED"]) for r in rows)
+          missed_b = sum(int(r["BRANCH_MISSED"]) for r in rows)
+          covered_b = sum(int(r["BRANCH_COVERED"]) for r in rows)
+          instr = 100.0 * covered_i / (covered_i + missed_i)
+          branch = 100.0 * covered_b / (covered_b + missed_b)
+          Path("docs").mkdir(exist_ok=True)
+          Path("docs/coverage-badge.json").write_text(
+              '{"schemaVersion":1,"label":"coverage","message":"%.1f%% instr / %.1f%% branch","color":"green"}\n' % (instr, branch)
+          )
+          PY
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
         with:

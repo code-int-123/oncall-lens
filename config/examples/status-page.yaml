@@ -1,0 +1,33 @@
+# Invented status-page HTTP connector. Point baseUrl at a mock or a real status API.
+httpConnectors:
+  - id: statuspage
+    displayName: LumenCart status page
+    enabled: true
+    baseUrl: http://127.0.0.1:8089
+    auth:
+      type: none
+    endpoints:
+      alerts:
+        path: /api/v2/incidents.json
+        items: $.incidents
+        fields:
+          id: $.id
+          title: $.name
+          service: $.components[0].name
+          severity: $.impact
+          status: $.status
+          startedAt: $.created_at
+          url: $.shortlink
+      incidents:
+        path: /api/v2/incidents.json
+        items: $.incidents
+        fields:
+          id: $.id
+          title: $.name
+          service: $.components[0].name
+          severity: $.impact
+          status: $.status
+          startedAt: $.created_at
+          url: $.shortlink
+    pagination:
+      style: none

@@ -66,14 +66,32 @@ def parse_suites() -> list[dict]:
     return suites
 
 
+AREAS = {
+    "StdioMcpE2eTest": "stdio MCP",
+    "HttpMcpE2eTest": "HTTP MCP / OIDC",
+    "KubernetesE2eTest": "Kubernetes",
+    "GoldenReportE2eTest": "golden report",
+    "ScenarioLibraryE2eTest": "scenario library",
+    "ScenarioSecurityE2eTest": "scenario security",
+    "ConnectorWireMockE2eTest": "connector WireMock",
+    "ChangeSourceWireMockE2eTest": "change-source WireMock",
+    "EmbeddingWireMockE2eTest": "embedding WireMock",
+    "OllamaE2eTest": "Ollama embeddings",
+    "IsolatedBackendsE2eTest": "isolated backends",
+    "PluginE2eTest": "plugins",
+    "SecurityMatrixE2eTest": "security matrix",
+    "KeycloakExtrasE2eTest": "Keycloak extras",
+    "ConfigErrorE2eTest": "config errors",
+    "DemoToolsE2eTest": "MCP tools",
+    "ConcurrencyE2eTest": "concurrency",
+    "PostgresAuditE2eTest": "Postgres audit",
+    "ResilienceE2eTest": "resilience",
+}
+
+
 def area_for(classname: str) -> str:
-    if classname.endswith("StdioMcpE2eTest"):
-        return "stdio MCP"
-    if classname.endswith("HttpMcpE2eTest"):
-        return "HTTP MCP / OIDC"
-    if classname.endswith("KubernetesE2eTest"):
-        return "Kubernetes"
-    return classname.rsplit(".", 1)[-1]
+    short = (classname or "").rsplit(".", 1)[-1]
+    return AREAS.get(short, short or "other")
 
 
 def sample_report() -> str:
@@ -135,6 +153,9 @@ def write_markdown(suites: list[dict], runtime: int, exit_code: int) -> None:
             if case["detail"]:
                 lines.append(f"| | {case['detail'].replace('|', '/')} | |")
     lines += ["", "## Sample generated incident report", "", "```markdown", sample_report().rstrip(), "```", ""]
+    bugs = ROOT / "docs" / "bugs-found-by-tests.md"
+    if bugs.exists():
+        lines += ["", bugs.read_text(encoding="utf-8").strip(), ""]
     (ROOT / "docs" / "e2e-results.md").write_text("\n".join(lines), encoding="utf-8")
 
 

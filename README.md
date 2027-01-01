@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/code-int-123/oncall-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/code-int-123/oncall-lens/actions/workflows/ci.yml)
 [![E2E](https://github.com/code-int-123/oncall-lens/actions/workflows/e2e.yml/badge.svg)](https://github.com/code-int-123/oncall-lens/actions/workflows/e2e.yml)
+[![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/code-int-123/oncall-lens/main/docs/coverage-badge.json)](docs/e2e-results.md)
 
 Self-hosted [Model Context Protocol](https://modelcontextprotocol.io) server for production support and incident response.
 
@@ -37,8 +38,8 @@ The Compose file starts demo mode on Streamable HTTP at `http://127.0.0.1:8080/m
 stdio demo in Docker:
 
 ```bash
-docker build -t oncall-lens:0.3.0 .
-docker run --rm -i oncall-lens:0.3.0 --demo
+docker build -t oncall-lens:0.4.0 .
+docker run --rm -i oncall-lens:0.4.0 --demo
 ```
 
 ### Jar
@@ -341,7 +342,7 @@ If the local ONNX model cannot load, the server falls back to hash embeddings an
 Tagged builds publish `ghcr.io/code-int-123/oncall-lens` from GitHub Actions using `GITHUB_TOKEN`.
 
 ```bash
-docker pull ghcr.io/code-int-123/oncall-lens:0.3.0
+docker pull ghcr.io/code-int-123/oncall-lens:0.4.0
 ```
 
 ## Security

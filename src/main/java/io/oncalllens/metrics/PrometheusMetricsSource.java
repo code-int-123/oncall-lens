@@ -126,9 +126,18 @@ public final class PrometheusMetricsSource implements MetricsSource {
         double value = 0;
         if (point != null && point.isArray() && point.size() >= 2) {
             at = Instant.ofEpochSecond(point.get(0).asLong());
-            value = Double.parseDouble(point.get(1).asString("0"));
+            value = parseFinite(point.get(1).asString("0"));
         }
         return new Sample(at, value);
+    }
+
+    private static double parseFinite(String raw) {
+        try {
+            double value = Double.parseDouble(raw);
+            return Double.isFinite(value) ? value : Double.NaN;
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
     }
 
     private static Map<String, String> labels(JsonNode node) {

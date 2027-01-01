@@ -1,4 +1,4 @@
-package io.oncalllens.connector;
+package io.oncalllens.connector.api;
 
 import java.time.Instant;
 
@@ -18,4 +18,8 @@ public final class Queries {
     public record MetricQuery(String service, Instant since, Instant until) {}
 
     public record ChangeQuery(String service, Instant since, Instant until) {}
+
+    public record TraceQuery(String service, String query, Instant since, Instant until, int limit) {}
+
+    public record LogQuery(String service, String query, Instant since, Instant until, int limit) {}
 }

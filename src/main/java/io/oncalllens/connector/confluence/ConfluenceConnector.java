@@ -1,12 +1,12 @@
 package io.oncalllens.connector.confluence;
 
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.OpsConnector;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
-import io.oncalllens.model.Models.KbDocument;
+import io.oncalllens.connector.api.model.KbDocument;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
@@ -44,18 +44,21 @@ public final class ConfluenceConnector implements OpsConnector {
         }
         String url = ConnectorSupport.trimSlash(config.baseUrl)
                 + "/wiki/rest/api/content/search?limit=50&expand=body.storage,space&cql=" + JsonHttp.enc(cql);
-        JsonNode root = http.get(url, headers());
         List<KbDocument> docs = new ArrayList<>();
-        for (JsonNode node : Jsons.array(root, "results")) {
-            String html = node.path("body").path("storage").path("value").asString("");
-            String space = node.path("space").path("key").asString(config.spaceKey);
-            docs.add(new KbDocument(
-                    Jsons.text(node, "id"),
-                    space == null || space.isBlank() ? id() : space,
-                    Jsons.text(node, "title"),
-                    ConnectorSupport.trimSlash(config.baseUrl) + "/wiki" + node.path("_links").path("webui").asString(""),
-                    stripHtml(html)
-            ));
+        for (int page = 0; page < 5 && url != null && !url.isBlank(); page++) {
+            JsonNode root = http.get(url, headers());
+            for (JsonNode node : Jsons.array(root, "results")) {
+                String html = node.path("body").path("storage").path("value").asString("");
+                String space = node.path("space").path("key").asString(config.spaceKey);
+                docs.add(new KbDocument(
+                        Jsons.text(node, "id"),
+                        space == null || space.isBlank() ? id() : space,
+                        Jsons.text(node, "title"),
+                        ConnectorSupport.trimSlash(config.baseUrl) + "/wiki" + node.path("_links").path("webui").asString(""),
+                        stripHtml(html)
+                ));
+            }
+            url = ConnectorSupport.absoluteUrl(config.baseUrl, ConnectorSupport.nextLink(root));
         }
         return docs;
     }

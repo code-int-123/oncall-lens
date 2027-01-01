@@ -7,25 +7,25 @@ import io.oncalllens.change.ChangeModels.WhatChangedReport;
 import io.oncalllens.change.ChangeRegistry;
 import io.oncalllens.change.WhatChangedService;
 import io.oncalllens.config.AppConfig;
-import io.oncalllens.connector.Capability;
+import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorRegistry;
 import io.oncalllens.connector.OpsConnector;
-import io.oncalllens.connector.Queries;
+import io.oncalllens.connector.api.Queries;
 import io.oncalllens.kb.KnowledgeBase;
 import io.oncalllens.metrics.MetricsRegistry;
 import io.oncalllens.metrics.MetricsSource;
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.CmdbCi;
-import io.oncalllens.model.Models.ChatMessage;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.CmdbCi;
+import io.oncalllens.connector.api.model.ChatMessage;
 import io.oncalllens.model.Models.CorrelationReport;
-import io.oncalllens.model.Models.ErrorIssue;
-import io.oncalllens.model.Models.Incident;
+import io.oncalllens.connector.api.model.ErrorIssue;
+import io.oncalllens.connector.api.model.Incident;
 import io.oncalllens.model.Models.KbHit;
-import io.oncalllens.model.Models.LogLine;
-import io.oncalllens.model.Models.MetricSnapshot;
+import io.oncalllens.connector.api.model.LogLine;
+import io.oncalllens.connector.api.model.MetricSnapshot;
 import io.oncalllens.model.Models.RootCauseReport;
-import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.connector.api.model.Ticket;
 import io.oncalllens.report.IncidentReportAssembler;
 import io.oncalllens.report.ReportRenderer;
 
@@ -71,12 +71,18 @@ public final class OpsFacade {
     }
 
     public Map<String, Object> listConnectors() {
-        return Map.of("demo", config.demo, "writesEnabled", config.writesEnabled, "connectors", registry.statuses(config));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("demo", config.demo);
+        out.put("writesEnabled", config.writesEnabled);
+        out.put("connectors", registry.statuses(config));
+        out.put("plugins", registry.plugins());
+        return out;
     }
 
     public Map<String, Object> listActiveAlerts(String service, String severity, Integer sinceMinutes, Integer limit) {
         Instant since = sinceMinutes == null ? Instant.now().minusSeconds(6 * 3600) : Instant.now().minusSeconds(sinceMinutes * 60L);
-        Queries.AlertQuery query = new Queries.AlertQuery(service, severity, since, Instant.now(), limit == null ? 50 : limit);
+        int cap = limit == null || limit <= 0 ? 50 : limit;
+        Queries.AlertQuery query = new Queries.AlertQuery(service, severity, since, Instant.now(), cap);
         List<Alert> alerts = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         for (OpsConnector connector : registry.with(Capability.ALERTS)) {
@@ -86,7 +92,11 @@ public final class OpsFacade {
                 errors.add(connector.id() + ": " + e.getMessage());
             }
         }
-        return result("alerts", alerts, errors);
+        List<Alert> deduped = io.oncalllens.connector.AlertDeduper.dedupe(alerts);
+        if (deduped.size() > cap) {
+            deduped = deduped.subList(0, cap);
+        }
+        return result("alerts", deduped, errors);
     }
 
     public Map<String, Object> getIncident(String id, String provider) {
@@ -286,7 +296,11 @@ public final class OpsFacade {
             throw new IllegalArgumentException("destination must be confluence, jira, or servicenow");
         }
         String title = "Incident report " + (incidentId == null || incidentId.isBlank() ? service : incidentId);
-        requireConnector(dest).publishReport(target, title, body);
+        OpsConnector publisher = requireConnector(dest);
+        io.oncalllens.connector.plugin.WriteGate.call(() -> {
+            publisher.publishReport(target, title, body);
+            return null;
+        });
         return Map.of("ok", true, "write", true, "destination", dest, "target", target == null ? "" : target);
     }
 
@@ -330,7 +344,11 @@ public final class OpsFacade {
 
     public Map<String, Object> kbIngest() {
         int chunks = knowledgeBase.ingest();
-        return Map.of("chunks", chunks, "embeddingProvider", knowledgeBase.embeddings().name(), "storeSize", knowledgeBase.size());
+        return Map.of(
+                "chunks", chunks,
+                "embeddingProvider", knowledgeBase.embeddings().name(),
+                "storeSize", knowledgeBase.size(),
+                "connectorErrors", knowledgeBase.lastFetchErrors());
     }
 
     public RootCauseReport suggestRootCauses(String service, String incidentId, String context, Integer windowMinutes) {
@@ -341,21 +359,30 @@ public final class OpsFacade {
     public Map<String, Object> acknowledgeAlert(String provider, String alertId) {
         requireWrites();
         OpsConnector connector = requireConnector(provider);
-        connector.acknowledgeAlert(alertId);
+        io.oncalllens.connector.plugin.WriteGate.call(() -> {
+            connector.acknowledgeAlert(alertId);
+            return null;
+        });
         return Map.of("ok", true, "action", "acknowledge_alert", "provider", provider, "alertId", alertId, "write", true);
     }
 
     public Map<String, Object> addIncidentNote(String provider, String incidentId, String note) {
         requireWrites();
         OpsConnector connector = requireConnector(provider);
-        connector.addIncidentNote(incidentId, note);
+        io.oncalllens.connector.plugin.WriteGate.call(() -> {
+            connector.addIncidentNote(incidentId, note);
+            return null;
+        });
         return Map.of("ok", true, "action", "add_incident_note", "provider", provider, "incidentId", incidentId, "write", true);
     }
 
     public Map<String, Object> commentOnTicket(String provider, String ticketId, String comment) {
         requireWrites();
         OpsConnector connector = requireConnector(provider);
-        connector.commentOnTicket(ticketId, comment);
+        io.oncalllens.connector.plugin.WriteGate.call(() -> {
+            connector.commentOnTicket(ticketId, comment);
+            return null;
+        });
         return Map.of("ok", true, "action", "comment_on_ticket", "provider", provider, "ticketId", ticketId, "write", true);
     }
 
@@ -484,7 +511,11 @@ public final class OpsFacade {
         if (value == null || value.isBlank()) {
             return null;
         }
-        return Instant.parse(value);
+        Instant parsed = io.oncalllens.connector.ConnectorSupport.parseInstant(value);
+        if (parsed == null) {
+            throw new IllegalArgumentException("Unrecognised timestamp: " + value);
+        }
+        return parsed;
     }
 
     private static Map<String, Object> result(String key, Object value, List<String> errors) {

@@ -1,0 +1,33 @@
+# Invented Freshdesk-style ticket API. Credentials below are placeholders, not real secrets.
+httpConnectors:
+  - id: freshdesk
+    displayName: LumenCart Freshdesk
+    enabled: true
+    baseUrl: http://127.0.0.1:8089
+    auth:
+      type: basic
+      username: freshdesk-api-key
+      password: X
+    endpoints:
+      tickets:
+        path: /api/v2/tickets
+        items: $
+        fields:
+          id: $.id
+          title: $.subject
+          status: $.status
+          service: $.custom_fields.cf_service
+          priority: $.priority
+          updatedAt: $.updated_at
+          url: $.url
+          snippet: $.description_text
+    pagination:
+      style: page
+      pageParam: page
+      sizeParam: per_page
+      pageSize: 2
+      startPage: 1
+      maxPages: 3
+    rateLimit:
+      permitsPerSecond: 5
+      burst: 5

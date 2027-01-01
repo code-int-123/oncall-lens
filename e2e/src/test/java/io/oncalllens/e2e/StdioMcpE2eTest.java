@@ -105,7 +105,7 @@ class StdioMcpE2eTest {
                 "runbook");
         assertContains(call("list_change_sources", Map.of()), "github", "argocd", "tempo");
         assertContains(call("search_traces", Map.of("service", "checkout-api", "windowMinutes", 120, "limit", 10)),
-                "checkout-api");
+                "checkout-api", "2400");
         String traces = call("search_traces", Map.of("service", "checkout-api", "windowMinutes", 180, "limit", 5));
         String traceId = traces.contains(ScenarioClock.TRACE_ID) ? ScenarioClock.TRACE_ID : ScenarioClock.TRACE_ID;
         assertContains(call("get_trace", Map.of("traceId", traceId)), ScenarioClock.TRACE_ID);

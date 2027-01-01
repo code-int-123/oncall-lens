@@ -6,11 +6,18 @@ import tools.jackson.databind.JsonNode;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class JsonHttp {
+    private static final int MAX_ATTEMPTS = 3;
+    private static final long MAX_RETRY_WAIT_MS = 5_000L;
+
     private final HttpTransport transport;
     private final SecretRedactor redactor;
 
@@ -29,6 +36,10 @@ public final class JsonHttp {
 
     public JsonNode get(String url, Map<String, String> headers) {
         return exchange("GET", url, headers, null);
+    }
+
+    public HttpTransport.HttpResponse getResponse(String url, Map<String, String> headers) {
+        return raw("GET", url, headers, null, true);
     }
 
     public JsonNode post(String url, Map<String, String> headers, Object body) {
@@ -51,10 +62,11 @@ public final class JsonHttp {
         if (headers != null) {
             merged.putAll(headers);
         }
-        HttpTransport.HttpResponse response = transport.send("POST", url, merged, body.toString());
+        HttpTransport.HttpResponse response = sendWithRetry("POST", url, merged, body.toString());
         if (!response.ok()) {
             throw new ConnectorException(redactor.redact(
-                    "POST " + url + " failed with HTTP " + response.status() + ": " + truncate(response.body())));
+                    "POST " + url + " failed with HTTP " + response.status() + ": " + truncate(response.body())),
+                    response.status());
         }
         if (response.body() == null || response.body().isBlank()) {
             return Jsons.parse("{}");
@@ -98,12 +110,65 @@ public final class JsonHttp {
         if (headers != null) {
             merged.putAll(headers);
         }
-        HttpTransport.HttpResponse response = transport.send(method, url, merged, body);
+        HttpTransport.HttpResponse response = sendWithRetry(method, url, merged, body);
         if (!response.ok()) {
             throw new ConnectorException(redactor.redact(
-                    method + " " + url + " failed with HTTP " + response.status() + ": " + truncate(response.body())));
+                    method + " " + url + " failed with HTTP " + response.status() + ": " + truncate(response.body())),
+                    response.status());
         }
         return response;
+    }
+
+    private HttpTransport.HttpResponse sendWithRetry(String method, String url, Map<String, String> headers, String body) {
+        HttpTransport.HttpResponse last = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            last = transport.send(method, url, headers, body);
+            if (last.ok() || !retryable(method, last.status()) || attempt == MAX_ATTEMPTS) {
+                return last;
+            }
+            sleep(retryWaitMs(last, attempt));
+        }
+        return last;
+    }
+
+    static boolean retryable(String method, int status) {
+        if (status == 429 || status == 503) {
+            return true;
+        }
+        boolean read = method == null || "GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method);
+        return read && (status == 502 || status == 504);
+    }
+
+    static long retryWaitMs(HttpTransport.HttpResponse response, int attempt) {
+        String retryAfter = response == null ? null : response.header("Retry-After");
+        if (retryAfter != null && !retryAfter.isBlank()) {
+            String trimmed = retryAfter.trim();
+            try {
+                long seconds = Long.parseLong(trimmed);
+                return Math.min(MAX_RETRY_WAIT_MS, Math.max(0L, seconds * 1000L));
+            } catch (NumberFormatException ignored) {
+                try {
+                    Instant when = ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+                    long wait = Duration.between(Instant.now(), when).toMillis();
+                    return Math.min(MAX_RETRY_WAIT_MS, Math.max(0L, wait));
+                } catch (RuntimeException ignoredDate) {
+                    // fall through to exponential backoff
+                }
+            }
+        }
+        return Math.min(MAX_RETRY_WAIT_MS, 50L * (1L << (attempt - 1)));
+    }
+
+    private static void sleep(long ms) {
+        if (ms <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ConnectorException("HTTP retry interrupted", e);
+        }
     }
 
     public static String basic(String user, String password) {
@@ -115,10 +180,11 @@ public final class JsonHttp {
         return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
     }
 
-    private static String truncate(String body) {
+    static String truncate(String body) {
         if (body == null) {
             return "";
         }
-        return body.length() > 400 ? body.substring(0, 400) + "…" : body;
+        String compact = body.replaceAll("\\s+", " ").trim();
+        return compact.length() > 180 ? compact.substring(0, 180) + "…" : compact;
     }
 }

@@ -53,7 +53,7 @@ public final class OncallLensApplication {
             } catch (RuntimeException e) {
                 log.warn("OAuth refresh skipped: {}", redactor.redact(e.getMessage()));
             }
-            ConnectorRegistry registry = new ConnectorRegistry(config, http, Clock.systemUTC());
+            try (ConnectorRegistry registry = new ConnectorRegistry(config, http, Clock.systemUTC(), security.pii)) {
             EmbeddingProvider embeddings = EmbeddingProviders.create(config, http);
             try (KnowledgeBase kb = new KnowledgeBase(config, registry, embeddings)) {
                 if (cli.ingest || (config.kb.ingestOnStart && kb.size() == 0)) {
@@ -79,6 +79,11 @@ public final class OncallLensApplication {
                         log.warn("OAuth refresh failed: {}", redactor.redact(e.getMessage()));
                     }
                 }, 30, 30, TimeUnit.MINUTES);
+                registry.plugins().forEach(plugin -> log.info(
+                        "Loaded connector plugin {} status={} connectors={}",
+                        plugin.jar().isBlank() ? plugin.provider() : plugin.jar(),
+                        plugin.status(),
+                        plugin.connectors().stream().map(c -> c.id()).toList()));
                 log.info("Starting oncall-lens {} transport={} demo={} writesEnabled={} embeddings={}",
                         Version.VALUE,
                         config.transport, config.demo, config.writesEnabled, embeddings.name());
@@ -91,12 +96,13 @@ public final class OncallLensApplication {
                     Thread.currentThread().join();
                 }
             }
+            }
         }
     }
 
     private static void printHelp() {
         System.err.println("""
-                oncall-lens 0.3.0
+                oncall-lens 0.4.0
                 Usage: java -jar oncall-lens.jar [options]
                   --demo                 Use invented sample data (no vendor accounts)
                   --transport stdio|http MCP transport (default stdio)

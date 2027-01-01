@@ -12,6 +12,9 @@ public final class PiiRedactor {
     private static final Pattern IPV4 = Pattern.compile("\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b");
     private static final Pattern CARD = Pattern.compile("\\b(?:\\d[ -]*?){13,19}\\b");
     private static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+");
+    private static final Pattern OBFUSCATED_EMAIL = Pattern.compile(
+            "(?i)\\b[A-Z0-9._%+-]+\\s*(?:\\[at\\]|\\(at\\)|\\sat\\s)\\s*[A-Z0-9.-]+\\s*(?:\\[dot\\]|\\(dot\\)|\\sdot\\s)\\s*[A-Z]{2,}\\b");
+    private static final Pattern SSN = Pattern.compile("\\b\\d{3}-\\d{2}-\\d{4}\\b");
 
     private final boolean enabled;
     private final boolean redactIps;
@@ -45,6 +48,8 @@ public final class PiiRedactor {
             return out;
         }
         out = EMAIL.matcher(out).replaceAll("[redacted-email]");
+        out = OBFUSCATED_EMAIL.matcher(out).replaceAll("[redacted-email]");
+        out = SSN.matcher(out).replaceAll("[redacted-ssn]");
         out = PHONE.matcher(out).replaceAll("[redacted-phone]");
         out = CARD.matcher(out).replaceAll("[redacted-card]");
         out = JWT.matcher(out).replaceAll("[redacted-token]");

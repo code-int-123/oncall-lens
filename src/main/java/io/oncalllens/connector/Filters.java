@@ -1,7 +1,8 @@
 package io.oncalllens.connector;
 
-import io.oncalllens.model.Models.Alert;
-import io.oncalllens.model.Models.Ticket;
+import io.oncalllens.connector.api.Queries;
+import io.oncalllens.connector.api.model.Alert;
+import io.oncalllens.connector.api.model.Ticket;
 
 import java.time.Instant;
 import java.util.Locale;
@@ -22,7 +23,8 @@ public final class Filters {
         if (query.since() != null && alert.startedAt() != null && alert.startedAt().isBefore(query.since())) {
             return false;
         }
-        if (query.until() != null && alert.startedAt() != null && alert.startedAt().isAfter(query.until())) {
+        if (query.until() != null && alert.startedAt() != null
+                && alert.startedAt().isAfter(query.until().plusSeconds(300))) {
             return false;
         }
         return true;

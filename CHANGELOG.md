@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.4.0
+
+- Added a stable `oncall-lens-connector-api` module, classpath and `plugins/` directory loading, YAML HTTP connectors, and an optional MCP-proxy connector.
+- Added a tagged scenario library covering incident stories, data edge cases, failure modes, and adversarial inputs, plus jqwik properties for dedup, timeline order, redaction, and parser fuzzing.
+- Deduplicated the same alert across PagerDuty and Opsgenie, reported unknown when no operational signal supports a cause, and marked missing sources on the incident report.
+- Reconnected the knowledge-base and audit stores after a dropped database connection, and bounded plugin timeouts and payload size.
+- Kept incident-report timelines in instant order, merged Tempo traces that a time-bounded search can miss, and timestamped tied metric peaks at the earliest sample.
+
+## Earlier
+
 - Added a Testcontainers end-to-end suite under `e2e/` with Prometheus, Loki, Tempo, Grafana, OpenSearch, InfluxDB, Postgres, Keycloak, WireMock SaaS stubs, and an optional K3s profile.
 - Added optional connector base URL overrides for Datadog, Slack, Zendesk, CloudTrail, and Azure Activity Log so local stubs can stand in for those APIs.
 - Published e2e results in `docs/e2e-results.md`, with GitHub Actions JUnit summaries, an HTML report artifact, and CI/E2E README badges.

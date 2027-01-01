@@ -3,8 +3,8 @@ package io.oncalllens.change;
 import io.oncalllens.change.ChangeModels.ChangeRecord;
 import io.oncalllens.change.ChangeModels.TraceSummary;
 import io.oncalllens.connector.ConnectorSupport;
-import io.oncalllens.model.Models.ChangeEvent;
-import io.oncalllens.model.Models.TraceEvent;
+import io.oncalllens.connector.api.model.ChangeEvent;
+import io.oncalllens.connector.api.model.TraceEvent;
 
 import java.time.Instant;
 import java.util.Locale;
