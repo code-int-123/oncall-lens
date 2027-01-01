@@ -1,0 +1,15 @@
+{
+  "issues": [
+    {
+      "key": "JSM-331",
+      "fields": {
+        "summary": "INC: checkout-api latency and payment timeouts",
+        "status": { "name": "In Progress" },
+        "priority": { "name": "Highest" },
+        "updated": "2026-12-31T14:18:00Z",
+        "labels": ["checkout-api"],
+        "description": "Linked to PD-4821"
+      }
+    }
+  ]
+}

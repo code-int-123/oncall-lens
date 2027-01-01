@@ -1,0 +1,14 @@
+{
+  "incident": {
+    "id": "PINC4821",
+    "title": "checkout-api p99 latency above 2s",
+    "status": "triggered",
+    "urgency": "high",
+    "created_at": "2026-12-31T14:09:00Z",
+    "html_url": "https://pagerduty.examplecorp.com/incidents/PINC4821",
+    "service": { "summary": "checkout-api" },
+    "assignments": [
+      { "assignee": { "summary": "alex@examplecorp.com" } }
+    ]
+  }
+}

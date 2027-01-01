@@ -1,0 +1,75 @@
+package io.opsbridge.connector.zendesk;
+
+import io.opsbridge.config.AppConfig;
+import io.opsbridge.connector.Capability;
+import io.opsbridge.connector.ConnectorSupport;
+import io.opsbridge.connector.Filters;
+import io.opsbridge.connector.OpsConnector;
+import io.opsbridge.connector.Queries;
+import io.opsbridge.http.JsonHttp;
+import io.opsbridge.json.Jsons;
+import io.opsbridge.model.Models.Ticket;
+import tools.jackson.databind.JsonNode;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public final class ZendeskConnector implements OpsConnector {
+    private final AppConfig.Zendesk config;
+    private final JsonHttp http;
+
+    public ZendeskConnector(AppConfig.Zendesk config, JsonHttp http) {
+        this.config = config;
+        this.http = http;
+    }
+
+    @Override public String id() { return "zendesk"; }
+    @Override public String displayName() { return "Zendesk"; }
+    @Override public boolean enabled() { return config.enabled(); }
+    @Override public Set<Capability> capabilities() {
+        return EnumSet.of(Capability.TICKETS, Capability.WRITE_COMMENT);
+    }
+
+    private Map<String, String> headers() {
+        return Map.of("Authorization", JsonHttp.basic(config.email + "/token", config.apiToken));
+    }
+
+    @Override
+    public List<Ticket> searchTickets(Queries.TicketQuery query) {
+        String q = "type:ticket";
+        if (query != null && query.query() != null && !query.query().isBlank()) {
+            q += " " + query.query();
+        } else if (query != null && query.service() != null && !query.service().isBlank()) {
+            q += " " + query.service();
+        }
+        String url = config.apiBase() + "/api/v2/search.json?query=" + JsonHttp.enc(q);
+        JsonNode root = http.get(url, headers());
+        List<Ticket> tickets = new ArrayList<>();
+        for (JsonNode node : Jsons.array(root, "results")) {
+            Ticket ticket = new Ticket(
+                    String.valueOf(node.path("id").asLong()),
+                    id(),
+                    Jsons.text(node, "subject", Jsons.text(node, "raw_subject")),
+                    Jsons.text(node, "status"),
+                    "",
+                    Jsons.text(node, "priority"),
+                    ConnectorSupport.parseInstant(Jsons.text(node, "updated_at")),
+                    Jsons.text(node, "url").replace("/api/v2/tickets/", "/agent/tickets/").replace(".json", ""),
+                    Jsons.text(node, "description")
+            );
+            if (Filters.ticketMatches(ticket, query)) {
+                tickets.add(ticket);
+            }
+        }
+        return tickets;
+    }
+
+    @Override
+    public void commentOnTicket(String ticketId, String comment) {
+        String url = config.apiBase() + "/api/v2/tickets/" + JsonHttp.enc(ticketId) + ".json";
+        http.put(url, headers(), Map.of("ticket", Map.of("comment", Map.of("body", comment, "public", false))));
+    }
+}

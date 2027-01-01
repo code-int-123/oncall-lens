@@ -1,0 +1,11 @@
+demo: true
+writesEnabled: false
+transport: stdio
+dataDir: data
+kb:
+  paths:
+    - demo/kb
+  store: data/kb.sqlite
+  embeddingProvider: local
+  ingestOnStart: true
+  includeConfluence: false

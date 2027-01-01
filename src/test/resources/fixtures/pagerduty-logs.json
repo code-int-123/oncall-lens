@@ -1,0 +1,10 @@
+{
+  "log_entries": [
+    {
+      "type": "trigger_log_entry",
+      "summary": "Triggered through the API",
+      "created_at": "2026-12-31T14:09:00Z",
+      "agent": { "summary": "Grafana" }
+    }
+  ]
+}

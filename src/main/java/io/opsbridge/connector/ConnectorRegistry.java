@@ -1,0 +1,89 @@
+package io.opsbridge.connector;
+
+import io.opsbridge.config.AppConfig;
+import io.opsbridge.connector.confluence.ConfluenceConnector;
+import io.opsbridge.connector.datadog.DatadogConnector;
+import io.opsbridge.connector.demo.DemoConnector;
+import io.opsbridge.connector.grafana.GrafanaConnector;
+import io.opsbridge.connector.jira.JiraConnector;
+import io.opsbridge.connector.opsgenie.OpsgenieConnector;
+import io.opsbridge.connector.pagerduty.PagerDutyConnector;
+import io.opsbridge.connector.sentry.SentryConnector;
+import io.opsbridge.connector.slack.SlackConnector;
+import io.opsbridge.connector.zendesk.ZendeskConnector;
+import io.opsbridge.http.JsonHttp;
+import io.opsbridge.model.Models.ConnectorStatus;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public final class ConnectorRegistry {
+    private final List<OpsConnector> connectors = new ArrayList<>();
+
+    public ConnectorRegistry(AppConfig config, JsonHttp http, Clock clock) {
+        if (config.demo) {
+            connectors.add(new DemoConnector(clock));
+            return;
+        }
+        add(new PagerDutyConnector(config.pagerduty, http));
+        add(new OpsgenieConnector(config.opsgenie, http));
+        add(new SentryConnector(config.sentry, http));
+        add(new GrafanaConnector(config.grafana, http));
+        add(new DatadogConnector(config.datadog, http));
+        add(new JiraConnector(config.jira, http));
+        add(new ZendeskConnector(config.zendesk, http));
+        add(new SlackConnector(config.slack, http));
+        add(new ConfluenceConnector(config.confluence, http));
+    }
+
+    private void add(OpsConnector connector) {
+        if (connector.enabled()) {
+            connectors.add(connector);
+        }
+    }
+
+    public List<OpsConnector> all() {
+        return List.copyOf(connectors);
+    }
+
+    public List<OpsConnector> with(Capability capability) {
+        return connectors.stream().filter(c -> c.capabilities().contains(capability)).toList();
+    }
+
+    public Optional<OpsConnector> find(String id) {
+        if (id == null || id.isBlank()) {
+            return Optional.empty();
+        }
+        return connectors.stream().filter(c -> c.id().equalsIgnoreCase(id)).findFirst();
+    }
+
+    public List<ConnectorStatus> statuses(AppConfig config) {
+        List<ConnectorStatus> statuses = new ArrayList<>();
+        if (config.demo) {
+            OpsConnector demo = connectors.getFirst();
+            statuses.add(new ConnectorStatus(demo.id(), demo.displayName(), true,
+                    demo.capabilities().stream().map(Enum::name).toList(),
+                    "Demo mode: invented LumenCart data, no external accounts."));
+            return statuses;
+        }
+        statuses.add(status("pagerduty", "PagerDuty", config.pagerduty.enabled()));
+        statuses.add(status("opsgenie", "Opsgenie", config.opsgenie.enabled()));
+        statuses.add(status("sentry", "Sentry", config.sentry.enabled()));
+        statuses.add(status("grafana", "Grafana", config.grafana.enabled()));
+        statuses.add(status("datadog", "Datadog", config.datadog.enabled()));
+        statuses.add(status("jira", "Jira Service Management", config.jira.enabled()));
+        statuses.add(status("zendesk", "Zendesk", config.zendesk.enabled()));
+        statuses.add(status("slack", "Slack", config.slack.enabled()));
+        statuses.add(status("confluence", "Confluence", config.confluence.enabled()));
+        return statuses;
+    }
+
+    private ConnectorStatus status(String id, String name, boolean enabled) {
+        Optional<OpsConnector> found = find(id);
+        List<String> caps = found.map(c -> c.capabilities().stream().map(Enum::name).toList()).orElse(List.of());
+        return new ConnectorStatus(id, name, enabled, caps,
+                enabled ? "Enabled from credentials" : "Disabled until credentials are configured");
+    }
+}

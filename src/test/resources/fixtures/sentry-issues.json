@@ -1,0 +1,13 @@
+[
+  {
+    "id": "1842",
+    "shortId": "CHECKOUT-1842",
+    "title": "RedisTimeoutException: timeout waiting for idle object",
+    "culprit": "PaymentAuthorizer.authorize",
+    "count": "186",
+    "lastSeen": "2026-12-31T14:20:00Z",
+    "permalink": "https://sentry.examplecorp.com/issues/1842",
+    "project": { "slug": "checkout-api" },
+    "metadata": { "type": "RedisTimeoutException" }
+  }
+]

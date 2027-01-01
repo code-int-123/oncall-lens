@@ -1,0 +1,14 @@
+[
+  {
+    "fingerprint": "gf-17",
+    "startsAt": "2026-12-31T14:12:00Z",
+    "generatorURL": "https://grafana.examplecorp.com/alerting/GF-17",
+    "status": { "state": "firing" },
+    "labels": {
+      "alertname": "Redis command latency high",
+      "service": "checkout-api",
+      "severity": "warning"
+    },
+    "annotations": { "summary": "Redis command latency high on checkout cache" }
+  }
+]

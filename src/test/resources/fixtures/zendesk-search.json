@@ -1,0 +1,13 @@
+{
+  "results": [
+    {
+      "id": 18421,
+      "subject": "Checkout spinner after Pay — card not charged",
+      "status": "open",
+      "priority": "high",
+      "updated_at": "2026-12-31T14:22:00Z",
+      "url": "https://lumencart.zendesk.examplecorp.com/api/v2/tickets/18421.json",
+      "description": "Customer cannot complete checkout"
+    }
+  ]
+}

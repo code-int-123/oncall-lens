@@ -1,0 +1,100 @@
+package io.opsbridge.connector.jira;
+
+import io.opsbridge.config.AppConfig;
+import io.opsbridge.connector.Capability;
+import io.opsbridge.connector.ConnectorSupport;
+import io.opsbridge.connector.Filters;
+import io.opsbridge.connector.OpsConnector;
+import io.opsbridge.connector.Queries;
+import io.opsbridge.http.JsonHttp;
+import io.opsbridge.json.Jsons;
+import io.opsbridge.model.Models.Ticket;
+import tools.jackson.databind.JsonNode;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public final class JiraConnector implements OpsConnector {
+    private final AppConfig.Jira config;
+    private final JsonHttp http;
+
+    public JiraConnector(AppConfig.Jira config, JsonHttp http) {
+        this.config = config;
+        this.http = http;
+    }
+
+    @Override public String id() { return "jira"; }
+    @Override public String displayName() { return "Jira Service Management"; }
+    @Override public boolean enabled() { return config.enabled(); }
+    @Override public Set<Capability> capabilities() {
+        return EnumSet.of(Capability.TICKETS, Capability.WRITE_COMMENT);
+    }
+
+    private Map<String, String> headers() {
+        return Map.of("Authorization", JsonHttp.basic(config.email, config.apiToken));
+    }
+
+    @Override
+    public List<Ticket> searchTickets(Queries.TicketQuery query) {
+        String jql = "order by updated DESC";
+        if (query != null && query.query() != null && !query.query().isBlank()) {
+            jql = "text ~ \"" + query.query().replace("\"", " ") + "\" order by updated DESC";
+        } else if (query != null && query.service() != null && !query.service().isBlank()) {
+            jql = "text ~ \"" + query.service().replace("\"", " ") + "\" order by updated DESC";
+        }
+        String url = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/3/search/jql?maxResults=50&fields=summary,status,priority,updated,description,labels&jql="
+                + JsonHttp.enc(jql);
+        JsonNode root;
+        try {
+            root = http.get(url, headers());
+        } catch (RuntimeException e) {
+            url = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/search?maxResults=50&jql=" + JsonHttp.enc(jql);
+            root = http.get(url, headers());
+        }
+        List<Ticket> tickets = new ArrayList<>();
+        for (JsonNode issue : Jsons.array(root, "issues")) {
+            JsonNode fields = issue.path("fields");
+            Ticket ticket = new Ticket(
+                    Jsons.text(issue, "key"),
+                    id(),
+                    fields.path("summary").asString(""),
+                    fields.path("status").path("name").asString(""),
+                    firstLabel(fields),
+                    fields.path("priority").path("name").asString(""),
+                    ConnectorSupport.parseInstant(fields.path("updated").asString("")),
+                    ConnectorSupport.trimSlash(config.baseUrl) + "/browse/" + Jsons.text(issue, "key"),
+                    flattenDescription(fields.path("description"))
+            );
+            if (Filters.ticketMatches(ticket, query)) {
+                tickets.add(ticket);
+            }
+        }
+        return tickets;
+    }
+
+    @Override
+    public void commentOnTicket(String ticketId, String comment) {
+        String url = ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/issue/" + JsonHttp.enc(ticketId) + "/comment";
+        http.post(url, headers(), Map.of("body", comment));
+    }
+
+    private static String firstLabel(JsonNode fields) {
+        for (JsonNode label : Jsons.array(fields, "labels")) {
+            return label.asString("");
+        }
+        return "";
+    }
+
+    private static String flattenDescription(JsonNode description) {
+        if (description == null || description.isMissingNode() || description.isNull()) {
+            return "";
+        }
+        if (description.isString()) {
+            return description.asString("");
+        }
+        return description.toString();
+    }
+}

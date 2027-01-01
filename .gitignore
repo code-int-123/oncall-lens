@@ -1,0 +1,15 @@
+target/
+dependency-reduced-pom.xml
+data/
+*.sqlite
+*.db
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+opsbridge.yaml
+.env
+*.log
+.DS_Store

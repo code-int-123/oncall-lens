@@ -1,0 +1,5 @@
+{
+  "notes": [
+    { "content": "Suspect Redis pool change in 2.14.0" }
+  ]
+}

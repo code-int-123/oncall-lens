@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "id": "og-991",
+      "tinyId": "991",
+      "message": "payments-api timeout rate elevated",
+      "status": "open",
+      "priority": "P2",
+      "createdAt": "2026-12-31T14:11:00Z",
+      "source": "payments-api",
+      "details": { "service": "payments-api" }
+    }
+  ]
+}
