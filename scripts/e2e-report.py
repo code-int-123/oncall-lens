@@ -80,6 +80,7 @@ AREAS = {
     "Scenario4NightlyE2eTest": "scenario4 nightly",
     "Scenario5E2eTest": "scenario5",
     "Scenario6E2eTest": "scenario6",
+    "V060E2eTest": "v0.6 console bot postmortem",
     "VendorOpenApiContractE2eTest": "scenario2 contracts",
     "NightlySoakE2eTest": "nightly",
     "ScenarioSecurityE2eTest": "scenario security",

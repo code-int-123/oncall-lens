@@ -1,0 +1,5 @@
+{
+  "holmesGpt": "pending",
+  "model": "gpt-4.1",
+  "reason": "No HolmesGPT CLI/container and live LLM key were available. Columns stay pending rather than invented."
+}

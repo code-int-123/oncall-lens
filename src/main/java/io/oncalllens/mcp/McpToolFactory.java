@@ -186,6 +186,24 @@ public final class McpToolFactory {
                 ), List.of()),
                 args -> facade.generateIncidentReport(str(args, "incidentId"), str(args, "service"),
                         integer(args, "windowMinutes"), str(args, "channel"), str(args, "format"))));
+        tools.add(read("generate_postmortem",
+                "Build a blameless postmortem timeline from alerts, changes, tickets, and chat. Missing facts are marked unknown.",
+                ToolSchemas.object(Map.of(
+                        "incidentId", ToolSchemas.string("Incident id"),
+                        "service", ToolSchemas.string("Service name"),
+                        "windowMinutes", ToolSchemas.integer("Lookback window in minutes"),
+                        "format", ToolSchemas.string("markdown or a postmortem template file name")
+                ), List.of()),
+                args -> facade.generatePostmortem(str(args, "incidentId"), str(args, "service"),
+                        integer(args, "windowMinutes"), str(args, "format"))));
+        tools.add(read("bot_follow_up",
+                "Answer a follow-up question with read-only knowledge-base search and root-cause ranking.",
+                ToolSchemas.object(Map.of(
+                        "incidentId", ToolSchemas.string("Incident id"),
+                        "service", ToolSchemas.string("Service name"),
+                        "question", ToolSchemas.string("Follow-up question")
+                ), List.of("question")),
+                args -> facade.botFollowUp(str(args, "incidentId"), str(args, "service"), str(args, "question"))));
         tools.add(read("list_change_sources",
                 "List configured change and trace sources such as Kubernetes, GitHub, Argo CD, CloudTrail, Azure Activity Log, Tempo, or Jaeger.",
                 ToolSchemas.empty(),
@@ -325,6 +343,23 @@ public final class McpToolFactory {
                     "List write actions waiting for human approval.",
                     ToolSchemas.empty(),
                     args -> Map.of("pending", security == null ? List.of() : security.approvals.listPending())));
+            tools.add(write("notify_incident_channel",
+                    "Create or reuse the incident channel and post the investigation update. Requires approval when approvals are on.",
+                    ToolSchemas.object(Map.of(
+                            "incidentId", ToolSchemas.string("Incident id"),
+                            "service", ToolSchemas.string("Service name"),
+                            "title", ToolSchemas.string("Incident title"),
+                            "status", ToolSchemas.string("Status"),
+                            "report", ToolSchemas.string("Report draft")
+                    ), List.of("incidentId")),
+                    args -> facade.notifyIncidentChannel(str(args, "incidentId"), str(args, "service"),
+                            str(args, "title"), str(args, "status"), str(args, "report"))));
+            tools.add(write("save_report_to_kb",
+                    "Save an approved incident report into the knowledge base as a postmortem.",
+                    ToolSchemas.object(Map.of(
+                            "incidentId", ToolSchemas.string("Incident id")
+                    ), List.of("incidentId")),
+                    args -> facade.executeWrite("save_report_to_kb", args)));
             tools.add(write("approve_action",
                     "WRITE: Approve a pending write action by id. The approver must be a different user unless self-approval is configured.",
                     ToolSchemas.object(Map.of(

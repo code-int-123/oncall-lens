@@ -29,7 +29,8 @@ class DemoToolsE2eTest {
             "detect_metric_anomalies", "query_metric_logs", "get_channel_history", "correlate_incident", "lookup_cmdb_ci",
             "kb_search", "kb_ingest", "generate_incident_report", "list_change_sources", "what_changed", "search_traces",
             "get_trace", "suggest_root_causes", "investigate_incident", "get_service_topology", "get_blast_radius",
-            "get_service_dependencies", "find_similar_incidents", "index_incident", "rate_incident_suggestion"
+            "get_service_dependencies", "find_similar_incidents", "index_incident", "rate_incident_suggestion",
+            "generate_postmortem", "bot_follow_up"
     );
 
     private McpSyncClient stdio;
@@ -163,6 +164,8 @@ class DemoToolsE2eTest {
             case "find_similar_incidents" -> Map.of("service", "checkout-api", "symptoms", "redis pool latency");
             case "index_incident" -> Map.of("incidentId", "INC-4821", "service", "checkout-api", "resolution", "restored pool");
             case "rate_incident_suggestion" -> Map.of("incidentId", "INC-3902", "suggestion", "restore pool", "rating", "helpful");
+            case "generate_postmortem" -> Map.of("incidentId", "INC-4821", "service", "checkout-api", "format", "markdown");
+            case "bot_follow_up" -> Map.of("incidentId", "INC-4821", "service", "checkout-api", "question", "why is checkout slow");
             default -> Map.of();
         };
     }
@@ -184,6 +187,8 @@ class DemoToolsE2eTest {
             case "find_similar_incidents" -> Map.of("limit", "nope");
             case "index_incident" -> Map.of();
             case "rate_incident_suggestion" -> Map.of("incidentId", "INC-3902", "rating", "maybe");
+            case "generate_postmortem" -> Map.of("format", "../secret.md");
+            case "bot_follow_up" -> Map.of();
             case "what_changed" -> Map.of("start", "not-a-time");
             case "search_traces" -> Map.of("windowMinutes", "nope");
             case "list_active_alerts" -> Map.of("sinceMinutes", "nope");

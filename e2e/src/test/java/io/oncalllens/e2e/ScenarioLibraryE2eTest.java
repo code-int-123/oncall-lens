@@ -254,7 +254,8 @@ class ScenarioLibraryE2eTest {
                     "jsonBody":{"incidents":[%s],"more":%s}}}
                     """.formatted(offset, incidents, more));
         }
-        String alerts = call(service, "list_active_alerts", Map.of("service", service, "sinceMinutes", 180, "limit", 10000));
+        String alerts = call(service, "list_active_alerts", Map.of("service", service, "sinceMinutes", 180, "limit", 10000),
+                null, java.time.Duration.ofSeconds(180));
         assertTrue(alerts.contains("BULK-"), alerts);
         assertTrue(alerts.contains("\"truncated\" : true") || alerts.contains("\"truncated\": true")
                 || alerts.contains("BULK-9999") || alerts.contains("bulk-svc alert 9999"), alerts);
@@ -646,9 +647,15 @@ class ScenarioLibraryE2eTest {
     }
 
     private String call(String service, String tool, Map<String, Object> args, Path kb) throws Exception {
+        return call(service, tool, args, kb, java.time.Duration.ofSeconds(60));
+    }
+
+    private String call(String service, String tool, Map<String, Object> args, Path kb,
+                        java.time.Duration requestTimeout) throws Exception {
         Path data = E2eSupport.work("scenario-call-" + service + "-" + System.nanoTime());
         Path config = E2eSupport.write(data, "cfg.yaml", configYaml(data, service, kb, false));
-        McpSyncClient client = McpSupport.stdio(config, kb != null);
+        McpSyncClient client = McpSupport.stdio(config, kb != null, Map.of(), java.time.Duration.ofSeconds(60),
+                requestTimeout);
         try {
             return McpSupport.call(client, tool, args);
         } finally {

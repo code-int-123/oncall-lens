@@ -52,7 +52,7 @@ mvn -f oncall-lens-connector-archetype/pom.xml install
 mvn archetype:generate \
   -DarchetypeGroupId=io.oncalllens \
   -DarchetypeArtifactId=oncall-lens-connector-archetype \
-  -DarchetypeVersion=0.5.0 \
+  -DarchetypeVersion=0.6.0 \
   -DgroupId=com.example \
   -DartifactId=acme-connector \
   -DconnectorId=acme

@@ -53,6 +53,9 @@ public final class OpsFacade {
     private final WhatChangedService whatChanged;
     private final PiiRedactor reportPii;
     private io.oncalllens.topology.TopologyService topology;
+    private io.oncalllens.postmortem.PostmortemService postmortems;
+    private io.oncalllens.console.ConsoleService console;
+    private io.oncalllens.bot.IncidentBot bot;
     private io.oncalllens.memory.IncidentMemoryService memory;
     private io.oncalllens.investigate.InvestigationService investigations;
     private io.oncalllens.webhook.WebhookRuntime webhooks;
@@ -94,6 +97,52 @@ public final class OpsFacade {
         this.analyzer.setMemory(memory);
         this.reports.setMemory(memory);
         this.reports.setTopology(topology);
+    }
+
+    public void attachV060(io.oncalllens.postmortem.PostmortemService postmortems,
+                           io.oncalllens.console.ConsoleService console,
+                           io.oncalllens.bot.IncidentBot bot) {
+        this.postmortems = postmortems;
+        this.console = console;
+        this.bot = bot;
+    }
+
+    public Map<String, Object> generatePostmortem(String incidentId, String service, Integer windowMinutes, String format) {
+        if (postmortems == null) {
+            postmortems = new io.oncalllens.postmortem.PostmortemService(config, this);
+        }
+        return postmortems.generate(incidentId, service, windowMinutes, format);
+    }
+
+    public Map<String, Object> botFollowUp(String incidentId, String service, String question) {
+        if (bot != null) {
+            return bot.followUp(incidentId, service, question);
+        }
+        String resolved = service == null || service.isBlank() ? "checkout-api" : service;
+        Map<String, Object> kb = kbSearch((question == null ? "" : question) + " " + resolved, 3);
+        var causes = suggestRootCauses(resolved, incidentId, question, 90);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("incidentId", incidentId == null ? "" : incidentId);
+        out.put("readOnly", true);
+        out.put("question", question == null ? "" : question);
+        out.put("kb", kb);
+        out.put("hypotheses", causes.hypotheses());
+        out.put("answer", causes.hypotheses().isEmpty() ? "unknown" : causes.hypotheses().getFirst().title());
+        return out;
+    }
+
+    public Map<String, Object> notifyIncidentChannel(String incidentId, String service, String title, String status, String report) {
+        requireWrites();
+        if (bot == null) {
+            throw new IllegalStateException("Incident bot is not configured");
+        }
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("incidentId", incidentId);
+        params.put("service", service);
+        params.put("title", title);
+        params.put("status", status);
+        params.put("report", report == null ? "" : report);
+        return bot.post(params);
     }
 
     public Map<String, Object> investigateIncident(String incidentId, String service, String title) {
@@ -555,6 +604,9 @@ public final class OpsFacade {
             case "publish_incident_report" -> publishIncidentReport(str(args, "incidentId"), str(args, "service"),
                     integer(args, "windowMinutes"), str(args, "channel"), str(args, "format"),
                     str(args, "destination"), str(args, "target"));
+            case "bot_post", "notify_incident_channel" -> bot == null ? Map.of("ok", false) : bot.post(args);
+            case "save_report_to_kb" -> console == null ? Map.of("ok", false)
+                    : console.saveToKb(str(args, "incidentId"), io.oncalllens.security.AuthContext.current());
             default -> throw new IllegalArgumentException("Unknown write tool: " + tool);
         };
     }

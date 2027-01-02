@@ -27,7 +27,7 @@ class StdioMcpE2eTest {
             "get_metrics_snapshot", "list_metrics_sources", "query_metrics", "list_metric_series", "list_metric_labels",
             "detect_metric_anomalies", "query_metric_logs", "get_channel_history", "correlate_incident", "lookup_cmdb_ci",
             "kb_search", "kb_ingest", "generate_incident_report", "list_change_sources", "what_changed", "search_traces",
-            "get_trace", "suggest_root_causes"
+            "get_trace", "suggest_root_causes", "generate_postmortem", "bot_follow_up"
     );
 
     private E2eStack stack;

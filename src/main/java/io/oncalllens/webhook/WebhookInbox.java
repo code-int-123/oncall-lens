@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public final class WebhookInbox implements AutoCloseable {
     private final Connection connection;
@@ -154,6 +155,28 @@ public final class WebhookInbox implements AutoCloseable {
         } catch (Exception e) {
             throw new IllegalStateException("Unable to save investigation", e);
         }
+    }
+
+    public synchronized List<Map<String, Object>> listInvestigations() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT id, incident_id, service, status, mode, finished_at FROM investigations ORDER BY finished_at DESC")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new java.util.LinkedHashMap<>();
+                    row.put("id", rs.getString(1));
+                    row.put("incidentId", rs.getString(2));
+                    row.put("service", rs.getString(3));
+                    row.put("status", rs.getString(4));
+                    row.put("mode", rs.getString(5));
+                    row.put("finishedAt", rs.getString(6));
+                    out.add(row);
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Unable to list investigations", e);
+        }
+        return out;
     }
 
     public synchronized String investigationJson(String incidentId) {

@@ -37,6 +37,14 @@ public final class OncallLensApplication {
         }
         SecretRedactor redactor = new SecretRedactor();
         AppConfig config = ConfigLoader.load(cli.config, cli.demo, redactor);
+        if (cli.benchmark) {
+            java.nio.file.Path cases = cli.benchmarkCases == null
+                    ? java.nio.file.Path.of("benchmark/cases.json") : cli.benchmarkCases;
+            Files.createDirectories(config.dataDir);
+            System.out.println(io.oncalllens.json.Jsons.pretty(
+                    io.oncalllens.benchmark.BenchmarkRunner.run(cases, config.dataDir)));
+            return;
+        }
         if (cli.transport != null) {
             config.transport = cli.transport;
         }
@@ -75,6 +83,16 @@ public final class OncallLensApplication {
                 io.oncalllens.webhook.WebhookRuntime webhooks =
                         new io.oncalllens.webhook.WebhookRuntime(config, inbox, investigations, memory, security.audit);
                 facade.attachV050(topology, memory, investigations, webhooks);
+                io.oncalllens.console.ReviewStore reviews = new io.oncalllens.console.ReviewStore(config);
+                io.oncalllens.postmortem.PostmortemService postmortems =
+                        new io.oncalllens.postmortem.PostmortemService(config, facade);
+                postmortems.setInbox(inbox);
+                io.oncalllens.bot.IncidentBot bot = new io.oncalllens.bot.IncidentBot(
+                        config, http, facade, security.approvals, security.audit);
+                io.oncalllens.console.ConsoleService console = new io.oncalllens.console.ConsoleService(
+                        config, inbox, reviews, facade, postmortems, kb, security.audit, security.approvals);
+                facade.attachV060(postmortems, console, bot);
+                webhooks.setBot(bot);
                 McpToolFactory tools = new McpToolFactory(facade, config, redactor, security);
                 ScheduledExecutorService refresher = Executors.newSingleThreadScheduledExecutor(r -> {
                     Thread thread = new Thread(r, "oauth-refresh");
@@ -98,7 +116,7 @@ public final class OncallLensApplication {
                         config.transport, config.demo, config.writesEnabled, embeddings.name());
                 log.info("Configuration is loaded at startup. Restart oncall-lens to apply config changes.");
                 if (httpMode) {
-                    McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools, security, webhooks);
+                    McpServers.RunningHttp httpServer = McpServers.startHttp(config, tools, security, webhooks, console, bot);
                     log.info("Streamable HTTP listening on http://{}:{}/mcp", config.httpHost, httpServer.port());
                     if (config.webhooks.enabled) {
                         log.info("Webhook receiver listening on http://{}:{}/webhooks/{{source}}", config.httpHost, httpServer.port());
@@ -106,6 +124,7 @@ public final class OncallLensApplication {
                     try {
                         httpServer.await();
                     } finally {
+                        reviews.close();
                         webhooks.close();
                         topology.close();
                         memory.close();
@@ -115,6 +134,7 @@ public final class OncallLensApplication {
                         McpServers.startStdio(tools);
                         Thread.currentThread().join();
                     } finally {
+                        reviews.close();
                         webhooks.close();
                         topology.close();
                         memory.close();
@@ -127,13 +147,15 @@ public final class OncallLensApplication {
 
     private static void printHelp() {
         System.err.println("""
-                oncall-lens 0.5.0
+                oncall-lens 0.6.0
                 Usage: java -jar oncall-lens.jar [options]
                   --demo                 Use invented sample data (no vendor accounts)
                   --transport stdio|http MCP transport (default stdio)
                   --config PATH          YAML config file
                   --ingest               Ingest the knowledge base, then serve
                   --ingest-only          Ingest the knowledge base and exit
+                  --benchmark            Run the deterministic RCA benchmark and print JSON
+                  --benchmark-cases PATH Benchmark cases file (default benchmark/cases.json)
                   --help                 Show this help
                 """);
     }
@@ -143,8 +165,10 @@ public final class OncallLensApplication {
         boolean help;
         boolean ingest;
         boolean exitAfterIngest;
+        boolean benchmark;
         String transport;
         Path config;
+        Path benchmarkCases;
 
         static Cli parse(String[] args) {
             Cli cli = new Cli();
@@ -159,6 +183,8 @@ public final class OncallLensApplication {
                     }
                     case "--transport" -> cli.transport = args[++i];
                     case "--config" -> cli.config = Path.of(args[++i]);
+                    case "--benchmark" -> cli.benchmark = true;
+                    case "--benchmark-cases" -> cli.benchmarkCases = Path.of(args[++i]);
                     default -> throw new IllegalArgumentException("Unknown argument: " + args[i]);
                 }
             }

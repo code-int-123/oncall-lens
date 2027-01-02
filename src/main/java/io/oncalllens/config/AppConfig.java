@@ -42,6 +42,9 @@ public final class AppConfig {
     public Llm llm = new Llm();
     public Topology topology = new Topology();
     public IncidentMemory memory = new IncidentMemory();
+    public Console console = new Console();
+    public Bot bot = new Bot();
+    public Postmortem postmortem = new Postmortem();
 
     public static final class Kb {
         public List<String> paths = new ArrayList<>(List.of("demo/kb"));
@@ -474,6 +477,25 @@ public final class AppConfig {
         public String ticketId = "";
         public String ticketProvider = "jira";
         public String confluenceTarget = "";
+    }
+
+    public static final class Console {
+        public boolean enabled = true;
+        public String store = "reviews.sqlite";
+    }
+
+    public static final class Bot {
+        public boolean enabled;
+        public boolean createChannels = true;
+        public boolean postUpdates = true;
+        public String slackApiBase = "";
+        public String teamsApiBase = "";
+        public String teamsTeamId = "lumen-ops";
+    }
+
+    public static final class Postmortem {
+        public String templatesDir = "";
+        public String defaultTemplate = "postmortem.md";
     }
 
     public static final class Llm {

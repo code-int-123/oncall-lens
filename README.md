@@ -38,8 +38,8 @@ The Compose file starts demo mode on Streamable HTTP at `http://127.0.0.1:8080/m
 stdio demo in Docker:
 
 ```bash
-docker build -t oncall-lens:0.5.0 .
-docker run --rm -i oncall-lens:0.5.0 --demo
+docker build -t oncall-lens:0.6.0 .
+docker run --rm -i oncall-lens:0.6.0 --demo
 ```
 
 ### Jar
@@ -74,7 +74,7 @@ npx @modelcontextprotocol/inspector --cli \
   --tool-args-json '{"incidentId":"INC-4821","service":"checkout-api","channel":"inc-4821","format":"markdown"}'
 ```
 
-The sample incident is a checkout-api latency spike after a deploy that reduced the Redis pool size. Demo runbooks and postmortems live in `demo/kb/`. A recording script is in [docs/demo-recording.md](docs/demo-recording.md). A demo-mode incident report is in [docs/sample-incident-report.md](docs/sample-incident-report.md). Change and trace sources are documented in [docs/change-data.md](docs/change-data.md). Shared HTTP security is documented in [docs/security.md](docs/security.md). Unattended investigation is in [docs/auto-investigation.md](docs/auto-investigation.md), topology in [docs/topology.md](docs/topology.md), and incident memory in [docs/incident-memory.md](docs/incident-memory.md). Parallel test execution is in [docs/parallel-tests.md](docs/parallel-tests.md).
+The sample incident is a checkout-api latency spike after a deploy that reduced the Redis pool size. Demo runbooks and postmortems live in `demo/kb/`. A recording script is in [docs/demo-recording.md](docs/demo-recording.md). A demo-mode incident report is in [docs/sample-incident-report.md](docs/sample-incident-report.md). Change and trace sources are documented in [docs/change-data.md](docs/change-data.md). Shared HTTP security is documented in [docs/security.md](docs/security.md). Unattended investigation is in [docs/auto-investigation.md](docs/auto-investigation.md), topology in [docs/topology.md](docs/topology.md), and incident memory in [docs/incident-memory.md](docs/incident-memory.md). The web console is in [docs/console.md](docs/console.md), the Slack and Teams bot in [docs/incident-bot.md](docs/incident-bot.md), postmortems in [docs/postmortems.md](docs/postmortems.md), and the public RCA benchmark in [docs/benchmark.md](docs/benchmark.md). Parallel test execution is in [docs/parallel-tests.md](docs/parallel-tests.md).
 
 ## Build and run
 
@@ -318,6 +318,8 @@ Read-only by default:
 | `what_changed` | Merged change and trace timeline for one or more services |
 | `search_traces` | Tempo TraceQL or Jaeger trace search |
 | `get_trace` | Fetch a trace by id |
+| `generate_postmortem` | Blameless postmortem timeline with unknowns marked |
+| `bot_follow_up` | Read-only answer to an incident-channel follow-up question |
 
 Write tools are **not registered** unless `writesEnabled: true` or `ONCALL_LENS_WRITES_ENABLED=true`. They are marked `WRITE` in the tool description:
 
@@ -328,8 +330,12 @@ Write tools are **not registered** unless `writesEnabled: true` or `ONCALL_LENS_
 - `forget_user_data`
 - `purge_expired_audit`
 - `approve_action`
+- `notify_incident_channel`
+- `save_report_to_kb`
 
-When approvals are required, the first four write tools return a dry-run preview and a pending action id. A second user (or the same user if configured) calls `approve_action` or `POST /approvals/{id}`.
+When approvals are required, write tools return a dry-run preview and a pending action id. A second user (or the same user if configured) calls `approve_action` or `POST /approvals/{id}`.
+
+HTTP mode also serves `/console` for report review. See [docs/console.md](docs/console.md).
 
 ## Knowledge base
 
@@ -349,7 +355,7 @@ If the local ONNX model cannot load, the server falls back to hash embeddings an
 Tagged builds publish `ghcr.io/code-int-123/oncall-lens` from GitHub Actions using `GITHUB_TOKEN`.
 
 ```bash
-docker pull ghcr.io/code-int-123/oncall-lens:0.5.0
+docker pull ghcr.io/code-int-123/oncall-lens:0.6.0
 ```
 
 ## Security

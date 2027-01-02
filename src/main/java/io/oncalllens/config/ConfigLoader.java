@@ -76,6 +76,7 @@ public final class ConfigLoader {
             applySecurityYaml(config, map);
             applyPluginYaml(config, map);
             applyV050Yaml(config, map);
+            applyV060Yaml(config, map);
             if (map.get("connectors") instanceof List<?> names) {
                 config.connectors = new ArrayList<>();
                 for (Object name : names) {
@@ -1098,6 +1099,29 @@ public final class ConfigLoader {
             return n.intValue();
         }
         return Integer.parseInt(String.valueOf(value));
+    }
+
+    @SuppressWarnings("unchecked")
+    static void applyV060Yaml(AppConfig config, Map<String, Object> map) {
+        if (map.get("console") instanceof Map<?, ?> console) {
+            Map<String, Object> c = (Map<String, Object>) console;
+            config.console.enabled = bool(c.get("enabled"), config.console.enabled);
+            config.console.store = str(c.get("store"), config.console.store);
+        }
+        if (map.get("bot") instanceof Map<?, ?> bot) {
+            Map<String, Object> c = (Map<String, Object>) bot;
+            config.bot.enabled = bool(c.get("enabled"), config.bot.enabled);
+            config.bot.createChannels = bool(c.get("createChannels"), config.bot.createChannels);
+            config.bot.postUpdates = bool(c.get("postUpdates"), config.bot.postUpdates);
+            config.bot.slackApiBase = str(c.get("slackApiBase"), config.bot.slackApiBase);
+            config.bot.teamsApiBase = str(c.get("teamsApiBase"), config.bot.teamsApiBase);
+            config.bot.teamsTeamId = str(c.get("teamsTeamId"), config.bot.teamsTeamId);
+        }
+        if (map.get("postmortem") instanceof Map<?, ?> postmortem) {
+            Map<String, Object> c = (Map<String, Object>) postmortem;
+            config.postmortem.templatesDir = str(c.get("templatesDir"), config.postmortem.templatesDir);
+            config.postmortem.defaultTemplate = str(c.get("defaultTemplate"), config.postmortem.defaultTemplate);
+        }
     }
 
     private static String str(Object value, String fallback) {

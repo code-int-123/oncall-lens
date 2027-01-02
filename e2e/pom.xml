@@ -6,7 +6,7 @@
 
   <groupId>io.oncalllens</groupId>
   <artifactId>oncall-lens-e2e</artifactId>
-  <version>0.5.0</version>
+  <version>0.6.0</version>
   <name>oncall-lens-e2e</name>
   <description>End-to-end Testcontainers suite for oncall-lens. Not packaged into the main jar.</description>
 

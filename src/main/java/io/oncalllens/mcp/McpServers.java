@@ -40,6 +40,13 @@ public final class McpServers {
 
     public static RunningHttp startHttp(AppConfig config, McpToolFactory factory, SecurityRuntime security,
                                         io.oncalllens.webhook.WebhookRuntime webhooks) throws Exception {
+        return startHttp(config, factory, security, webhooks, null, null);
+    }
+
+    public static RunningHttp startHttp(AppConfig config, McpToolFactory factory, SecurityRuntime security,
+                                        io.oncalllens.webhook.WebhookRuntime webhooks,
+                                        io.oncalllens.console.ConsoleService console,
+                                        io.oncalllens.bot.IncidentBot bot) throws Exception {
         HttpServletStreamableServerTransportProvider transport = HttpServletStreamableServerTransportProvider.builder()
                 .jsonMapper(McpJsonDefaults.getMapper())
                 .mcpEndpoint("/mcp")
@@ -66,7 +73,18 @@ public final class McpServers {
             context.addFilter(filter, "/mcp/*", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
             context.addFilter(filter, "/approvals", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
             context.addFilter(filter, "/approvals/*", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addFilter(filter, "/console", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addFilter(filter, "/console/*", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addFilter(filter, "/bot", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
+            context.addFilter(filter, "/bot/*", EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
             context.addServlet(new ServletHolder(new ApprovalServlet(security)), "/approvals/*");
+        }
+        if (console != null && config.console.enabled) {
+            context.addServlet(new ServletHolder(new io.oncalllens.console.ConsoleServlet(console)), "/console");
+            context.addServlet(new ServletHolder(new io.oncalllens.console.ConsoleServlet(console)), "/console/*");
+        }
+        if (bot != null && config.bot.enabled) {
+            context.addServlet(new ServletHolder(new io.oncalllens.bot.BotServlet(bot)), "/bot/*");
         }
         if (webhooks != null && config.webhooks.enabled) {
             context.addServlet(new ServletHolder(new io.oncalllens.webhook.WebhookServlet(webhooks)), "/webhooks/*");

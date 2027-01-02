@@ -76,7 +76,7 @@ public final class McpProxyConnector implements OpsConnector, AutoCloseable {
 
     @Override
     public ConnectorDescriptor descriptor() {
-        return new ConnectorDescriptor(id(), displayName(), "0.5.0", "1.0.0", capabilities(),
+        return new ConnectorDescriptor(id(), displayName(), "0.6.0", "1.0.0", capabilities(),
                 io.oncalllens.connector.api.ConfigSchema.empty(), "mcp-proxy");
     }
 

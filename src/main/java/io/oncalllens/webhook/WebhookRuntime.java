@@ -28,6 +28,11 @@ public final class WebhookRuntime implements AutoCloseable {
     private final Semaphore concurrent;
     private final ConcurrentHashMap<String, Object> incidentLocks = new ConcurrentHashMap<>();
     private volatile boolean running = true;
+    private io.oncalllens.bot.IncidentBot bot;
+
+    public void setBot(io.oncalllens.bot.IncidentBot bot) {
+        this.bot = bot;
+    }
 
     public WebhookRuntime(AppConfig config, WebhookInbox inbox, InvestigationService investigations,
                           IncidentMemoryService memory, AuditLog audit) {
@@ -159,6 +164,9 @@ public final class WebhookRuntime implements AutoCloseable {
                 if (latest.resolved() && memory != null) {
                     memory.index(incidentId, latest.service(), "Resolved from webhook", List.of());
                 }
+                if (latest.resolved()) {
+                    notifyBot(latest, "resolved", "", true);
+                }
                 return;
             }
             if (inbox.running(incidentId)) {
@@ -170,6 +178,9 @@ public final class WebhookRuntime implements AutoCloseable {
             if (completed >= generations || !latest.triggered()) {
                 if (latest.resolved() && memory != null) {
                     memory.index(incidentId, latest.service(), "Resolved from webhook", List.of());
+                }
+                if (latest.resolved()) {
+                    notifyBot(latest, "resolved", "", true);
                 }
                 return;
             }
@@ -187,6 +198,7 @@ public final class WebhookRuntime implements AutoCloseable {
                     String.valueOf(result.getOrDefault("mode", "webhook")),
                     io.oncalllens.json.Jsons.stringify(result.get("report")),
                     io.oncalllens.json.Jsons.stringify(result.get("audit")));
+            notifyBot(latest, latest.status(), String.valueOf(result.get("report")), false);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             inbox.saveInvestigation(key, incidentId, latest.service(), "abandoned", "error", "{}", "[]");
@@ -204,6 +216,17 @@ public final class WebhookRuntime implements AutoCloseable {
         }
         if ("resolved".equalsIgnoreCase(inbox.latestStatus(incidentId)) && memory != null) {
             memory.index(incidentId, latest.service(), "Resolved from webhook", List.of());
+        }
+    }
+
+    private void notifyBot(WebhookEvent latest, String status, String report, boolean statusUpdate) {
+        if (bot == null || latest == null || (statusUpdate && !config.bot.postUpdates)) {
+            return;
+        }
+        try {
+            bot.onIncident(latest.incidentId(), latest.service(), latest.title(), status, report);
+        } catch (RuntimeException ignored) {
+            // Channel posting must not abandon a finished investigation.
         }
     }
 

@@ -46,6 +46,7 @@ E2E_SKIP_K8S=1 make e2e
 ./scripts/e2e.sh scenario4 # auto-investigation, topology, and incident memory
 ./scripts/e2e.sh scenario5 # infrastructure and financial-services failure scenarios
 ./scripts/e2e.sh scenario6 # multi-incident noise, data edges, memory, security, and finance
+./scripts/e2e.sh v060      # web console, Slack/Teams bot, and postmortems
 ./scripts/e2e.sh nightly   # 50k knowledge chunks and a 10-minute soak
 make e2e-k8s
 ```

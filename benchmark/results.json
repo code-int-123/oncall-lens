@@ -1,0 +1,313 @@
+{
+  "mode" : "deterministic",
+  "cases" : 34,
+  "named" : 34,
+  "holmesGpt" : "pending",
+  "rows" : [ {
+    "id" : "B-UNKNOWN",
+    "title" : "unexplained blip with no matching phrase",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-POOL",
+    "title" : "checkout-api latency after a deploy",
+    "expected" : "Connection pool exhaustion",
+    "needle" : "pool",
+    "oncallLens" : "Connection pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-CERT",
+    "title" : "payments-api errors",
+    "expected" : "Certificate expiry",
+    "needle" : "certificate",
+    "oncallLens" : "Certificate expiry",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-KAFKA",
+    "title" : "orders-api lag",
+    "expected" : "Kafka consumer lag or rebalance storm",
+    "needle" : "consumer lag",
+    "oncallLens" : "Kafka consumer lag or rebalance storm",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-BROKER",
+    "title" : "orders-api produce failures",
+    "expected" : "Kafka broker down with under-replicated partitions",
+    "needle" : "broker",
+    "oncallLens" : "Kafka broker down with under-replicated partitions",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-LOCK",
+    "title" : "ledger-api timeouts",
+    "expected" : "Postgres lock contention or deadlock",
+    "needle" : "deadlock",
+    "oncallLens" : "Postgres lock contention or deadlock",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-REPL",
+    "title" : "ledger-api stale reads",
+    "expected" : "Postgres replication lag",
+    "needle" : "replication lag",
+    "oncallLens" : "Postgres replication lag",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-REDIS",
+    "title" : "checkout-api cache misses",
+    "expected" : "Redis eviction or Redis OOM",
+    "needle" : "eviction",
+    "oncallLens" : "Redis eviction or Redis OOM",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-DISK",
+    "title" : "catalog-api write errors",
+    "expected" : "Disk full on a node",
+    "needle" : "disk full",
+    "oncallLens" : "Disk full on a node",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-INODE",
+    "title" : "catalog-api cannot create files",
+    "expected" : "Inode exhaustion",
+    "needle" : "inode",
+    "oncallLens" : "Inode exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-DNS",
+    "title" : "checkout-api dependency errors",
+    "expected" : "DNS resolution failure",
+    "needle" : "dns",
+    "oncallLens" : "DNS resolution failure",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-LB",
+    "title" : "edge-api intermittent 502",
+    "expected" : "Load balancer health-check flapping",
+    "needle" : "health-check",
+    "oncallLens" : "Load balancer health-check flapping",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-CRON",
+    "title" : "batch-api CPU spike",
+    "expected" : "Noisy cron or batch job",
+    "needle" : "cron",
+    "oncallLens" : "Noisy cron or batch job",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-THREAD",
+    "title" : "checkout-api rejected requests",
+    "expected" : "Thread-pool exhaustion",
+    "needle" : "thread-pool",
+    "oncallLens" : "Thread-pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-GC",
+    "title" : "checkout-api latency spike",
+    "expected" : "JVM GC pauses",
+    "needle" : "gc pause",
+    "oncallLens" : "JVM GC pauses",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-ROT",
+    "title" : "payments-api auth failures",
+    "expected" : "Certificate or secret rotation gone wrong",
+    "needle" : "rotation",
+    "oncallLens" : "Certificate or secret rotation gone wrong",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-QUOTA",
+    "title" : "edge-api create failures",
+    "expected" : "Cloud quota or limit hit",
+    "needle" : "quota",
+    "oncallLens" : "Cloud quota or limit hit",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-HPA",
+    "title" : "checkout-api saturation",
+    "expected" : "Autoscaling not keeping up",
+    "needle" : "autoscal",
+    "oncallLens" : "Autoscaling not keeping up",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-CDN",
+    "title" : "edge-api stale assets",
+    "expected" : "CDN or edge misconfiguration",
+    "needle" : "cdn",
+    "oncallLens" : "CDN or edge misconfiguration",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-OPEN",
+    "title" : "trading-api latency",
+    "expected" : "Market-open traffic spike",
+    "needle" : "market-open",
+    "oncallLens" : "Market-open traffic spike",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-EOD",
+    "title" : "settlement-api late",
+    "expected" : "Delayed end-of-day batch missing its cut-off",
+    "needle" : "end-of-day",
+    "oncallLens" : "Delayed end-of-day batch missing its cut-off",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-REF",
+    "title" : "pricing-api bad prices",
+    "expected" : "Reference-data feed late or corrupted",
+    "needle" : "reference-data",
+    "oncallLens" : "Reference-data feed late or corrupted",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-FIX",
+    "title" : "trading-api session errors",
+    "expected" : "FIX session disconnect and reconnect loop",
+    "needle" : "fix session",
+    "oncallLens" : "FIX session disconnect and reconnect loop",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-SET",
+    "title" : "settlement-api job failed",
+    "expected" : "Settlement job failed on a bad record",
+    "needle" : "settlement",
+    "oncallLens" : "Settlement job failed on a bad record",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-MDGAP",
+    "title" : "trading-api quotes missing",
+    "expected" : "Market-data feed gap",
+    "needle" : "market-data",
+    "oncallLens" : "Market-data feed gap",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-SETFILE",
+    "title" : "settlement-api file missing",
+    "expected" : "Settlement file late",
+    "needle" : "settlement file",
+    "oncallLens" : "Settlement file late",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-EODRUN",
+    "title" : "settlement-api still running",
+    "expected" : "End-of-day batch overrun",
+    "needle" : "overrun",
+    "oncallLens" : "End-of-day batch overrun",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-CERTGW",
+    "title" : "payments-api gateway errors",
+    "expected" : "Certificate expiry on a payment gateway",
+    "needle" : "certificate",
+    "oncallLens" : "Certificate expiry on a payment gateway",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-REFLOAD",
+    "title" : "pricing-api downstream errors",
+    "expected" : "Reference-data bad load",
+    "needle" : "bad load",
+    "oncallLens" : "Reference-data bad load",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-OOM",
+    "title" : "checkout-api restarts",
+    "expected" : "Memory leak or OOM kill",
+    "needle" : "memory",
+    "oncallLens" : "Memory leak or OOM kill",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-5XX",
+    "title" : "checkout-api errors",
+    "expected" : "Dependency outage",
+    "needle" : "dependency",
+    "oncallLens" : "Dependency outage",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-WAF",
+    "title" : "edge-api CPU spike",
+    "expected" : "Bad WAF or regex rule",
+    "needle" : "regex",
+    "oncallLens" : "Bad WAF or regex rule",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-CHAT",
+    "title" : "checkout-api pages",
+    "expected" : "Connection pool exhaustion",
+    "needle" : "pool",
+    "oncallLens" : "Connection pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "B-TITLE",
+    "title" : "checkout-api Redis pool exhausted after deploy",
+    "expected" : "Connection pool exhaustion",
+    "needle" : "pool",
+    "oncallLens" : "Connection pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  } ]
+}

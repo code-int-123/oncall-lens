@@ -225,6 +225,10 @@ public final class RootCauseAnalyzer {
             return new NamedSignal("Delayed end-of-day batch missing its cut-off",
                     "Signals mention an end-of-day batch that missed its cut-off.");
         }
+        if (containsAny(blob, "bad load", "reference-data bad load", "refdata bad load")) {
+            return new NamedSignal("Reference-data bad load",
+                    "Signals mention a bad reference-data load propagating downstream.");
+        }
         if (containsAny(blob, "reference data", "reference-data", "refdata")) {
             return new NamedSignal("Reference-data feed late or corrupted",
                     "Signals mention a late or corrupted reference-data feed.");
@@ -233,18 +237,17 @@ public final class RootCauseAnalyzer {
             return new NamedSignal("FIX session disconnect and reconnect loop",
                     "Signals mention a FIX session reconnect loop.");
         }
-        if (containsAny(blob, "settlement job", "settlement failed", "bad settlement record", "settlement file late",
-                "settlement file")) {
+        if (containsAny(blob, "settlement file late", "settlement file")) {
+            return new NamedSignal("Settlement file late",
+                    "Signals mention a settlement file that arrived after the cut-off.");
+        }
+        if (containsAny(blob, "settlement job", "settlement failed", "bad settlement record")) {
             return new NamedSignal("Settlement job failed on a bad record",
                     "Signals mention a settlement job failing on a bad record.");
         }
         if (containsAny(blob, "market-data feed gap", "market data feed gap", "feed gap", "market-data gap")) {
             return new NamedSignal("Market-data feed gap",
                     "Signals mention a gap in the market-data feed.");
-        }
-        if (containsAny(blob, "bad load", "reference-data bad load", "refdata bad load")) {
-            return new NamedSignal("Reference-data bad load",
-                    "Signals mention a bad reference-data load propagating downstream.");
         }
         if (containsAny(blob, "payment gateway", "gateway certificate", "certificate expiry")) {
             return new NamedSignal("Certificate expiry on a payment gateway",
@@ -472,6 +475,10 @@ public final class RootCauseAnalyzer {
         c.alerts().forEach(a -> sb.append(a.title()).append(' '));
         c.errors().forEach(e -> sb.append(e.title()).append(' ').append(e.sample()).append(' '));
         c.changes().forEach(ch -> sb.append(ch.summary()).append(' '));
+        c.logs().forEach(line -> sb.append(line.message() == null ? "" : line.message()).append(' '));
+        c.chat().forEach(message -> sb.append(message.text() == null ? "" : message.text()).append(' '));
+        c.tickets().forEach(ticket -> sb.append(ticket.title() == null ? "" : ticket.title()).append(' ')
+                .append(ticket.snippet() == null ? "" : ticket.snippet()).append(' '));
         if (c.traces() != null) {
             c.traces().forEach(tr -> sb.append(tr.name()).append(' '));
         }

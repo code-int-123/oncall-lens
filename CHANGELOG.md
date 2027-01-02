@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Added a built-in HTTP console for listing incidents and investigations, reviewing evidence and steps, editing and approving reports, and saving approved reports into the knowledge base with team ACLs and audit logging.
+- Added an optional Slack and Microsoft Teams incident bot that posts investigation progress and status changes, answers follow-up questions with read-only tools, and keeps channel writes behind the writes flag and approval preview.
+- Added blameless postmortem generation with a timeline, unknown markers, PII redaction, custom templates, and console review.
+- Added a public deterministic RCA benchmark of invented incidents, a rerun script, and pending HolmesGPT columns until a live key and CLI or container are available.
+- Ranked settlement-file and reference-data bad-load phrases as their own causes, included log, chat, and ticket text in root-cause signals, hid console investigations from the wrong team, and posted read-only follow-up answers back into the incident thread.
+
 ## 0.5.0
 
 - Added the `scenario6` batch for overlapping incidents, alert noise, red-herring deploys, downstream causes, clock and DST edges, connector failures, investigation fallbacks, incident-memory ACLs, PII redaction, and invented financial-services faults.

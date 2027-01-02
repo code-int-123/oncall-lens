@@ -4,7 +4,7 @@ stdio mode stays local and unauthenticated. The controls below apply to the shar
 
 ## OIDC
 
-HTTP requests send `Authorization: Bearer <JWT>`. oncall-lens validates RS256 tokens against the issuer JWKS. Discovery uses `{issuer}/.well-known/openid-configuration` unless `jwksUri` is set. This works with generic OIDC providers such as Entra ID, Okta, Google, and Keycloak.
+The same bearer check covers `/mcp`, `/approvals`, `/console`, and `/bot`. HTTP requests send `Authorization: Bearer <JWT>`. oncall-lens validates RS256 tokens against the issuer JWKS. Discovery uses `{issuer}/.well-known/openid-configuration` unless `jwksUri` is set. This works with generic OIDC providers such as Entra ID, Okta, Google, and Keycloak.
 
 | Setting | YAML | Environment |
 | --- | --- | --- |

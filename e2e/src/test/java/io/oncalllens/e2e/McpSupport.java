@@ -27,6 +27,11 @@ final class McpSupport {
     }
 
     static McpSyncClient stdio(Path config, boolean ingest, Map<String, String> env, Duration initializationTimeout) {
+        return stdio(config, ingest, env, initializationTimeout, Duration.ofSeconds(60));
+    }
+
+    static McpSyncClient stdio(Path config, boolean ingest, Map<String, String> env, Duration initializationTimeout,
+                               Duration requestTimeout) {
         ServerParameters.Builder builder = ServerParameters.builder(javaCommand())
                 .args(args(config, ingest, null));
         if (env != null && !env.isEmpty()) {
@@ -35,7 +40,7 @@ final class McpSupport {
         StdioClientTransport transport = new StdioClientTransport(builder.build(), McpJsonDefaults.getMapper());
         transport.setStdErrorHandler(line -> System.err.println("[oncall-lens] " + line));
         McpSyncClient client = McpClient.sync(transport)
-                .requestTimeout(Duration.ofSeconds(60))
+                .requestTimeout(requestTimeout)
                 .initializationTimeout(initializationTimeout)
                 .build();
         client.initialize();
