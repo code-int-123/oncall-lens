@@ -5,10 +5,12 @@ import io.oncalllens.connector.api.model.Alert;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Collapses the same firing alert when more than one incident system reports it.
@@ -16,6 +18,7 @@ import java.util.Map;
  */
 public final class AlertDeduper {
     private static final Duration WINDOW = Duration.ofMinutes(15);
+    private static final Pattern SEPARATORS = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
 
     private AlertDeduper() {}
 
@@ -24,12 +27,16 @@ public final class AlertDeduper {
             return List.of();
         }
         List<Alert> kept = new ArrayList<>();
+        // Positions in kept by fingerprint, so a storm of distinct alerts is not compared pair by pair.
+        Map<String, List<Integer>> positions = new HashMap<>();
         for (Alert alert : alerts) {
             if (alert == null) {
                 continue;
             }
-            int match = indexOfDuplicate(kept, alert);
+            List<Integer> sameTitle = positions.computeIfAbsent(fingerprint(alert), key -> new ArrayList<>());
+            int match = indexOfDuplicate(kept, sameTitle, alert);
             if (match < 0) {
+                sameTitle.add(kept.size());
                 kept.add(alert);
             } else {
                 kept.set(match, merge(kept.get(match), alert));
@@ -38,11 +45,10 @@ public final class AlertDeduper {
         return kept;
     }
 
-    private static int indexOfDuplicate(List<Alert> kept, Alert candidate) {
-        String key = fingerprint(candidate);
-        for (int i = 0; i < kept.size(); i++) {
+    private static int indexOfDuplicate(List<Alert> kept, List<Integer> sameTitle, Alert candidate) {
+        for (int i : sameTitle) {
             Alert existing = kept.get(i);
-            if (fingerprint(existing).equals(key) && closeInTime(existing.startedAt(), candidate.startedAt())
+            if (closeInTime(existing.startedAt(), candidate.startedAt())
                     && (pagingPair(existing.provider(), candidate.provider())
                     || sameProvider(existing.provider(), candidate.provider()))) {
                 return i;
@@ -131,6 +137,6 @@ public final class AlertDeduper {
         if (value == null) {
             return "";
         }
-        return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+", " ").trim();
+        return SEPARATORS.matcher(value.toLowerCase(Locale.ROOT)).replaceAll(" ").trim();
     }
 }

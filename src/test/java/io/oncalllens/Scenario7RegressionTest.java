@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class Scenario7RegressionTest {
@@ -70,6 +72,16 @@ class Scenario7RegressionTest {
     void sameNonLatinTitleIsStillDeduplicated() {
         assertEquals(1, AlertDeduper.dedupe(List.of(
                 alert("1", "pagerduty", "数据库连接池耗尽!"), alert("2", "opsgenie", "数据库连接池耗尽"))).size());
+    }
+
+    @Test
+    void tenThousandDistinctAlertsDedupeQuickly() {
+        List<Alert> storm = new ArrayList<>();
+        for (int i = 0; i < 10_000; i++) {
+            storm.add(alert("BULK-" + i, "pagerduty", "bulk alert " + i));
+        }
+        storm.add(alert("again", "opsgenie", "Bulk alert 9999"));
+        assertEquals(10_000, assertTimeout(Duration.ofSeconds(5), () -> AlertDeduper.dedupe(storm)).size());
     }
 
     private static Alert alert(String id, String provider, String title) {

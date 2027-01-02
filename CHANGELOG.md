@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Made alert deduplication linear, so a storm of 10,000 alerts no longer times out the incident report.
 - Recognised the error messages that common runtimes, databases, Kafka, Kubernetes, and clouds print, ranked causes ahead of the symptoms they produce, stopped treating normal log lines as faults, and cited the log line that named the cause.
 - Added realistic development and holdout sets to the RCA benchmark, scored strictly on the top title.
 - Applied Opsgenie close, Alertmanager and Grafana refire, and Datadog recovery webhooks instead of dropping or misreading them, and accepted any matching signature during webhook secret rotation.
