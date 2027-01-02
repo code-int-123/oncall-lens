@@ -80,4 +80,4 @@
 | Vendor error messages not recognised | `no such host`, long GC pauses, Kafka rebalances, lock timeouts, and quota errors were `unknown` or named as another cause | Match the messages that vendors print, one line at a time, with causes before symptoms | `cda9405` |
 | Normal log lines reported as faults | `1502ms` matched `502`, `room` matched `oom`, and a renewed certificate matched certificate expiry | Match whole words and ignore lines that only report success | `cda9405` |
 | Evidence cited an unrelated line | The top hypothesis cited the first log line even when another line named the cause | Cite the matching line first | `cda9405` |
-| Alert storm timed out the report | Dedup compared every pair of alerts and recomputed both fingerprints each time, so a 10,000-alert report could pass the 60 second client limit | Look up duplicates by fingerprint and compute each one once | pending |
+| Alert storm timed out the report | Dedup compared every pair of alerts and recomputed both fingerprints each time, so a 10,000-alert report could pass the 60 second client limit | Look up duplicates by fingerprint and compute each one once | `7330c4c` |
