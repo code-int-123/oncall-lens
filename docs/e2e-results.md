@@ -1,7 +1,7 @@
 # oncall-lens e2e results
 
 - Date: 2027-01-02 01:09 UTC
-- Commit: `cc890e1877ea7f3cc2b9a384ef6a22fab66afbd0`
+- Commit: `705023686f44c86d5c2544ec9211205404436fdb`
 - Branch: `main`
 - Environment: Linux 6.12.120+, openjdk version "21.0.13.1" 2026-11-17
 - Runtime: 670s
@@ -630,6 +630,10 @@ Named the seeded cause in 29 of 31 scored cases. 2 case(s) correctly stayed unkn
 | Finance phrases were not named | Market-data feed gap, settlement file late, batch overrun, bad reference-data load, and payment-gateway certificate expiry ranked as generic signals | Add named signals for those phrases | `2d59576` |
 | Expired PagerDuty OAuth token stopped the read | A 401 during alert listing failed the investigation even though a refresh token was configured | Force an OAuth refresh and retry the PagerDuty read once | `2d59576` |
 | Huge log line entered the correlation unchanged | A 20k character log message was kept in full | Clip correlated log messages at 8,000 characters | `2d59576` |
+| Console investigation visible across teams | Opening an investigation returned evidence before the team ACL was checked | Resolve the investigation service and reject callers outside that team | `7050236` |
+| Settlement file and bad load ranked as nearby phrases | A late settlement file was named as a failed settlement job, and a bad reference-data load was named as a late feed | Give those phrases their own named causes and check the more specific phrase first | `7050236` |
+| Root-cause ranking ignored logs, chat, and tickets | A cause that appeared only in a log or chat line stayed unnamed | Include log, chat, and ticket text in the signal blob | `7050236` |
+| Huge alert listing timed out under the full suite | Paging 10,000 alerts took about 110 seconds and the MCP client stopped at 60 seconds | Allow 180 seconds for that listing call | `7050236` |
 
 
 ## Coverage
