@@ -21,6 +21,21 @@ public final class ConfigLoader {
 
     public static AppConfig load(Path configPath, boolean demoFlag, SecretRedactor redactor) {
         AppConfig config = new AppConfig();
+        Path path = resolvePath(configPath);
+        if (path != null && Files.exists(path)) {
+            applyYaml(config, path);
+        }
+        applyEnv(config);
+        if (demoFlag || truthy(env("ONCALL_LENS_DEMO"))) {
+            config.demo = true;
+        }
+        validate(config);
+        rememberSecrets(config, redactor);
+        return config;
+    }
+
+    /** The file that load reads, or null when only environment variables apply. It may not exist. */
+    public static Path resolvePath(Path configPath) {
         Path path = configPath;
         if (path == null) {
             String envPath = env("ONCALL_LENS_CONFIG");
@@ -32,16 +47,7 @@ public final class ConfigLoader {
                 path = Path.of("config/oncall-lens.yaml");
             }
         }
-        if (path != null && Files.exists(path)) {
-            applyYaml(config, path);
-        }
-        applyEnv(config);
-        if (demoFlag || truthy(env("ONCALL_LENS_DEMO"))) {
-            config.demo = true;
-        }
-        validate(config);
-        rememberSecrets(config, redactor);
-        return config;
+        return path;
     }
 
     @SuppressWarnings("unchecked")

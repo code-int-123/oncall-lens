@@ -91,4 +91,11 @@ public final class ConfluenceConnector implements OpsConnector {
         }
         return html.replaceAll("(?s)<[^>]*>", " ").replaceAll("\\s+", " ").trim();
     }
+
+    @Override
+    public void probe() {
+        String cql = "type=page" + (AppConfig.notBlank(config.spaceKey) ? " and space=" + config.spaceKey : "");
+        http.get(ConnectorSupport.trimSlash(config.baseUrl) + "/wiki/rest/api/content/search?limit=1&cql="
+                + JsonHttp.enc(cql), headers());
+    }
 }

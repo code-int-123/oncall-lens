@@ -132,4 +132,13 @@ public final class SlackConnector implements OpsConnector {
         }
         return name;
     }
+
+    @Override
+    public void probe() {
+        JsonNode root = http.get(ConnectorSupport.trimSlash(config.apiBase) + "/api/auth.test",
+                ConnectorSupport.bearer(config.botToken));
+        if (!root.path("ok").asBoolean(false)) {
+            throw new ConnectorException("Slack auth.test failed: " + root.path("error").asString("unknown"));
+        }
+    }
 }

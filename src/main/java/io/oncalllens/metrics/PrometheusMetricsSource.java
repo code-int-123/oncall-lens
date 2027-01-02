@@ -158,4 +158,9 @@ public final class PrometheusMetricsSource implements MetricsSource {
     private String base() {
         return ConnectorSupport.trimSlash(config.url);
     }
+
+    @Override
+    public void probe() {
+        http.get(base() + "/api/v1/query?query=1", headers());
+    }
 }

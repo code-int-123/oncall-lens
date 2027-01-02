@@ -158,4 +158,10 @@ public final class JiraConnector implements OpsConnector {
         }
         return description.toString();
     }
+
+    @Override
+    public void probe() {
+        // Search answers anonymous callers with an empty list, so ask who the caller is instead.
+        http.get(ConnectorSupport.trimSlash(config.baseUrl) + "/rest/api/2/myself", headers());
+    }
 }

@@ -128,4 +128,9 @@ public final class OpsgenieConnector implements OpsConnector {
                 Map.of("tinyId", Jsons.text(node, "tinyId"))
         );
     }
+
+    @Override
+    public void probe() {
+        http.get(ConnectorSupport.trimSlash(config.apiBase) + "/v2/alerts?limit=1", headers());
+    }
 }

@@ -14,6 +14,11 @@ public interface TraceSource {
 
     boolean enabled();
 
+    /** Makes one small read-only request and throws if the address or credentials do not work. */
+    default void probe() {
+        throw new UnsupportedOperationException("no connection test");
+    }
+
     List<TraceSummary> search(String service, String query, Instant since, Instant until, int limit);
 
     Optional<TraceDetail> get(String traceId);

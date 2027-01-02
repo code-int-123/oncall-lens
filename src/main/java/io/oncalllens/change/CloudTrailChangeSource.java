@@ -81,4 +81,9 @@ public final class CloudTrailChangeSource implements ChangeSource {
         }
         return "";
     }
+
+    @Override
+    public void probe() {
+        changes("", Instant.now().minusSeconds(300), Instant.now());
+    }
 }

@@ -2,6 +2,7 @@ package io.oncalllens;
 
 import io.oncalllens.change.ChangeRegistry;
 import io.oncalllens.config.AppConfig;
+import io.oncalllens.config.ConfigCheck;
 import io.oncalllens.config.ConfigLoader;
 import io.oncalllens.connector.ConnectorRegistry;
 import io.oncalllens.http.JdkHttpTransport;
@@ -36,6 +37,11 @@ public final class OncallLensApplication {
             return;
         }
         SecretRedactor redactor = new SecretRedactor();
+        if (cli.checkConfig) {
+            int code = ConfigCheck.run(cli.config, cli.demo, redactor, System.out);
+            System.out.flush();
+            System.exit(code);
+        }
         AppConfig config = ConfigLoader.load(cli.config, cli.demo, redactor);
         if (cli.benchmark) {
             java.nio.file.Path cases = cli.benchmarkCases == null
@@ -154,6 +160,7 @@ public final class OncallLensApplication {
                   --config PATH          YAML config file
                   --ingest               Ingest the knowledge base, then serve
                   --ingest-only          Ingest the knowledge base and exit
+                  --check-config         Test the configured connectors with read-only requests and exit
                   --benchmark            Run the deterministic RCA benchmark and print JSON
                   --benchmark-cases PATH Benchmark cases file (default benchmark/cases.json)
                   --help                 Show this help
@@ -166,6 +173,7 @@ public final class OncallLensApplication {
         boolean ingest;
         boolean exitAfterIngest;
         boolean benchmark;
+        boolean checkConfig;
         String transport;
         Path config;
         Path benchmarkCases;
@@ -183,6 +191,7 @@ public final class OncallLensApplication {
                     }
                     case "--transport" -> cli.transport = args[++i];
                     case "--config" -> cli.config = Path.of(args[++i]);
+                    case "--check-config" -> cli.checkConfig = true;
                     case "--benchmark" -> cli.benchmark = true;
                     case "--benchmark-cases" -> cli.benchmarkCases = Path.of(args[++i]);
                     default -> throw new IllegalArgumentException("Unknown argument: " + args[i]);

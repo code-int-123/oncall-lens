@@ -92,13 +92,13 @@ public final class YamlHttpConnector implements OpsConnector {
         if (!enabled()) {
             return Health.down("disabled");
         }
+        if (!has("health")) {
+            return Health.ok("configured");
+        }
         try {
             fetch("health", Map.of());
             return Health.ok("reachable");
         } catch (RuntimeException e) {
-            if (!has("health")) {
-                return Health.ok("configured");
-            }
             return Health.down(e.getMessage());
         }
     }

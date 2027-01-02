@@ -70,4 +70,9 @@ public final class ArgoCdChangeSource implements ChangeSource {
     private static String serviceOr(String service, String fallback) {
         return service == null || service.isBlank() ? fallback : service;
     }
+
+    @Override
+    public void probe() {
+        http.get(base() + "/api/v1/applications?fields=items.metadata.name", headers());
+    }
 }

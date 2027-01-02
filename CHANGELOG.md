@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `--check-config`, which tests every configured source with read-only requests, reports incomplete settings and a missing config file, and exits with 1 on failure.
+- Updated `server.json` to 0.6.0 and removed the package `version` field, which the MCP Registry rejects for container images.
 - Made alert deduplication linear, so a storm of 10,000 alerts no longer times out the incident report.
 - Recognised the error messages that common runtimes, databases, Kafka, Kubernetes, and clouds print, ranked causes ahead of the symptoms they produce, stopped treating normal log lines as faults, and cited the log line that named the cause.
 - Added realistic development and holdout sets to the RCA benchmark, scored strictly on the top title.

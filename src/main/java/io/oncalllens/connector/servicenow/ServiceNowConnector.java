@@ -344,4 +344,9 @@ public final class ServiceNowConnector implements OpsConnector {
     private static String firstNonBlank(String a, String b) {
         return a != null && !a.isBlank() ? a : b;
     }
+
+    @Override
+    public void probe() {
+        http.get(apiBase() + "/api/now/table/incident?sysparm_limit=1&sysparm_fields=sys_id", headers());
+    }
 }

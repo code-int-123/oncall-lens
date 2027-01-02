@@ -170,4 +170,10 @@ public final class ElasticsearchMetricsSource implements MetricsSource {
         }
         return "";
     }
+
+    @Override
+    public void probe() {
+        http.get(base() + "/" + JsonHttp.enc(index()) + "/_mapping", headers());
+        http.get(base() + "/" + JsonHttp.enc(logIndex()) + "/_mapping", headers());
+    }
 }

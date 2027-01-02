@@ -245,4 +245,13 @@ public final class KubernetesChangeSource implements ChangeSource {
         }
         return "";
     }
+
+    @Override
+    public void probe() {
+        String ns = JsonHttp.enc(namespace);
+        for (String path : List.of("/api/v1/namespaces/" + ns + "/events", "/apis/apps/v1/namespaces/" + ns + "/deployments",
+                "/apis/apps/v1/namespaces/" + ns + "/replicasets", "/api/v1/namespaces/" + ns + "/pods")) {
+            http.get(server + path + "?limit=1", headers());
+        }
+    }
 }

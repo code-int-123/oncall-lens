@@ -12,5 +12,10 @@ public interface ChangeSource {
 
     boolean enabled();
 
+    /** Makes one small read-only request and throws if the address or credentials do not work. */
+    default void probe() {
+        throw new UnsupportedOperationException("no connection test");
+    }
+
     List<ChangeRecord> changes(String service, Instant since, Instant until);
 }

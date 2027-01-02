@@ -185,4 +185,9 @@ public final class DatadogConnector implements OpsConnector {
         }
         return changes;
     }
+
+    @Override
+    public void probe() {
+        http.get(config.apiBase() + "/api/v1/monitor?page=0&page_size=1", headers());
+    }
 }

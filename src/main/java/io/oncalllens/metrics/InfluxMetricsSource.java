@@ -271,4 +271,11 @@ public final class InfluxMetricsSource implements MetricsSource {
             return 0;
         }
     }
+
+    @Override
+    public void probe() {
+        Instant now = Instant.now();
+        queryRange(v3() ? "SELECT 1" : "from(bucket: \"" + config.bucket.replace("\"", "") + "\") |> range(start: -1m) |> limit(n: 1)",
+                now.minusSeconds(60), now, "60s");
+    }
 }

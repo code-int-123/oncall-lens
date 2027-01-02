@@ -1,5 +1,6 @@
 package io.oncalllens.connector.grafana;
 
+import io.oncalllens.http.ConnectorException;
 import io.oncalllens.config.AppConfig;
 import io.oncalllens.connector.api.Capability;
 import io.oncalllens.connector.ConnectorSupport;
@@ -153,5 +154,23 @@ public final class GrafanaConnector implements OpsConnector {
             }
         }
         return "";
+    }
+
+    @Override
+    public void probe() {
+        http.get(base() + "/api/alertmanager/grafana/api/v2/alerts", headers());
+        probeDatasource("prometheusDatasourceUid", config.prometheusDatasourceUid, "/api/v1/query?query=1");
+        probeDatasource("lokiDatasourceUid", config.lokiDatasourceUid, "/loki/api/v1/labels");
+    }
+
+    private void probeDatasource(String setting, String uid, String path) {
+        if (!AppConfig.notBlank(uid)) {
+            return;
+        }
+        try {
+            http.get(base() + "/api/datasources/proxy/uid/" + JsonHttp.enc(uid) + path, headers());
+        } catch (ConnectorException e) {
+            throw new ConnectorException(setting + ": " + e.getMessage(), e.status());
+        }
     }
 }

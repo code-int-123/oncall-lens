@@ -102,7 +102,15 @@ java -jar target/oncall-lens.jar --transport http --config oncall-lens.yaml
 # MCP endpoint: http://127.0.0.1:8080/mcp
 ```
 
-Useful flags: `--demo`, `--transport stdio|http`, `--config PATH`, `--ingest`, `--ingest-only`.
+Useful flags: `--demo`, `--transport stdio|http`, `--config PATH`, `--check-config`, `--ingest`, `--ingest-only`.
+
+Test the configuration before connecting a client:
+
+```bash
+java -jar target/oncall-lens.jar --check-config --config oncall-lens.yaml
+```
+
+It sends small read-only requests to every configured alert, ticket, chat, change, trace, and metrics source, reports incomplete settings, and exits with 1 if anything fails. See [docs/check-config.md](docs/check-config.md).
 
 Environment overrides include `ONCALL_LENS_DEMO`, `ONCALL_LENS_TRANSPORT`, `ONCALL_LENS_WRITES_ENABLED`, `ONCALL_LENS_CONFIG`, `ONCALL_LENS_DATA_DIR`, and `ONCALL_LENS_KB_STORAGE`.
 

@@ -78,4 +78,9 @@ public final class ZendeskConnector implements OpsConnector {
         String url = config.apiBase() + "/api/v2/tickets/" + JsonHttp.enc(ticketId) + ".json";
         http.put(url, headers(), Map.of("ticket", Map.of("comment", Map.of("body", comment, "public", false))));
     }
+
+    @Override
+    public void probe() {
+        http.get(config.apiBase() + "/api/v2/search.json?per_page=1&query=" + JsonHttp.enc("type:ticket"), headers());
+    }
 }

@@ -3,7 +3,7 @@
   "name": "io.github.code-int-123/oncall-lens",
   "title": "oncall-lens",
   "description": "Self-hosted MCP server for production support and incident response.",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "websiteUrl": "https://github.com/code-int-123/oncall-lens",
   "repository": {
     "url": "https://github.com/code-int-123/oncall-lens",
@@ -12,8 +12,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/code-int-123/oncall-lens:0.3.0",
-      "version": "0.3.0",
+      "identifier": "ghcr.io/code-int-123/oncall-lens:0.6.0",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"

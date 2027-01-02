@@ -65,4 +65,10 @@ public final class SentryConnector implements OpsConnector {
         }
         return issues;
     }
+
+    @Override
+    public void probe() {
+        http.get(ConnectorSupport.trimSlash(config.apiBase) + "/api/0/organizations/" + JsonHttp.enc(config.organization)
+                + "/issues/?limit=1", ConnectorSupport.bearer(config.authToken));
+    }
 }

@@ -143,4 +143,9 @@ public final class TempoTraceSource implements TraceSource {
     private String base() {
         return ConnectorSupport.trimSlash(config.url);
     }
+
+    @Override
+    public void probe() {
+        http.get(base() + "/api/search?limit=1&q=" + JsonHttp.enc("{}"), headers());
+    }
 }

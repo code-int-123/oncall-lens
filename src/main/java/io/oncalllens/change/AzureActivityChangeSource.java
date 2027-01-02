@@ -55,4 +55,9 @@ public final class AzureActivityChangeSource implements ChangeSource {
         }
         return out;
     }
+
+    @Override
+    public void probe() {
+        changes("", Instant.now().minusSeconds(300), Instant.now());
+    }
 }

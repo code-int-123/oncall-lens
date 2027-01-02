@@ -165,4 +165,13 @@ public final class GitHubChangeSource implements ChangeSource {
     private static String serviceOr(String service, String fallback) {
         return service == null || service.isBlank() ? fallback : service;
     }
+
+    @Override
+    public void probe() {
+        for (String repo : repos()) {
+            for (String path : List.of("/deployments", "/releases", "/pulls", "/actions/runs")) {
+                http.get(base() + "/repos/" + encRepo(repo) + path + "?per_page=1", headers());
+            }
+        }
+    }
 }

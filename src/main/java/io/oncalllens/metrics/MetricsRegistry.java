@@ -26,6 +26,12 @@ public final class MetricsRegistry {
         }
     }
 
+    public static boolean supports(String type) {
+        AppConfig.MetricsSourceConfig source = new AppConfig.MetricsSourceConfig();
+        source.type = type;
+        return create(source, null) != null;
+    }
+
     static MetricsSource create(AppConfig.MetricsSourceConfig source, JsonHttp http) {
         if (source == null || !AppConfig.notBlank(source.type)) {
             return null;

@@ -194,4 +194,9 @@ public final class PagerDutyConnector implements OpsConnector {
                 Map.of("incident_number", Jsons.text(node, "incident_number"))
         );
     }
+
+    @Override
+    public void probe() {
+        get(ConnectorSupport.trimSlash(config.apiBase) + "/incidents?limit=1");
+    }
 }

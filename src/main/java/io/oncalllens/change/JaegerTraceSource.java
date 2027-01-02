@@ -106,4 +106,9 @@ public final class JaegerTraceSource implements TraceSource {
     private String base() {
         return ConnectorSupport.trimSlash(config.url);
     }
+
+    @Override
+    public void probe() {
+        http.get(base() + "/api/services", headers());
+    }
 }
