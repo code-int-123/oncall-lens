@@ -383,7 +383,7 @@ docker pull ghcr.io/code-int-123/oncall-lens:0.6.0
 - `OpsConnector` interface so new providers can be added without changing the tools
 - Pluggable SQLite or Postgres vector store and pluggable embeddings
 
-## Limitations (v0.3)
+## Limitations (v0.6)
 
 - Grafana metrics and Loki logs need datasource UIDs; alert listing works with the Grafana token alone.
 - Correlation is best-effort: a failing connector is reported in `connectorErrors` and the rest of the summary is still returned.

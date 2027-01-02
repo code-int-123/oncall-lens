@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
+- Added a built-in HTTP console for listing incidents and investigations, reviewing evidence and steps, editing and approving reports, and saving approved reports into the knowledge base with team ACLs and audit logging.
+- Added an optional Slack and Microsoft Teams incident bot that posts investigation progress and status changes, answers follow-up questions with read-only tools, and keeps channel writes behind the writes flag and approval preview.
+- Added blameless postmortem generation with a timeline, unknown markers, PII redaction, custom templates, and console review.
+- Added a public deterministic RCA benchmark of invented incidents, a rerun script, and pending HolmesGPT columns until a live key and CLI or container are available.
+- Ranked settlement-file and reference-data bad-load phrases as their own causes, included log, chat, and ticket text in root-cause signals, hid console investigations from the wrong team, and posted read-only follow-up answers back into the incident thread.
 - Added `--check-config`, which tests every configured source with read-only requests, reports incomplete settings and a missing config file, and exits with 1 on failure.
 - Updated `server.json` to 0.6.0 and removed the package `version` field, which the MCP Registry rejects for container images.
 - Added the image label that the MCP Registry uses to verify ownership, and updated the Compose image tag to 0.6.0.
@@ -12,14 +17,6 @@
 - Redacted secrets in JSON pairs and Basic authorization headers, and kept redacted JSON parseable.
 - Kept distinct alerts with non-Latin titles, every backend of a shared ingress, and every webhook-resolved incident.
 - Stopped flagging flat-zero metrics, reporting rejected Slack messages as posted, and crashing on spaced or unclosed template sections, and sorted postmortem timelines by instant.
-
-## 0.6.0
-
-- Added a built-in HTTP console for listing incidents and investigations, reviewing evidence and steps, editing and approving reports, and saving approved reports into the knowledge base with team ACLs and audit logging.
-- Added an optional Slack and Microsoft Teams incident bot that posts investigation progress and status changes, answers follow-up questions with read-only tools, and keeps channel writes behind the writes flag and approval preview.
-- Added blameless postmortem generation with a timeline, unknown markers, PII redaction, custom templates, and console review.
-- Added a public deterministic RCA benchmark of invented incidents, a rerun script, and pending HolmesGPT columns until a live key and CLI or container are available.
-- Ranked settlement-file and reference-data bad-load phrases as their own causes, included log, chat, and ticket text in root-cause signals, hid console investigations from the wrong team, and posted read-only follow-up answers back into the incident thread.
 
 ## 0.5.0
 
