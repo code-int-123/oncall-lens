@@ -64,16 +64,16 @@
 | Settlement file and bad load ranked as nearby phrases | A late settlement file was named as a failed settlement job, and a bad reference-data load was named as a late feed | Give those phrases their own named causes and check the more specific phrase first | `7050236` |
 | Root-cause ranking ignored logs, chat, and tickets | A cause that appeared only in a log or chat line stayed unnamed | Include log, chat, and ticket text in the signal blob | `7050236` |
 | Huge alert listing timed out under the full suite | Paging 10,000 alerts took about 110 seconds and the MCP client stopped at 60 seconds | Allow 180 seconds for that listing call | `7050236` |
-| Opsgenie close webhook ignored | Every action reused the alert id as the delivery id, so `Close` was dropped as a duplicate, and `Close` was not read as resolved | Include the action and `updatedAt` in the delivery id, time later actions by `updatedAt`, and treat close as resolved | pending |
-| Alertmanager and Grafana refire ignored | A second firing after a resolve reused the delivery id, and the resolve was timed at `startsAt` | Include `startsAt` in the delivery id and time a resolve at `endsAt` | pending |
-| Datadog recovery not linked | The event id was used as the incident id, and `Recovered` was not read as resolved | Prefer `alert_id`, then `aggreg_key`, and treat recovered as resolved | pending |
-| Webhook secret rotation | Only the first of several comma-separated signatures was checked | Accept the delivery when any signature matches | pending |
-| Investigation JSON with a line break | Control characters and bracketed plain text produced invalid JSON | Encode strings with the JSON mapper and embed only text that parses | pending |
-| Secrets left in JSON and Basic headers | A quoted JSON password, `Authorization: Basic` credentials, and a secret that extends a shorter one stayed visible | Redact quoted JSON pairs and authorization schemes, and replace the longest known secret first | pending |
-| Different non-Latin alerts merged | Titles in Chinese and other scripts normalised to an empty string, so unrelated alerts collapsed | Keep letters and digits from every script in the fingerprint | pending |
-| Flat zero metric flagged | A series that stayed at zero was always reported as an anomaly | Skip the drop ratio when the baseline is zero | pending |
-| Slack rejection reported as posted | HTTP 200 with `ok:false` counted as posted, and a Slack failure stopped the Teams post | Treat `ok:false` as a failure and deliver to each destination separately | pending |
-| Ingress lost backends | Only one backend of a shared ingress stayed in the topology | Keep every backend from the latest observation | pending |
-| Webhook-resolved incidents not remembered | The shared automatic resolution text made each later incident on a service a duplicate of the first | Do not deduplicate on automatic resolution text | pending |
-| Custom template crash | A section tag with inner spaces or without a close tag threw `IndexOutOfBoundsException` | Match section tags with optional spaces and run an unclosed section to the end | pending |
-| Postmortem timeline order | A whole-second event sorted after a later event in the same second | Sort postmortem rows by instant | pending |
+| Opsgenie close webhook ignored | Every action reused the alert id as the delivery id, so `Close` was dropped as a duplicate, and `Close` was not read as resolved | Include the action and `updatedAt` in the delivery id, time later actions by `updatedAt`, and treat close as resolved | `70ab4d3` |
+| Alertmanager and Grafana refire ignored | A second firing after a resolve reused the delivery id, and the resolve was timed at `startsAt` | Include `startsAt` in the delivery id and time a resolve at `endsAt` | `70ab4d3` |
+| Datadog recovery not linked | The event id was used as the incident id, and `Recovered` was not read as resolved | Prefer `alert_id`, then `aggreg_key`, and treat recovered as resolved | `70ab4d3` |
+| Webhook secret rotation | Only the first of several comma-separated signatures was checked | Accept the delivery when any signature matches | `70ab4d3` |
+| Investigation JSON with a line break | Control characters and bracketed plain text produced invalid JSON | Encode strings with the JSON mapper and embed only text that parses | `70ab4d3` |
+| Secrets left in JSON and Basic headers | A quoted JSON password, `Authorization: Basic` credentials, and a secret that extends a shorter one stayed visible | Redact quoted JSON pairs and authorization schemes, and replace the longest known secret first | `70ab4d3` |
+| Different non-Latin alerts merged | Titles in Chinese and other scripts normalised to an empty string, so unrelated alerts collapsed | Keep letters and digits from every script in the fingerprint | `70ab4d3` |
+| Flat zero metric flagged | A series that stayed at zero was always reported as an anomaly | Skip the drop ratio when the baseline is zero | `70ab4d3` |
+| Slack rejection reported as posted | HTTP 200 with `ok:false` counted as posted, and a Slack failure stopped the Teams post | Treat `ok:false` as a failure and deliver to each destination separately | `70ab4d3` |
+| Ingress lost backends | Only one backend of a shared ingress stayed in the topology | Keep every backend from the latest observation | `70ab4d3` |
+| Webhook-resolved incidents not remembered | The shared automatic resolution text made each later incident on a service a duplicate of the first | Do not deduplicate on automatic resolution text | `70ab4d3` |
+| Custom template crash | A section tag with inner spaces or without a close tag threw `IndexOutOfBoundsException` | Match section tags with optional spaces and run an unclosed section to the end | `70ab4d3` |
+| Postmortem timeline order | A whole-second event sorted after a later event in the same second | Sort postmortem rows by instant | `70ab4d3` |
