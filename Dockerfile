@@ -6,6 +6,8 @@ COPY src ./src
 RUN mvn -q -f connector-api/pom.xml install -DskipTests && mvn -q -DskipTests -Pdocker package
 
 FROM eclipse-temurin:21-jre
+# The MCP Registry checks that this matches the name in server.json.
+LABEL io.modelcontextprotocol.server.name="io.github.code-int-123/oncall-lens"
 WORKDIR /app
 RUN useradd --system --create-home --uid 10001 oncalllens
 COPY --from=build /src/target/oncall-lens.jar /app/oncall-lens.jar

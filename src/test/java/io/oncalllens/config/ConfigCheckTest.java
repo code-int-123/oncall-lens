@@ -227,6 +227,9 @@ class ConfigCheckTest {
         assertEquals(Version.VALUE, manifest.path("version").asString(""));
         assertTrue(image.path("identifier").asString("").endsWith(":" + Version.VALUE));
         assertFalse(image.has("version"), "the MCP Registry rejects a version field on container packages");
+        assertTrue(Files.readString(Path.of("Dockerfile")).contains(
+                "LABEL io.modelcontextprotocol.server.name=\"" + manifest.path("name").asString("") + "\""));
+        assertTrue(Files.readString(Path.of("docker-compose.yml")).contains("image: oncall-lens:" + Version.VALUE + "\n"));
     }
 
     private Result check(String yaml) throws Exception {
