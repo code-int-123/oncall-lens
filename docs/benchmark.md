@@ -24,6 +24,26 @@ That path uses the same deterministic ranker as `suggest_root_causes`. It reads 
 
 A case counts as named when the top hypothesis title or rationale contains the needle. The unknown case counts only when the top hypothesis is `unknown`.
 
+## Realistic log cases
+
+The cases above describe each fault in nearly the same words as the rules, so a full score there shows only that the rules still work. Two further sets use the messages that runtimes, databases, brokers, and clouds print, such as `no such host` or `canceling statement due to lock timeout`. They also include normal lines that must stay `unknown`, such as `GET /v1/items 200 1502ms`.
+
+- `benchmark/realistic-dev.json` is used to write and tune rules.
+- `benchmark/realistic-holdout.json` is only for checking. Do not change a rule to fix a holdout miss. Collect new cases first, then move the old ones to the development set.
+
+These cases are scored strictly: the title of the top hypothesis must equal `cause`. A match in the rationale does not count.
+
+| Set | Before the signature rules | After |
+| --- | ---: | ---: |
+| Development, faults | 14 of 43 | 43 of 43 |
+| Development, normal lines | 1 of 8 | 8 of 8 |
+| Holdout, faults | 16 of 39 | 39 of 39 |
+| Holdout, normal lines | 1 of 10 | 8 of 10 |
+
+The holdout was written and frozen before the rules were changed, and the score is from its first run. The two misses are `consumer lag 0 on all partitions` and `disk usage 41%, inode usage 12%`, which are still reported as faults.
+
+Read these numbers with care. The same author wrote both sets and the rules, most cases have one to three log lines, and no production logs are included. Accuracy on real incidents is likely to be lower.
+
 ## HolmesGPT
 
 HolmesGPT is scored only when a CLI or container and a live LLM key are available. This repository does not invent HolmesGPT numbers.
@@ -35,6 +55,8 @@ To run HolmesGPT yourself with the same cases:
 3. Set `HOLMES_MODEL` or `ONCALL_LENS_LLM_MODEL` to the same model name used for oncall-lens.
 4. Run `./scripts/benchmark.sh`. When `holmes` is on `PATH`, the script runs `holmes ask "<case evidence>" --model "$HOLMES_MODEL" --no-interactive` for each case. When `HOLMES_IMAGE` is set, it runs `docker run --rm -e OPENAI_API_KEY -e XAI_API_KEY -e HOLMES_API_KEY "$HOLMES_IMAGE" ask ...` with the same prompt and model.
 5. Record the HolmesGPT answer in the table below. Leave a cell `pending` until that run finishes.
+
+For the realistic sets, pass the case file and both output files: `./scripts/benchmark.sh benchmark/realistic-holdout.json benchmark/realistic-holdout-results.json benchmark/holmes-realistic-holdout.json`. HolmesGPT answers are free text and are scored on the `needle` keyword, while oncall-lens is scored on the exact title, so compare the answers by hand before publishing a result.
 
 If the CLI, container, or key is missing, `scripts/benchmark.sh` writes `benchmark/holmes-results.json` with `"holmesGpt": "pending"`.
 

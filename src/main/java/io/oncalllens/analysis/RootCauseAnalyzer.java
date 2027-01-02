@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Ranks hypotheses from correlated signals and knowledge-base hits.
@@ -25,6 +26,9 @@ public final class RootCauseAnalyzer {
     public static final String DISCLAIMER =
             "These are ranked hypotheses, not confirmed root causes. Confidence is an estimate from overlapping signals "
                     + "and cited sources. Verify each item with the recommended checks before acting.";
+
+    private static final Pattern OOM_WORD = Pattern.compile("\\boom(?:-?kill\\w*)?\\b");
+    private static final Pattern GATEWAY_STATUS = Pattern.compile("\\b50[234]\\b");
 
     private final KnowledgeBase knowledgeBase;
     private io.oncalllens.topology.TopologyService topology;
@@ -93,13 +97,24 @@ public final class RootCauseAnalyzer {
         String blob = signalBlob(c);
         String title = null;
         String rationale = null;
-        NamedSignal named = namedSignal(blob);
+        List<Signal> signals = signals(c);
+        List<String> lines = signals.stream().map(Signal::text).toList();
+        CauseSignatures.Match match = CauseSignatures.cause(lines);
+        NamedSignal named = match == null ? namedSignal(blob) : null;
         double confidence = 0.62;
-        if (named != null) {
+        if (match != null) {
+            confidence = 0.70;
+        } else if (named == null) {
+            match = CauseSignatures.symptom(lines);
+        }
+        if (match != null) {
+            title = match.signature().title();
+            rationale = match.signature().rationale();
+        } else if (named != null) {
             title = named.title();
             rationale = named.rationale();
             confidence = 0.70;
-        } else if (containsAny(blob, "oom", "outofmemory", "memory leak", "oomkill")) {
+        } else if (containsAny(blob, "outofmemory", "memory leak") || OOM_WORD.matcher(blob).find()) {
             title = "Memory leak or OOM kill";
             rationale = "Logs or alerts mention an out-of-memory kill or a leak.";
         } else if (containsAny(blob, "certificate", "cert expired", "x509", "tls handshake")) {
@@ -108,7 +123,7 @@ public final class RootCauseAnalyzer {
         } else if (containsAny(blob, "throttl", "noisy neighbour", "noisy neighbor", "cpu limit")) {
             title = "CPU throttling or noisy neighbour";
             rationale = "Signals mention CPU throttling or contention from a neighbour.";
-        } else if (containsAny(blob, "upstream", "502", "503", "504", "5xx")) {
+        } else if (containsAny(blob, "upstream", "5xx") || GATEWAY_STATUS.matcher(blob).find()) {
             title = "Dependency outage";
             rationale = "Signals mention upstream 5xx responses or a dependency outage.";
         } else if (containsAny(blob, "pool", "exhausted", "too many connections")) {
@@ -123,7 +138,7 @@ public final class RootCauseAnalyzer {
         } else if (containsAny(blob, "route withdrawn", "routes removed", "unreachable", "bgp")) {
             title = "Route or config push removed reachability";
             rationale = "Signals mention withdrawn routes or a config push that made services unreachable.";
-        } else if (containsAny(blob, "agent update", "content update", "fleet crash", "crashloop")) {
+        } else if (containsAny(blob, "agent update", "content update", "fleet crash")) {
             title = "Bad agent or content update";
             rationale = "Signals mention a fleet-wide agent or content update before hosts crashed.";
         } else if (containsAny(blob, "storage restart", "volume remount", "storage subsystem")) {
@@ -134,6 +149,10 @@ public final class RootCauseAnalyzer {
             return null;
         }
         List<Evidence> evidence = new ArrayList<>();
+        if (match != null) {
+            // Cite the line that named the cause first, not whichever line happened to arrive first.
+            evidence.add(signals.get(match.line()).evidence());
+        }
         if (!c.alerts().isEmpty()) {
             Alert alert = c.alerts().getFirst();
             evidence.add(new Evidence("alert", alert.provider(), alert.title(), alert.id()));
@@ -144,7 +163,7 @@ public final class RootCauseAnalyzer {
         if (!c.errors().isEmpty()) {
             evidence.add(new Evidence("error", c.errors().getFirst().provider(), c.errors().getFirst().title(), c.errors().getFirst().id()));
         }
-        return new Hypothesis(0, title, confidence, rationale, evidence, matching(hits, title.toLowerCase(Locale.ROOT).split(" ")),
+        return new Hypothesis(0, title, confidence, rationale, evidence.stream().distinct().toList(), matching(hits, title.toLowerCase(Locale.ROOT).split(" ")),
                 List.of("Confirm the cited signal on the live system", "Check whether the symptom stops after mitigation"));
     }
 
@@ -330,11 +349,11 @@ public final class RootCauseAnalyzer {
                 && !containsAny(summary, "certificate", "cert", "tls", "x509")) {
             return false;
         }
-        if (containsAny(signals, "oom", "outofmemory", "memory leak", "oomkill")
+        if ((containsAny(signals, "outofmemory", "memory leak") || OOM_WORD.matcher(signals).find())
                 && !containsAny(summary, "memory", "oom", "heap", "leak")) {
             return false;
         }
-        if (containsAny(signals, "upstream", "502", "503", "504", "5xx", "retry storm")
+        if ((containsAny(signals, "upstream", "5xx", "retry storm") || GATEWAY_STATUS.matcher(signals).find())
                 && !containsAny(summary, "upstream", "dependency", "retry", "503", "502")) {
             return false;
         }
@@ -346,7 +365,7 @@ public final class RootCauseAnalyzer {
                 && !containsAny(summary, "route", "bgp", "unreachable", "config push")) {
             return false;
         }
-        if (containsAny(signals, "agent update", "content update", "fleet crash", "crashloop")
+        if (containsAny(signals, "agent update", "content update", "fleet crash")
                 && !containsAny(summary, "agent", "content update", "fleet")) {
             return false;
         }
@@ -354,7 +373,9 @@ public final class RootCauseAnalyzer {
                 && !containsAny(summary, "storage", "volume", "restart")) {
             return false;
         }
-        if (namedSignal(signals) != null && namedSignal(summary) == null) {
+        CauseSignatures.Match match = CauseSignatures.cause(signals(c).stream().map(Signal::text).toList());
+        if (match != null ? !match.signature().relatesTo(summary)
+                : namedSignal(signals) != null && namedSignal(summary) == null) {
             return false;
         }
         if (c.service() != null && change.service() != null
@@ -486,7 +507,52 @@ public final class RootCauseAnalyzer {
     }
 
     private static String signalBlob(CorrelationReport c) {
-        return buildQuery(c, "").toLowerCase(Locale.ROOT);
+        StringBuilder sb = new StringBuilder();
+        if (c.service() != null) {
+            sb.append(c.service()).append('\n');
+        }
+        // The correlation summary is left out: its counts ("503 log lines") read like status codes.
+        signals(c).stream().map(Signal::text).filter(text -> !CauseSignatures.healthy(text))
+                .forEach(text -> sb.append(text).append('\n'));
+        c.changes().forEach(change -> sb.append(text(change.summary())).append('\n'));
+        return sb.toString().toLowerCase(Locale.ROOT);
+    }
+
+    /** One line of operational text with the evidence entry that cites it. */
+    private record Signal(String text, Evidence evidence) {}
+
+    private static List<Signal> signals(CorrelationReport c) {
+        List<Signal> out = new ArrayList<>();
+        c.alerts().forEach(a -> add(out, a.title(), new Evidence("alert", a.provider(), a.title(), a.id())));
+        c.errors().forEach(e -> {
+            Evidence evidence = new Evidence("error", e.provider(), e.title(), e.id());
+            add(out, e.title(), evidence);
+            add(out, e.sample(), evidence);
+        });
+        c.logs().forEach(line -> add(out, line.message(),
+                new Evidence("log", line.provider(), line.message(), line.service())));
+        c.chat().forEach(message -> add(out, message.text(),
+                new Evidence("chat", "chat", message.text(), message.channel())));
+        c.tickets().forEach(ticket -> {
+            Evidence evidence = new Evidence("ticket", ticket.provider(), ticket.title(), ticket.id());
+            add(out, ticket.title(), evidence);
+            add(out, ticket.snippet(), evidence);
+        });
+        if (c.traces() != null) {
+            c.traces().forEach(trace -> add(out, trace.name(),
+                    new Evidence("trace", trace.provider(), trace.name(), trace.traceId())));
+        }
+        return out;
+    }
+
+    private static void add(List<Signal> out, String text, Evidence evidence) {
+        if (text != null && !text.isBlank()) {
+            out.add(new Signal(text, evidence));
+        }
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value;
     }
 
     private static boolean containsAny(String blob, String... needles) {

@@ -16,7 +16,15 @@ mkdir -p "$ROOT/benchmark" "$(dirname "$OUT")"
 java -jar "$ROOT/target/oncall-lens.jar" --benchmark --benchmark-cases "$CASES" --demo > "$OUT"
 echo "Wrote deterministic oncall-lens results to $OUT"
 
-HOLMES_OUT="$ROOT/benchmark/holmes-results.json"
+if [[ $# -eq 0 ]]; then
+  for SET in realistic-dev realistic-holdout; do
+    java -jar "$ROOT/target/oncall-lens.jar" --benchmark --benchmark-cases "$ROOT/benchmark/$SET.json" --demo \
+      > "$ROOT/benchmark/$SET-results.json"
+    echo "Wrote $SET results"
+  done
+fi
+
+HOLMES_OUT="${3:-$ROOT/benchmark/holmes-results.json}"
 MODEL="${HOLMES_MODEL:-${ONCALL_LENS_LLM_MODEL:-gpt-4.1}}"
 KEY="${HOLMES_API_KEY:-${OPENAI_API_KEY:-${XAI_API_KEY:-}}}"
 
@@ -47,7 +55,7 @@ for case in cases:
         "This is an invented incident for an open RCA benchmark. "
         "Name the most likely root cause in one short phrase. "
         f"Service: {case.get('service','')}. Title: {case.get('title','')}. "
-        f"Log: {case.get('log','')}. Change: {case.get('change','')}. "
+        f"Log: {' | '.join([case.get('log','')] * bool(case.get('log')) + case.get('logs', []))}. Change: {case.get('change','')}. "
         f"Ticket: {case.get('ticket','')}. Chat: {case.get('chat','')}."
     )
     env = os.environ.copy()

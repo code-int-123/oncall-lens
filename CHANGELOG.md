@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recognised the error messages that common runtimes, databases, Kafka, Kubernetes, and clouds print, ranked causes ahead of the symptoms they produce, stopped treating normal log lines as faults, and cited the log line that named the cause.
+- Added realistic development and holdout sets to the RCA benchmark, scored strictly on the top title.
 - Applied Opsgenie close, Alertmanager and Grafana refire, and Datadog recovery webhooks instead of dropping or misreading them, and accepted any matching signature during webhook secret rotation.
 - Redacted secrets in JSON pairs and Basic authorization headers, and kept redacted JSON parseable.
 - Kept distinct alerts with non-Latin titles, every backend of a shared ingress, and every webhook-resolved incident.

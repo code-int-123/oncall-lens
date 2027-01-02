@@ -1,0 +1,466 @@
+{
+  "mode" : "deterministic",
+  "cases" : 51,
+  "named" : 51,
+  "holmesGpt" : "pending",
+  "rows" : [ {
+    "id" : "RD-01",
+    "title" : "checkout-api latency",
+    "expected" : "Connection pool exhaustion",
+    "needle" : "pool",
+    "oncallLens" : "Connection pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-02",
+    "title" : "checkout-api latency",
+    "expected" : "Connection pool exhaustion",
+    "needle" : "pool",
+    "oncallLens" : "Connection pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-03",
+    "title" : "ledger-api login errors",
+    "expected" : "Connection pool exhaustion",
+    "needle" : "pool",
+    "oncallLens" : "Connection pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-04",
+    "title" : "ledger-api login errors",
+    "expected" : "Connection pool exhaustion",
+    "needle" : "pool",
+    "oncallLens" : "Connection pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-05",
+    "title" : "payments-api errors",
+    "expected" : "Certificate expiry",
+    "needle" : "certificate",
+    "oncallLens" : "Certificate expiry",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-06",
+    "title" : "payments-api errors",
+    "expected" : "Certificate expiry",
+    "needle" : "certificate",
+    "oncallLens" : "Certificate expiry",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-07",
+    "title" : "ledger-api timeouts",
+    "expected" : "Postgres lock contention or deadlock",
+    "needle" : "lock",
+    "oncallLens" : "Postgres lock contention or deadlock",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-08",
+    "title" : "orders-api slow writes",
+    "expected" : "Postgres lock contention or deadlock",
+    "needle" : "lock",
+    "oncallLens" : "Postgres lock contention or deadlock",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-09",
+    "title" : "ledger-api stale reads",
+    "expected" : "Postgres replication lag",
+    "needle" : "replica",
+    "oncallLens" : "Postgres replication lag",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-10",
+    "title" : "orders-api stale reads",
+    "expected" : "Postgres replication lag",
+    "needle" : "replica",
+    "oncallLens" : "Postgres replication lag",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-11",
+    "title" : "cart-api write errors",
+    "expected" : "Redis eviction or Redis OOM",
+    "needle" : "maxmemory",
+    "oncallLens" : "Redis eviction or Redis OOM",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-12",
+    "title" : "catalog-api write errors",
+    "expected" : "Disk full on a node",
+    "needle" : "disk",
+    "oncallLens" : "Disk full on a node",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-13",
+    "title" : "search-api index errors",
+    "expected" : "Disk full on a node",
+    "needle" : "disk",
+    "oncallLens" : "Disk full on a node",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-14",
+    "title" : "catalog-api cannot create files",
+    "expected" : "Inode exhaustion",
+    "needle" : "inode",
+    "oncallLens" : "Inode exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-15",
+    "title" : "checkout-api dependency errors",
+    "expected" : "DNS resolution failure",
+    "needle" : "dns",
+    "oncallLens" : "DNS resolution failure",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-16",
+    "title" : "checkout-api dependency errors",
+    "expected" : "DNS resolution failure",
+    "needle" : "dns",
+    "oncallLens" : "DNS resolution failure",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-17",
+    "title" : "orders-api dependency errors",
+    "expected" : "DNS resolution failure",
+    "needle" : "dns",
+    "oncallLens" : "DNS resolution failure",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-18",
+    "title" : "checkout-api latency spike",
+    "expected" : "JVM GC pauses",
+    "needle" : "gc",
+    "oncallLens" : "JVM GC pauses",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-19",
+    "title" : "pricing-api latency spike",
+    "expected" : "JVM GC pauses",
+    "needle" : "gc",
+    "oncallLens" : "JVM GC pauses",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-20",
+    "title" : "checkout-api restarts",
+    "expected" : "Memory leak or OOM kill",
+    "needle" : "memory",
+    "oncallLens" : "Memory leak or OOM kill",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-21",
+    "title" : "pricing-api crashes",
+    "expected" : "Memory leak or OOM kill",
+    "needle" : "memory",
+    "oncallLens" : "Memory leak or OOM kill",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-22",
+    "title" : "search-api restarts",
+    "expected" : "Memory leak or OOM kill",
+    "needle" : "memory",
+    "oncallLens" : "Memory leak or OOM kill",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-23",
+    "title" : "orders-api backlog",
+    "expected" : "Kafka consumer lag or rebalance storm",
+    "needle" : "consumer",
+    "oncallLens" : "Kafka consumer lag or rebalance storm",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-24",
+    "title" : "orders-api backlog",
+    "expected" : "Kafka consumer lag or rebalance storm",
+    "needle" : "consumer",
+    "oncallLens" : "Kafka consumer lag or rebalance storm",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-25",
+    "title" : "orders-api produce failures",
+    "expected" : "Kafka broker down with under-replicated partitions",
+    "needle" : "broker",
+    "oncallLens" : "Kafka broker down with under-replicated partitions",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-26",
+    "title" : "events-api produce failures",
+    "expected" : "Kafka broker down with under-replicated partitions",
+    "needle" : "broker",
+    "oncallLens" : "Kafka broker down with under-replicated partitions",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-27",
+    "title" : "edge-api create failures",
+    "expected" : "Cloud quota or limit hit",
+    "needle" : "quota",
+    "oncallLens" : "Cloud quota or limit hit",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-28",
+    "title" : "batch-api launch failures",
+    "expected" : "Cloud quota or limit hit",
+    "needle" : "quota",
+    "oncallLens" : "Cloud quota or limit hit",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-29",
+    "title" : "jobs-api pods missing",
+    "expected" : "Cloud quota or limit hit",
+    "needle" : "quota",
+    "oncallLens" : "Cloud quota or limit hit",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-30",
+    "title" : "checkout-api requests stuck",
+    "expected" : "Thread-pool exhaustion",
+    "needle" : "thread",
+    "oncallLens" : "Thread-pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-31",
+    "title" : "web-api requests stuck",
+    "expected" : "Thread-pool exhaustion",
+    "needle" : "thread",
+    "oncallLens" : "Thread-pool exhaustion",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-32",
+    "title" : "checkout-api saturation",
+    "expected" : "Autoscaling not keeping up",
+    "needle" : "scal",
+    "oncallLens" : "Autoscaling not keeping up",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-33",
+    "title" : "checkout-api pending pods",
+    "expected" : "Autoscaling not keeping up",
+    "needle" : "scal",
+    "oncallLens" : "Autoscaling not keeping up",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-34",
+    "title" : "edge-api intermittent errors",
+    "expected" : "Load balancer health-check flapping",
+    "needle" : "health",
+    "oncallLens" : "Load balancer health-check flapping",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-35",
+    "title" : "pricing-api p99 latency",
+    "expected" : "CPU throttling or noisy neighbour",
+    "needle" : "throttl",
+    "oncallLens" : "CPU throttling or noisy neighbour",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-36",
+    "title" : "web-api errors",
+    "expected" : "Dependency outage",
+    "needle" : "upstream",
+    "oncallLens" : "Dependency outage",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-37",
+    "title" : "web-api errors",
+    "expected" : "Dependency outage",
+    "needle" : "upstream",
+    "oncallLens" : "Dependency outage",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-38",
+    "title" : "ledger-api login errors",
+    "expected" : "Certificate or secret rotation gone wrong",
+    "needle" : "rotat",
+    "oncallLens" : "Certificate or secret rotation gone wrong",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-39",
+    "title" : "edge-api region down",
+    "expected" : "Route or config push removed reachability",
+    "needle" : "route",
+    "oncallLens" : "Route or config push removed reachability",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-40",
+    "title" : "trading-api session errors",
+    "expected" : "FIX session disconnect and reconnect loop",
+    "needle" : "sequence",
+    "oncallLens" : "FIX session disconnect and reconnect loop",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-41",
+    "title" : "checkout-api 503 rate",
+    "expected" : "DNS resolution failure",
+    "needle" : "dns",
+    "oncallLens" : "DNS resolution failure",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-42",
+    "title" : "ledger-api connection errors",
+    "expected" : "Disk full on a node",
+    "needle" : "disk",
+    "oncallLens" : "Disk full on a node",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-43",
+    "title" : "cart-api 502 rate",
+    "expected" : "Memory leak or OOM kill",
+    "needle" : "memory",
+    "oncallLens" : "Memory leak or OOM kill",
+    "namedCause" : true,
+    "unknown" : false,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-44",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-45",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-46",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-47",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-48",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-49",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-50",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  }, {
+    "id" : "RD-51",
+    "title" : "items-api notice",
+    "expected" : "unknown",
+    "needle" : "unknown",
+    "oncallLens" : "unknown",
+    "namedCause" : true,
+    "unknown" : true,
+    "holmesGpt" : "pending"
+  } ]
+}

@@ -39,12 +39,14 @@ public final class BenchmarkRunner {
                 String service = Jsons.text(item, "service");
                 String title = Jsons.text(item, "title");
                 String needle = Jsons.text(item, "needle");
-                String expected = Jsons.text(item, "expected", needle);
+                String expected = Jsons.text(item, "expected", Jsons.text(item, "cause", needle));
                 CorrelationReport correlation = correlation(item, id, service, title);
                 var ranked = analyzer.suggest(correlation, title);
                 String top = ranked.hypotheses().isEmpty() ? "unknown" : ranked.hypotheses().getFirst().title();
                 boolean unknown = "unknown".equalsIgnoreCase(top);
-                boolean hit = "unknown".equalsIgnoreCase(needle) ? unknown
+                // "cause" is scored strictly on the top title. "needle" alone also accepts the rationale.
+                String cause = Jsons.text(item, "cause");
+                boolean hit = !cause.isBlank() ? cause.equalsIgnoreCase(top) : "unknown".equalsIgnoreCase(needle) ? unknown
                         : top.toLowerCase().contains(needle.toLowerCase())
                         || (!ranked.hypotheses().isEmpty()
                         && ranked.hypotheses().getFirst().rationale().toLowerCase().contains(needle.toLowerCase()));
@@ -76,9 +78,13 @@ public final class BenchmarkRunner {
         Instant start = Instant.parse("2026-12-01T00:00:00Z");
         Instant at = Instant.parse("2026-12-01T00:10:00Z");
         List<LogLine> logs = new ArrayList<>();
+        String level = Jsons.text(item, "level", "error");
         String log = Jsons.text(item, "log");
         if (!log.isBlank()) {
-            logs.add(new LogLine(at, service, "error", log, "benchmark"));
+            logs.add(new LogLine(at, service, level, log, "benchmark"));
+        }
+        for (JsonNode line : Jsons.array(item, "logs")) {
+            logs.add(new LogLine(at, service, level, line.asString(""), "benchmark"));
         }
         List<ChangeEvent> changes = new ArrayList<>();
         String change = Jsons.text(item, "change");
