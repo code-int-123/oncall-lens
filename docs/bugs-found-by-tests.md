@@ -77,6 +77,6 @@
 | Webhook-resolved incidents not remembered | The shared automatic resolution text made each later incident on a service a duplicate of the first | Do not deduplicate on automatic resolution text | `70ab4d3` |
 | Custom template crash | A section tag with inner spaces or without a close tag threw `IndexOutOfBoundsException` | Match section tags with optional spaces and run an unclosed section to the end | `70ab4d3` |
 | Postmortem timeline order | A whole-second event sorted after a later event in the same second | Sort postmortem rows by instant | `70ab4d3` |
-| Vendor error messages not recognised | `no such host`, long GC pauses, Kafka rebalances, lock timeouts, and quota errors were `unknown` or named as another cause | Match the messages that vendors print, one line at a time, with causes before symptoms | pending |
-| Normal log lines reported as faults | `1502ms` matched `502`, `room` matched `oom`, and a renewed certificate matched certificate expiry | Match whole words and ignore lines that only report success | pending |
-| Evidence cited an unrelated line | The top hypothesis cited the first log line even when another line named the cause | Cite the matching line first | pending |
+| Vendor error messages not recognised | `no such host`, long GC pauses, Kafka rebalances, lock timeouts, and quota errors were `unknown` or named as another cause | Match the messages that vendors print, one line at a time, with causes before symptoms | `cda9405` |
+| Normal log lines reported as faults | `1502ms` matched `502`, `room` matched `oom`, and a renewed certificate matched certificate expiry | Match whole words and ignore lines that only report success | `cda9405` |
+| Evidence cited an unrelated line | The top hypothesis cited the first log line even when another line named the cause | Cite the matching line first | `cda9405` |
