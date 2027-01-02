@@ -1,6 +1,7 @@
 package io.oncalllens.webhook;
 
 import io.oncalllens.config.AppConfig;
+import io.oncalllens.json.Jsons;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -115,6 +116,7 @@ public final class WebhookInbox implements AutoCloseable {
             throw new IllegalStateException("Unable to read webhook deliveries", e);
         }
         events.sort(Comparator.comparing(WebhookEvent::occurredAt, Comparator.nullsLast(Instant::compareTo))
+                .thenComparing(WebhookEvent::resolved)
                 .thenComparing(WebhookEvent::deliveryId));
         return events;
     }
@@ -187,9 +189,9 @@ public final class WebhookInbox implements AutoCloseable {
                 if (!rs.next()) {
                     return "{\"found\":false}";
                 }
-                return "{\"found\":true,\"id\":\"" + esc(rs.getString(1)) + "\",\"incidentId\":\"" + esc(rs.getString(2))
-                        + "\",\"service\":\"" + esc(rs.getString(3)) + "\",\"status\":\"" + esc(rs.getString(4))
-                        + "\",\"mode\":\"" + esc(rs.getString(5)) + "\",\"report\":" + jsonOrString(rs.getString(6))
+                return "{\"found\":true,\"id\":" + quote(rs.getString(1)) + ",\"incidentId\":" + quote(rs.getString(2))
+                        + ",\"service\":" + quote(rs.getString(3)) + ",\"status\":" + quote(rs.getString(4))
+                        + ",\"mode\":" + quote(rs.getString(5)) + ",\"report\":" + jsonOrString(rs.getString(6))
                         + ",\"audit\":" + jsonOrString(rs.getString(7)) + "}";
             }
         } catch (Exception e) {
@@ -357,13 +359,18 @@ public final class WebhookInbox implements AutoCloseable {
         }
         String trimmed = value.trim();
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-            return trimmed;
+            try {
+                Jsons.parse(trimmed);
+                return trimmed;
+            } catch (RuntimeException ignored) {
+                // Plain text such as "[deleted] note" only looks like JSON.
+            }
         }
-        return "\"" + esc(value) + "\"";
+        return quote(value);
     }
 
-    private static String esc(String value) {
-        return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"");
+    private static String quote(String value) {
+        return Jsons.stringify(value == null ? "" : value);
     }
 
     @Override

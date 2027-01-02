@@ -8,6 +8,7 @@ When the HTTP transport is running, `POST /webhooks/{source}` accepts PagerDuty 
 
 - Signatures are HMAC-SHA256. Unsigned requests are rejected unless `webhooks.allowUnsigned` is true.
 - Delivery ids are idempotent. A repeated delivery is acknowledged and ignored.
+- Datadog's `$ID` is different for each event. Add `"alert_id": "$ALERT_ID"` or `"aggreg_key": "$AGGREG_KEY"` to the webhook payload so that a recovery is linked to its trigger.
 - Events for one incident are ordered by `occurredAt`.
 - A storm of alerts for the same incident starts one investigation. Further triggered deliveries for that same firing stay on the in-flight investigation. A resolve followed by a new trigger starts the next investigation.
 - The queue has a capacity and a concurrency limit. Overflow is persisted and drained later.

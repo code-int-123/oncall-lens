@@ -100,7 +100,7 @@ public final class PostmortemService {
         return out;
     }
 
-    private static List<Map<String, String>> timeline(CorrelationReport correlation) {
+    static List<Map<String, String>> timeline(CorrelationReport correlation) {
         List<Map<String, String>> items = new ArrayList<>();
         for (Alert alert : correlation.alerts()) {
             items.add(item(alert.startedAt(), "alert", alert.title(), alert.provider(), alert.id()));
@@ -118,7 +118,8 @@ public final class PostmortemService {
             correlation.traces().forEach(trace -> items.add(item(trace.startedAt(), "trace",
                     trace.name() == null ? trace.traceId() : trace.name(), trace.provider(), trace.traceId())));
         }
-        items.sort(Comparator.comparing(row -> row.get("at")));
+        // Instant.toString() drops trailing zeros, so text order is wrong within one second.
+        items.sort(Comparator.comparing(row -> "unknown".equals(row.get("at")) ? Instant.MAX : Instant.parse(row.get("at"))));
         return items;
     }
 

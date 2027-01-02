@@ -87,7 +87,8 @@ public final class TopologyService implements AutoCloseable {
     }
 
     private static List<Edge> preferLatestK8s(List<Edge> edges) {
-        Map<String, Edge> latest = new LinkedHashMap<>();
+        // One refresh stamps all its edges with the same instant, and one ingress can route to many services.
+        Map<String, List<Edge>> latest = new LinkedHashMap<>();
         List<Edge> kept = new ArrayList<>();
         for (Edge edge : edges) {
             if (!"k8s".equals(edge.kind()) && !"ingress".equals(edge.kind())) {
@@ -95,12 +96,15 @@ public final class TopologyService implements AutoCloseable {
                 continue;
             }
             String key = edge.from() + ":" + edge.kind();
-            Edge previous = latest.get(key);
-            if (previous == null || edge.observedAt().isAfter(previous.observedAt())) {
-                latest.put(key, edge);
+            List<Edge> group = latest.computeIfAbsent(key, ignored -> new ArrayList<>());
+            if (!group.isEmpty() && edge.observedAt().isAfter(group.getFirst().observedAt())) {
+                group.clear();
+            }
+            if (group.isEmpty() || edge.observedAt().equals(group.getFirst().observedAt())) {
+                group.add(edge);
             }
         }
-        kept.addAll(latest.values());
+        latest.values().forEach(kept::addAll);
         return kept;
     }
 

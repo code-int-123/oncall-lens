@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Applied Opsgenie close, Alertmanager and Grafana refire, and Datadog recovery webhooks instead of dropping or misreading them, and accepted any matching signature during webhook secret rotation.
+- Redacted secrets in JSON pairs and Basic authorization headers, and kept redacted JSON parseable.
+- Kept distinct alerts with non-Latin titles, every backend of a shared ingress, and every webhook-resolved incident.
+- Stopped flagging flat-zero metrics, reporting rejected Slack messages as posted, and crashing on spaced or unclosed template sections, and sorted postmortem timelines by instant.
+
 ## 0.6.0
 
 - Added a built-in HTTP console for listing incidents and investigations, reviewing evidence and steps, editing and approving reports, and saving approved reports into the knowledge base with team ACLs and audit logging.

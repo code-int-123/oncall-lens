@@ -20,6 +20,8 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class IncidentMemoryService implements AutoCloseable {
+    public static final String WEBHOOK_RESOLUTION = "Resolved from webhook";
+
     private final AppConfig config;
     private final ConnectorRegistry registry;
     private final KnowledgeBase knowledgeBase;
@@ -55,7 +57,7 @@ public final class IncidentMemoryService implements AutoCloseable {
                 resolution == null || resolution.isBlank() ? "unknown" : resolution,
                 report, String.join(",", allowed), Instant.now());
         for (StoredIncident existing : store.all()) {
-            if (!existing.id().equals(id) && eq(existing.service(), resolvedService)
+            if (!placeholder(stored.resolution()) && !existing.id().equals(id) && eq(existing.service(), resolvedService)
                     && eq(existing.resolution(), stored.resolution())) {
                 return Map.of("ok", true, "incidentId", existing.id(), "service", resolvedService,
                         "indexed", false, "duplicateOf", existing.id());
@@ -279,6 +281,11 @@ public final class IncidentMemoryService implements AutoCloseable {
     private static String searchText(StoredIncident incident) {
         return nullToEmpty(incident.title()) + " " + nullToEmpty(incident.symptoms()) + " "
                 + nullToEmpty(incident.resolution()) + " " + nullToEmpty(incident.report());
+    }
+
+    /** Automatic resolutions say nothing about the fix, so sharing one does not make two incidents duplicates. */
+    private static boolean placeholder(String resolution) {
+        return eq(resolution, "unknown") || eq(resolution, WEBHOOK_RESOLUTION);
     }
 
     private static boolean eq(String left, String right) {

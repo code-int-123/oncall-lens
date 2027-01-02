@@ -1,6 +1,7 @@
 package io.oncalllens.bot;
 
 import io.oncalllens.config.AppConfig;
+import io.oncalllens.http.ConnectorException;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
 import io.oncalllens.security.ApprovalService;
@@ -11,9 +12,11 @@ import io.oncalllens.security.SecretRedactor;
 import io.oncalllens.tools.OpsFacade;
 import tools.jackson.databind.JsonNode;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 public final class IncidentBot {
     private final AppConfig config;
@@ -61,20 +64,18 @@ public final class IncidentBot {
                 + "\n" + params.getOrDefault("report", ""));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("incidentId", incidentId);
-        try {
-            if (slackEnabled()) {
-                out.put("slack", slackPost(incidentId, text));
-            }
-            if (teamsEnabled()) {
-                out.put("teams", teamsPost(incidentId, text));
-            }
-            out.put("posted", out.containsKey("slack") || out.containsKey("teams"));
-            audit(incidentId, "bot_post", "posted");
-        } catch (RuntimeException e) {
-            out.put("posted", false);
-            out.put("error", e.getMessage());
-            audit(incidentId, "bot_post", "error");
+        List<String> errors = new ArrayList<>();
+        if (slackEnabled()) {
+            deliver(out, errors, "slack", () -> slackPost(incidentId, text));
         }
+        if (teamsEnabled()) {
+            deliver(out, errors, "teams", () -> teamsPost(incidentId, text));
+        }
+        out.put("posted", out.containsKey("slack") || out.containsKey("teams"));
+        if (!errors.isEmpty()) {
+            out.put("error", String.join("; ", errors));
+        }
+        audit(incidentId, "bot_post", errors.isEmpty() ? "posted" : "error");
         return out;
     }
 
@@ -126,21 +127,38 @@ public final class IncidentBot {
         String thread = String.valueOf(params.getOrDefault("thread", ""));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("incidentId", incidentId);
-        try {
-            if (slackEnabled()) {
-                out.put("slack", slackReply(incidentId, channel, thread, text));
-            }
-            if (teamsEnabled()) {
-                out.put("teams", teamsReply(incidentId, channel, text));
-            }
-            out.put("posted", out.containsKey("slack") || out.containsKey("teams"));
-            audit(incidentId, "bot_reply", "posted");
-        } catch (RuntimeException e) {
-            out.put("posted", false);
-            out.put("error", e.getMessage());
-            audit(incidentId, "bot_reply", "error");
+        List<String> errors = new ArrayList<>();
+        if (slackEnabled()) {
+            deliver(out, errors, "slack", () -> slackReply(incidentId, channel, thread, text));
         }
+        if (teamsEnabled()) {
+            deliver(out, errors, "teams", () -> teamsReply(incidentId, channel, text));
+        }
+        out.put("posted", out.containsKey("slack") || out.containsKey("teams"));
+        if (!errors.isEmpty()) {
+            out.put("error", String.join("; ", errors));
+        }
+        audit(incidentId, "bot_reply", errors.isEmpty() ? "posted" : "error");
         return out;
+    }
+
+    /** One destination failing must not stop the other. */
+    private static void deliver(Map<String, Object> out, List<String> errors, String destination,
+                                Supplier<Map<String, Object>> send) {
+        try {
+            out.put(destination, send.get());
+        } catch (RuntimeException e) {
+            errors.add(destination + ": " + e.getMessage());
+        }
+    }
+
+    /** Slack reports most failures as HTTP 200 with {@code ok:false}. */
+    private JsonNode slackMessage(String base, Map<String, Object> body) {
+        JsonNode posted = http.post(base + "/api/chat.postMessage", bearer(), body);
+        if (!posted.path("ok").asBoolean(true)) {
+            throw new ConnectorException("Slack chat.postMessage failed: " + posted.path("error").asString("unknown"));
+        }
+        return posted;
     }
 
     private Map<String, Object> slackPost(String incidentId, String text) {
@@ -153,8 +171,7 @@ public final class IncidentBot {
                 // Reuse the channel when it already exists.
             }
         }
-        JsonNode posted = http.post(base + "/api/chat.postMessage", bearer(),
-                Map.of("channel", channel, "text", text));
+        JsonNode posted = slackMessage(base, Map.of("channel", channel, "text", text));
         return Map.of("channel", channel, "ok", posted.path("ok").asBoolean(true), "ts", Jsons.text(posted, "ts"));
     }
 
@@ -167,7 +184,7 @@ public final class IncidentBot {
         if (thread != null && !thread.isBlank()) {
             body.put("thread_ts", thread);
         }
-        JsonNode posted = http.post(base + "/api/chat.postMessage", bearer(), body);
+        JsonNode posted = slackMessage(base, body);
         return Map.of("channel", target, "ok", posted.path("ok").asBoolean(true), "ts", Jsons.text(posted, "ts"));
     }
 

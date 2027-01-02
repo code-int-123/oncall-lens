@@ -38,8 +38,15 @@ public final class WebhookVerifier {
         }
         String expectedBody = stripSignatureField(body);
         String hex = hmacHex(secret, presented.startsWith("body:") ? body : expectedBody);
-        String normalized = normalize(presented);
-        return constantEquals(normalized, hex) || constantEquals(normalized, hmacHex(secret, body == null ? "" : body));
+        String rawHex = hmacHex(secret, body == null ? "" : body);
+        // During secret rotation the vendor sends one signature per active secret; any match is enough.
+        for (String candidate : presented.split(",")) {
+            String normalized = normalize(candidate);
+            if (constantEquals(normalized, hex) || constantEquals(normalized, rawHex)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static String headerSignature(Map<String, String> headers) {
@@ -89,13 +96,6 @@ public final class WebhookVerifier {
         }
         if (value.regionMatches(true, 0, "v1=", 0, 3)) {
             value = value.substring(3);
-        }
-        int comma = value.indexOf(',');
-        if (comma > 0) {
-            value = value.substring(0, comma);
-            if (value.regionMatches(true, 0, "v1=", 0, 3)) {
-                value = value.substring(3);
-            }
         }
         return value.trim().toLowerCase(Locale.ROOT);
     }

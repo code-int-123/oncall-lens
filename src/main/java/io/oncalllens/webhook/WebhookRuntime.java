@@ -162,7 +162,7 @@ public final class WebhookRuntime implements AutoCloseable {
             }
             if (trigger == null) {
                 if (latest.resolved() && memory != null) {
-                    memory.index(incidentId, latest.service(), "Resolved from webhook", List.of());
+                    memory.index(incidentId, latest.service(), IncidentMemoryService.WEBHOOK_RESOLUTION, List.of());
                 }
                 if (latest.resolved()) {
                     notifyBot(latest, "resolved", "", true);
@@ -177,7 +177,7 @@ public final class WebhookRuntime implements AutoCloseable {
             int generations = inbox.triggerGenerations(incidentId);
             if (completed >= generations || !latest.triggered()) {
                 if (latest.resolved() && memory != null) {
-                    memory.index(incidentId, latest.service(), "Resolved from webhook", List.of());
+                    memory.index(incidentId, latest.service(), IncidentMemoryService.WEBHOOK_RESOLUTION, List.of());
                 }
                 if (latest.resolved()) {
                     notifyBot(latest, "resolved", "", true);
@@ -214,8 +214,9 @@ public final class WebhookRuntime implements AutoCloseable {
                 && !inbox.running(incidentId)) {
             workers.submit(() -> processIncident(incidentId));
         }
-        if ("resolved".equalsIgnoreCase(inbox.latestStatus(incidentId)) && memory != null) {
-            memory.index(incidentId, latest.service(), "Resolved from webhook", List.of());
+        List<WebhookEvent> after = inbox.ordered(incidentId);
+        if (memory != null && !after.isEmpty() && after.getLast().resolved()) {
+            memory.index(incidentId, latest.service(), IncidentMemoryService.WEBHOOK_RESOLUTION, List.of());
         }
     }
 

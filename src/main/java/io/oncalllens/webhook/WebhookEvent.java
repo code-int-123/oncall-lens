@@ -20,6 +20,7 @@ public record WebhookEvent(
 
     public boolean resolved() {
         String value = status == null ? "" : status.toLowerCase();
-        return value.contains("resolv") || value.contains("closed") || value.contains("ok");
+        return value.contains("resolv") || value.contains("close") || value.contains("recover")
+                || value.contains("ok");
     }
 }

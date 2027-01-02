@@ -1,5 +1,6 @@
 package io.oncalllens.webhook;
 
+import io.oncalllens.change.ChangeSupport;
 import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.json.Jsons;
 import tools.jackson.databind.JsonNode;
@@ -62,9 +63,14 @@ public final class WebhookParser {
     private static WebhookEvent opsgenie(JsonNode root, String raw) {
         JsonNode alert = root.has("alert") ? root.get("alert") : root;
         String action = first(Jsons.text(root, "action"), Jsons.text(alert, "status"), "Create");
-        Instant at = ConnectorSupport.parseInstant(first(Jsons.text(alert, "createdAt"), Jsons.text(root, "occurredAt")));
-        return new WebhookEvent("opsgenie", first(Jsons.text(alert, "alertId"), Jsons.text(alert, "tinyId")),
-                first(Jsons.text(alert, "alertId"), Jsons.text(alert, "tinyId")),
+        String updated = Jsons.text(alert, "updatedAt");
+        String created = first(Jsons.text(alert, "createdAt"), Jsons.text(root, "occurredAt"));
+        // createdAt never changes, so later actions are timed by updatedAt (epoch nanoseconds).
+        Instant at = ChangeSupport.parseTime("create".equalsIgnoreCase(action) ? created : first(updated, created));
+        String id = first(Jsons.text(alert, "alertId"), Jsons.text(alert, "tinyId"));
+        // Every action on an alert carries the same alert id, so the id alone would drop the Close.
+        String delivery = id + "-" + action + (updated.isBlank() ? "" : "-" + updated);
+        return new WebhookEvent("opsgenie", delivery, id,
                 Jsons.text(alert, "source"), first(Jsons.text(alert, "message"), Jsons.text(alert, "alias")),
                 action, at == null ? Instant.now() : at, raw);
     }
@@ -79,9 +85,18 @@ public final class WebhookParser {
             JsonNode labels = alert.path("labels");
             String fingerprint = first(Jsons.text(alert, "fingerprint"), Jsons.text(labels, "alertname"), "alert");
             String status = first(Jsons.text(alert, "status"), Jsons.text(root, "status"), "firing");
-            Instant at = ConnectorSupport.parseInstant(first(Jsons.text(alert, "startsAt"), Jsons.text(root, "startsAt")));
+            String startsAt = first(Jsons.text(alert, "startsAt"), Jsons.text(root, "startsAt"));
+            Instant at = ConnectorSupport.parseInstant(startsAt);
+            if ("resolved".equalsIgnoreCase(status)) {
+                Instant ended = ConnectorSupport.parseInstant(Jsons.text(alert, "endsAt"));
+                if (ended != null && (at == null || ended.isAfter(at))) {
+                    at = ended;
+                }
+            }
+            // startsAt is stable across repeat notifications and changes when the alert fires again.
+            String delivery = fingerprint + "-" + status + (startsAt.isBlank() ? "" : "-" + startsAt);
             String service = first(Jsons.text(labels, "service"), Jsons.text(labels, "job"), Jsons.text(labels, "app"));
-            events.add(new WebhookEvent(source, fingerprint + "-" + status, fingerprint, service,
+            events.add(new WebhookEvent(source, delivery, fingerprint, service,
                     first(Jsons.text(labels, "alertname"), Jsons.text(alert.path("annotations"), "summary")),
                     status, at == null ? Instant.now() : at, raw));
         }
@@ -89,10 +104,11 @@ public final class WebhookParser {
     }
 
     private static WebhookEvent datadog(JsonNode root, String raw) {
-        String id = first(Jsons.text(root, "id"), Jsons.text(root, "alert_id"), Jsons.text(root, "aggreg_key"));
+        // "id" is the event id and differs between the trigger and the recovery of one monitor.
+        String id = first(Jsons.text(root, "alert_id"), Jsons.text(root, "aggreg_key"), Jsons.text(root, "id"));
         String transition = first(Jsons.text(root, "alert_transition"), Jsons.text(root, "alert_type"), "Triggered");
         Instant at = ConnectorSupport.parseInstant(first(Jsons.text(root, "date"), Jsons.text(root, "last_updated")));
-        return new WebhookEvent("datadog", first(Jsons.text(root, "id"), id + "-" + transition), id,
+        return new WebhookEvent("datadog", first(Jsons.text(root, "id"), id) + "-" + transition, id,
                 first(Jsons.text(root, "service"), tag(Jsons.text(root, "tags"), "service")),
                 first(Jsons.text(root, "title"), Jsons.text(root, "event_title")),
                 transition, at == null ? Instant.now() : at, raw);

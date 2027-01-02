@@ -49,8 +49,10 @@ public final class AnomalyDetector {
             }
             double denom = std < 1e-9 ? Math.max(Math.abs(mean) * 0.1, 1e-6) : std;
             double score = Math.abs(peak.value() - mean) / denom;
-            double ratio = Math.abs(mean) < 1e-9 ? Math.abs(peak.value()) : Math.abs(peak.value() / mean);
-            if (score >= 2.0 || ratio >= 1.8 || ratio <= 0.55) {
+            // A drop ratio means nothing against a zero baseline: a flat-zero series would always match it.
+            boolean zeroBaseline = Math.abs(mean) < 1e-9;
+            double ratio = zeroBaseline ? Math.abs(peak.value()) : Math.abs(peak.value() / mean);
+            if (score >= 2.0 || ratio >= 1.8 || (!zeroBaseline && ratio <= 0.55)) {
                 anomalies.add(new Anomaly(
                         item.name(),
                         peak.at(),

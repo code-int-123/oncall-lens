@@ -34,8 +34,8 @@ public final class MustacheRenderer {
             if (tag.startsWith("#") || tag.startsWith("^")) {
                 boolean inverted = tag.startsWith("^");
                 String name = tag.substring(1).trim();
-                int close = findClose(template, matcher.end(), name);
-                String inner = template.substring(matcher.end(), close);
+                int[] close = findClose(template, matcher.end(), name);
+                String inner = template.substring(matcher.end(), close[0]);
                 Object value = resolve(name, context, root);
                 if (inverted) {
                     if (isEmpty(value)) {
@@ -49,7 +49,7 @@ public final class MustacheRenderer {
                     Object next = value instanceof Map<?, ?> || value instanceof Iterable<?> ? value : context;
                     out.append(renderSection(inner, next, root));
                 }
-                cursor = close + ("{{/" + name + "}}").length();
+                cursor = close[1];
                 matcher.region(cursor, template.length());
                 continue;
             }
@@ -65,46 +65,19 @@ public final class MustacheRenderer {
         return out.toString();
     }
 
-    private static int findClose(String template, int from, String name) {
-        String openHash = "{{#" + name + "}}";
-        String openInv = "{{^" + name + "}}";
-        String close = "{{/" + name + "}}";
+    /** Start and end of the matching close tag. An unclosed section runs to the end of the template. */
+    private static int[] findClose(String template, int from, String name) {
+        Matcher tags = Pattern.compile("\\{\\{\\s*([#^/])\\s*" + Pattern.quote(name) + "\\s*\\}\\}").matcher(template);
         int depth = 1;
-        int i = from;
-        while (i < template.length()) {
-            int nextHash = indexOf(template, openHash, i);
-            int nextInv = indexOf(template, openInv, i);
-            int nextClose = indexOf(template, close, i);
-            if (nextClose < 0) {
-                return template.length();
+        int at = from;
+        while (tags.find(at)) {
+            depth += "/".equals(tags.group(1)) ? -1 : 1;
+            if (depth == 0) {
+                return new int[]{tags.start(), tags.end()};
             }
-            int nextOpen = minPositive(nextHash, nextInv);
-            if (nextOpen >= 0 && nextOpen < nextClose) {
-                depth++;
-                i = nextOpen + 3;
-            } else {
-                depth--;
-                if (depth == 0) {
-                    return nextClose;
-                }
-                i = nextClose + close.length();
-            }
+            at = tags.end();
         }
-        return template.length();
-    }
-
-    private static int indexOf(String text, String needle, int from) {
-        return text.indexOf(needle, from);
-    }
-
-    private static int minPositive(int a, int b) {
-        if (a < 0) {
-            return b;
-        }
-        if (b < 0) {
-            return a;
-        }
-        return Math.min(a, b);
+        return new int[]{template.length(), template.length()};
     }
 
     @SuppressWarnings("unchecked")

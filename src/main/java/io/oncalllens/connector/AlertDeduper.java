@@ -131,6 +131,6 @@ public final class AlertDeduper {
         if (value == null) {
             return "";
         }
-        return value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
+        return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+", " ").trim();
     }
 }
