@@ -1,7 +1,7 @@
 # oncall-lens e2e results
 
 - Date: 2027-01-02 00:12 UTC
-- Commit: `02e005d`
+- Commit: `2d59576`
 - Branch: `main`
 - Environment: Linux 6.12.120+, openjdk version "21.0.13.1" 2026-11-17
 - Runtime: 654s
@@ -609,14 +609,14 @@ Named the seeded cause in 29 of 31 scored cases. 2 case(s) correctly stayed unkn
 | Webhook storm started a second investigation | Alerts that arrived while the first investigation was running were treated as a retrigger and started a follow-up | Keep same-firing deliveries on the in-flight investigation, and start another investigation only after a resolve and a new trigger | `647e3c7` |
 | Config restart log missed under parallel e2e | `configChangesRequireARestart` slept two seconds and then read stderr, so a slow JVM start under the full suite missed the restart line | Wait up to 30 seconds for the restart log before stopping the process | `647e3c7` |
 | Parallel e2e wrote Surefire cases into the wrong class file | A finished test landed in another class XML, so one suite reported zero tests | Regroup Surefire XML by the testcase classname before the report and the CI upload | `647e3c7` |
-| Downstream dependency alert dropped | Correlating checkout-api ignored a Redis alert whose title did not name checkout-api | Include alerts on services the investigated service calls | `02e005d` |
-| Same-provider alert storm stayed duplicated | Two PagerDuty copies of the same firing alert both survived dedup | Collapse the same provider, service, and title within 15 minutes | `02e005d` |
-| Past clock skew dropped an alert | An alert two minutes before the window start was excluded, while future skew was already allowed | Allow 300 seconds of past skew as well | `02e005d` |
-| Europe/London local timestamp failed | `2026-03-29T02:30:00 Europe/London` did not parse | Parse a trailing zone id and a bracketed zone | `02e005d` |
-| Report PII missed finance identifiers | UK NI numbers, IBANs, and sort codes stayed visible, and any 13-19 digit string was treated as a card | Redact those identifiers and require a Luhn check before redacting a card | `02e005d` |
-| Finance phrases were not named | Market-data feed gap, settlement file late, batch overrun, bad reference-data load, and payment-gateway certificate expiry ranked as generic signals | Add named signals for those phrases | `02e005d` |
-| Expired PagerDuty OAuth token stopped the read | A 401 during alert listing failed the investigation even though a refresh token was configured | Force an OAuth refresh and retry the PagerDuty read once | `02e005d` |
-| Huge log line entered the correlation unchanged | A 20k character log message was kept in full | Clip correlated log messages at 8,000 characters | `02e005d` |
+| Downstream dependency alert dropped | Correlating checkout-api ignored a Redis alert whose title did not name checkout-api | Include alerts on services the investigated service calls | `2d59576` |
+| Same-provider alert storm stayed duplicated | Two PagerDuty copies of the same firing alert both survived dedup | Collapse the same provider, service, and title within 15 minutes | `2d59576` |
+| Past clock skew dropped an alert | An alert two minutes before the window start was excluded, while future skew was already allowed | Allow 300 seconds of past skew as well | `2d59576` |
+| Europe/London local timestamp failed | `2026-03-29T02:30:00 Europe/London` did not parse | Parse a trailing zone id and a bracketed zone | `2d59576` |
+| Report PII missed finance identifiers | UK NI numbers, IBANs, and sort codes stayed visible, and any 13-19 digit string was treated as a card | Redact those identifiers and require a Luhn check before redacting a card | `2d59576` |
+| Finance phrases were not named | Market-data feed gap, settlement file late, batch overrun, bad reference-data load, and payment-gateway certificate expiry ranked as generic signals | Add named signals for those phrases | `2d59576` |
+| Expired PagerDuty OAuth token stopped the read | A 401 during alert listing failed the investigation even though a refresh token was configured | Force an OAuth refresh and retry the PagerDuty read once | `2d59576` |
+| Huge log line entered the correlation unchanged | A 20k character log message was kept in full | Clip correlated log messages at 8,000 characters | `2d59576` |
 
 
 ## Coverage
