@@ -20,7 +20,8 @@ public final class Filters {
         if (notBlank(query.severity()) && !equalsIgnore(alert.severity(), query.severity())) {
             return false;
         }
-        if (query.since() != null && alert.startedAt() != null && alert.startedAt().isBefore(query.since())) {
+        if (query.since() != null && alert.startedAt() != null
+                && alert.startedAt().isBefore(query.since().minusSeconds(300))) {
             return false;
         }
         if (query.until() != null && alert.startedAt() != null

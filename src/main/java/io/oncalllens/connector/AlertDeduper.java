@@ -43,7 +43,8 @@ public final class AlertDeduper {
         for (int i = 0; i < kept.size(); i++) {
             Alert existing = kept.get(i);
             if (fingerprint(existing).equals(key) && closeInTime(existing.startedAt(), candidate.startedAt())
-                    && pagingPair(existing.provider(), candidate.provider())) {
+                    && (pagingPair(existing.provider(), candidate.provider())
+                    || sameProvider(existing.provider(), candidate.provider()))) {
                 return i;
             }
         }
@@ -52,6 +53,10 @@ public final class AlertDeduper {
 
     private static boolean pagingPair(String left, String right) {
         return paging(left) && paging(right);
+    }
+
+    private static boolean sameProvider(String left, String right) {
+        return left != null && right != null && left.equalsIgnoreCase(right);
     }
 
     private static boolean paging(String provider) {

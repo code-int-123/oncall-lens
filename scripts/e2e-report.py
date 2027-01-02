@@ -79,6 +79,7 @@ AREAS = {
     "Scenario4GameDayE2eTest": "scenario4 game day",
     "Scenario4NightlyE2eTest": "scenario4 nightly",
     "Scenario5E2eTest": "scenario5",
+    "Scenario6E2eTest": "scenario6",
     "VendorOpenApiContractE2eTest": "scenario2 contracts",
     "NightlySoakE2eTest": "nightly",
     "ScenarioSecurityE2eTest": "scenario security",
@@ -173,11 +174,14 @@ def write_markdown(suites: list[dict], runtime: int, exit_code: int) -> None:
 
 
 def rca_table() -> list[str]:
-    path = ROOT / "e2e" / "target" / "rca-accuracy.json"
-    if not path.exists():
-        return []
     import json
-    rows = json.loads(path.read_text(encoding="utf-8"))
+    rows = []
+    for name in ("rca-accuracy.json", "rca-accuracy-s6.json"):
+        path = ROOT / "e2e" / "target" / name
+        if path.exists():
+            rows.extend(json.loads(path.read_text(encoding="utf-8")))
+    if not rows:
+        return []
     named = sum(1 for row in rows if row.get("namedCause"))
     unknown = sum(1 for row in rows if row.get("unknown"))
     lines = [

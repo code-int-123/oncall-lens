@@ -85,7 +85,7 @@ class ConnectorBranchPushTest {
         assertTrue(Filters.alertMatches(alert, null));
         assertFalse(Filters.alertMatches(alert, new Queries.AlertQuery("payments-api", null, null, null, 10)));
         assertFalse(Filters.alertMatches(alert, new Queries.AlertQuery(null, "low", null, null, 10)));
-        assertFalse(Filters.alertMatches(alert, new Queries.AlertQuery(null, null, now.plusSeconds(60), null, 10)));
+        assertFalse(Filters.alertMatches(alert, new Queries.AlertQuery(null, null, now.plusSeconds(400), null, 10)));
         assertFalse(Filters.alertMatches(alert, new Queries.AlertQuery(null, null, null, now.minusSeconds(400), 10)));
         assertTrue(Filters.alertMatches(alert, new Queries.AlertQuery("checkout", "high", now.minusSeconds(60), now.plusSeconds(60), 10)));
         Ticket ticket = new Ticket("T1", "jira", "checkout spinner", "open", "checkout-api", "high", now, "", "pay failed");

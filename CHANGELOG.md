@@ -2,6 +2,8 @@
 
 ## 0.5.0
 
+- Added the `scenario6` batch for overlapping incidents, alert noise, red-herring deploys, downstream causes, clock and DST edges, connector failures, investigation fallbacks, incident-memory ACLs, PII redaction, and invented financial-services faults.
+- Kept a downstream dependency alert in the correlation for the calling service, collapsed same-provider alert duplicates, accepted Europe/London timestamps, allowed past clock skew, refreshed an expired PagerDuty OAuth token after HTTP 401, and redacted UK NI numbers, IBANs, sort codes, and Luhn-valid card numbers.
 - Added unattended investigation from signed webhooks, with pluggable LLM providers including xAI Grok and a configurable model, budgets, a deterministic fallback, and an auto-post allowlist that stays off by default.
 - Added service topology, blast radius, and incident memory, including similar past incidents on the report.
 - Added the `scenario4` and `scenario5` batches for investigation safety, topology, memory, infrastructure failures, and invented financial-services incidents.

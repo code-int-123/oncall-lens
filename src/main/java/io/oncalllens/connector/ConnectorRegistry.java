@@ -19,7 +19,9 @@ import io.oncalllens.connector.yaml.YamlHttpConnector;
 import io.oncalllens.connector.zendesk.ZendeskConnector;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.model.Models.ConnectorStatus;
+import io.oncalllens.security.OAuthRefreshService;
 import io.oncalllens.security.PiiRedactor;
+import io.oncalllens.security.TokenVault;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,6 +39,7 @@ public final class ConnectorRegistry implements AutoCloseable {
     private final PluginLoader plugins = new PluginLoader();
     private final List<LoadedPlugin> loadedPlugins = new ArrayList<>();
     private final PiiRedactor pii;
+    private TokenVault oauthVault;
 
     public ConnectorRegistry(AppConfig config, JsonHttp http, Clock clock) {
         this(config, http, clock, null);
@@ -47,7 +50,12 @@ public final class ConnectorRegistry implements AutoCloseable {
         if (config.demo) {
             connectors.add(new DemoConnector(clock));
         } else {
-            add(new PagerDutyConnector(config.pagerduty, http));
+            OAuthRefreshService pagerOauth = null;
+            if (config.pagerduty.oauth != null && config.pagerduty.oauth.enabled()) {
+                oauthVault = new TokenVault(config);
+                pagerOauth = new OAuthRefreshService(config, http, oauthVault);
+            }
+            add(new PagerDutyConnector(config.pagerduty, http, pagerOauth));
             add(new OpsgenieConnector(config.opsgenie, http));
             add(new SentryConnector(config.sentry, http));
             add(new GrafanaConnector(config.grafana, http));
@@ -176,5 +184,8 @@ public final class ConnectorRegistry implements AutoCloseable {
             }
         }
         plugins.close();
+        if (oauthVault != null) {
+            oauthVault.close();
+        }
     }
 }

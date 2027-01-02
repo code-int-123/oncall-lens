@@ -6,8 +6,10 @@ import io.oncalllens.connector.ConnectorSupport;
 import io.oncalllens.connector.Filters;
 import io.oncalllens.connector.OpsConnector;
 import io.oncalllens.connector.api.Queries;
+import io.oncalllens.http.ConnectorException;
 import io.oncalllens.http.JsonHttp;
 import io.oncalllens.json.Jsons;
+import io.oncalllens.security.OAuthRefreshService;
 import io.oncalllens.connector.api.model.Alert;
 import io.oncalllens.connector.api.model.Incident;
 import io.oncalllens.connector.api.model.TimelineEvent;
@@ -23,10 +25,16 @@ import java.util.Set;
 public final class PagerDutyConnector implements OpsConnector {
     private final AppConfig.PagerDuty config;
     private final JsonHttp http;
+    private final OAuthRefreshService oauth;
 
     public PagerDutyConnector(AppConfig.PagerDuty config, JsonHttp http) {
+        this(config, http, null);
+    }
+
+    public PagerDutyConnector(AppConfig.PagerDuty config, JsonHttp http, OAuthRefreshService oauth) {
         this.config = config;
         this.http = http;
+        this.oauth = oauth;
     }
 
     @Override public String id() { return "pagerduty"; }
@@ -34,6 +42,32 @@ public final class PagerDutyConnector implements OpsConnector {
     @Override public boolean enabled() { return config.enabled(); }
     @Override public Set<Capability> capabilities() {
         return EnumSet.of(Capability.ALERTS, Capability.INCIDENTS, Capability.WRITE_ACK, Capability.WRITE_NOTE);
+    }
+
+    private JsonNode get(String url) {
+        try {
+            return http.get(url, headers());
+        } catch (ConnectorException e) {
+            if (e.status() == 401 && refreshExpiredToken()) {
+                return http.get(url, headers());
+            }
+            throw e;
+        }
+    }
+
+    private boolean refreshExpiredToken() {
+        if (oauth == null || config.oauth == null || !config.oauth.enabled()) {
+            return false;
+        }
+        try {
+            oauth.refresh("pagerduty", config.oauth,
+                    AppConfig.notBlank(config.oauth.tokenUrl) ? config.oauth.tokenUrl
+                            : "https://identity.pagerduty.com/oauth/token",
+                    true);
+            return AppConfig.notBlank(config.oauth.accessToken);
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private Map<String, String> headers() {
@@ -54,7 +88,7 @@ public final class PagerDutyConnector implements OpsConnector {
         for (int page = 0; page < 120; page++) {
             String url = ConnectorSupport.trimSlash(config.apiBase)
                     + "/incidents?statuses[]=triggered&statuses[]=acknowledged&statuses[]=reopened&limit=100&offset=" + offset;
-            JsonNode root = http.get(url, headers());
+            JsonNode root = get(url);
             int count = 0;
             int fresh = 0;
             for (JsonNode node : Jsons.array(root, "incidents")) {
@@ -81,7 +115,7 @@ public final class PagerDutyConnector implements OpsConnector {
         String base = ConnectorSupport.trimSlash(config.apiBase);
         JsonNode incident;
         try {
-            incident = http.get(base + "/incidents/" + JsonHttp.enc(id), headers()).path("incident");
+            incident = get(base + "/incidents/" + JsonHttp.enc(id)).path("incident");
         } catch (io.oncalllens.http.ConnectorException e) {
             if (e.notFound()) {
                 return Optional.empty();
@@ -93,8 +127,7 @@ public final class PagerDutyConnector implements OpsConnector {
         }
         List<String> notes = new ArrayList<>();
         try {
-            JsonNode notesRoot = http.get(base + "/incidents/" + JsonHttp.enc(id) + "/notes",
-                    headers());
+            JsonNode notesRoot = get(base + "/incidents/" + JsonHttp.enc(id) + "/notes");
             for (JsonNode note : Jsons.array(notesRoot, "notes")) {
                 notes.add(Jsons.text(note, "content"));
             }
@@ -103,8 +136,7 @@ public final class PagerDutyConnector implements OpsConnector {
         }
         List<TimelineEvent> timeline = new ArrayList<>();
         try {
-            JsonNode logs = http.get(base + "/incidents/" + JsonHttp.enc(id) + "/log_entries",
-                    headers());
+            JsonNode logs = get(base + "/incidents/" + JsonHttp.enc(id) + "/log_entries");
             for (JsonNode entry : Jsons.array(logs, "log_entries")) {
                 timeline.add(new TimelineEvent(
                         ConnectorSupport.parseInstant(Jsons.text(entry, "created_at")),

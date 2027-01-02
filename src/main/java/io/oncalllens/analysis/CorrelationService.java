@@ -71,10 +71,12 @@ public final class CorrelationService {
         for (OpsConnector connector : registry.with(Capability.LOGS)) {
             safe(errors, connector.id(), () -> logs.addAll(connector.recentLogs(errorQuery)));
         }
+        logs.replaceAll(CorrelationService::clipLog);
         List<Alert> related = new ArrayList<>();
         String signals = signalBlob(service, alerts, logs, issues, incidents);
         for (Alert alert : io.oncalllens.connector.AlertDeduper.dedupe(alerts)) {
-            if (relatedAlert(alert, service, incidents, signals) || inBlastRadius(alert, service)) {
+            if (relatedAlert(alert, service, incidents, signals) || inBlastRadius(alert, service)
+                    || onDependency(alert, service)) {
                 related.add(alert);
             }
         }
@@ -212,6 +214,25 @@ public final class CorrelationService {
     private static final java.util.Set<String> STOP = java.util.Set.of(
             "that", "this", "with", "from", "after", "before", "alert", "error", "high", "service",
             "unique", "token", "latency", "errors", "incident");
+
+    private boolean onDependency(Alert alert, String service) {
+        if (topology == null || service == null || service.isBlank() || alert == null || alert.service() == null) {
+            return false;
+        }
+        try {
+            return topology.downstream(service, null).stream()
+                    .anyMatch(item -> item.equalsIgnoreCase(alert.service()));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static LogLine clipLog(LogLine line) {
+        if (line == null || line.message() == null || line.message().length() <= 8_000) {
+            return line;
+        }
+        return new LogLine(line.at(), line.service(), line.level(), line.message().substring(0, 8_000), line.provider());
+    }
 
     private boolean inBlastRadius(Alert alert, String service) {
         if (topology == null || service == null || service.isBlank() || alert == null || alert.service() == null) {

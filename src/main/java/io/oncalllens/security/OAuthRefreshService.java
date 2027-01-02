@@ -39,12 +39,16 @@ public final class OAuthRefreshService {
     }
 
     public Map<String, Object> refresh(String connector, AppConfig.OAuthApp oauth, String tokenUrl) {
+        return refresh(connector, oauth, tokenUrl, false);
+    }
+
+    public Map<String, Object> refresh(String connector, AppConfig.OAuthApp oauth, String tokenUrl, boolean force) {
         if (oauth == null || !oauth.enabled()) {
             return Map.of("connector", connector, "refreshed", false, "reason", "oauth not configured");
         }
         TokenVault.StoredToken stored = vault.get(connector).orElse(null);
         String refreshToken = stored != null && AppConfig.notBlank(stored.refreshToken()) ? stored.refreshToken() : oauth.refreshToken;
-        if (stored != null && AppConfig.notBlank(stored.accessToken()) && !stored.expired()) {
+        if (!force && stored != null && AppConfig.notBlank(stored.accessToken()) && !stored.expired()) {
             oauth.accessToken = stored.accessToken();
             return Map.of("connector", connector, "refreshed", false, "reason", "token still valid");
         }

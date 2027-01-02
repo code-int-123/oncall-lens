@@ -36,6 +36,10 @@ public final class ConnectorSupport {
         } catch (DateTimeParseException ignored) {
             // continue
         }
+        Instant zoned = parseZonedLocal(trimmed);
+        if (zoned != null) {
+            return zoned;
+        }
         try {
             String local = trimmed.replace(" ", "T");
             if (local.endsWith("Z") || local.contains("+") || local.lastIndexOf('-') > 10) {
@@ -49,6 +53,37 @@ public final class ConnectorSupport {
             long epoch = Long.parseLong(trimmed);
             return epoch > 10_000_000_000L ? Instant.ofEpochMilli(epoch) : Instant.ofEpochSecond(epoch);
         } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static Instant parseZonedLocal(String value) {
+        String text = value.replace(" ", "T");
+        int zoneAt = text.lastIndexOf('[');
+        String zone = null;
+        String local = text;
+        if (zoneAt > 10 && text.endsWith("]")) {
+            zone = text.substring(zoneAt + 1, text.length() - 1);
+            local = text.substring(0, zoneAt);
+        } else {
+            int space = value.lastIndexOf(' ');
+            if (space > 10) {
+                zone = value.substring(space + 1).trim();
+                local = value.substring(0, space).trim().replace(" ", "T");
+            }
+        }
+        if (zone == null || zone.isBlank() || local.length() < 16) {
+            return null;
+        }
+        try {
+            java.time.ZoneId id = java.time.ZoneId.of(zone);
+            String bare = local;
+            if (bare.endsWith("Z")) {
+                bare = bare.substring(0, bare.length() - 1);
+            }
+            LocalDateTime dateTime = LocalDateTime.parse(bare, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            return dateTime.atZone(id).toInstant();
+        } catch (RuntimeException ignored) {
             return null;
         }
     }

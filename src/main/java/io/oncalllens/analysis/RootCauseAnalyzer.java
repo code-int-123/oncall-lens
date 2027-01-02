@@ -217,6 +217,10 @@ public final class RootCauseAnalyzer {
             return new NamedSignal("Market-open traffic spike",
                     "Signals mention the market-open traffic spike.");
         }
+        if (containsAny(blob, "batch overrun", "end-of-day batch overrun", "eod overrun")) {
+            return new NamedSignal("End-of-day batch overrun",
+                    "Signals mention an end-of-day batch that overran its window.");
+        }
         if (containsAny(blob, "end-of-day", "eod batch", "missing its cut-off", "missing cutoff")) {
             return new NamedSignal("Delayed end-of-day batch missing its cut-off",
                     "Signals mention an end-of-day batch that missed its cut-off.");
@@ -229,9 +233,22 @@ public final class RootCauseAnalyzer {
             return new NamedSignal("FIX session disconnect and reconnect loop",
                     "Signals mention a FIX session reconnect loop.");
         }
-        if (containsAny(blob, "settlement job", "settlement failed", "bad settlement record")) {
+        if (containsAny(blob, "settlement job", "settlement failed", "bad settlement record", "settlement file late",
+                "settlement file")) {
             return new NamedSignal("Settlement job failed on a bad record",
                     "Signals mention a settlement job failing on a bad record.");
+        }
+        if (containsAny(blob, "market-data feed gap", "market data feed gap", "feed gap", "market-data gap")) {
+            return new NamedSignal("Market-data feed gap",
+                    "Signals mention a gap in the market-data feed.");
+        }
+        if (containsAny(blob, "bad load", "reference-data bad load", "refdata bad load")) {
+            return new NamedSignal("Reference-data bad load",
+                    "Signals mention a bad reference-data load propagating downstream.");
+        }
+        if (containsAny(blob, "payment gateway", "gateway certificate", "certificate expiry")) {
+            return new NamedSignal("Certificate expiry on a payment gateway",
+                    "Signals mention an expired certificate on a payment gateway.");
         }
         return null;
     }
